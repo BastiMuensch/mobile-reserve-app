@@ -1,5 +1,5 @@
 import { deploymentSchool, type SchoolLocationData } from './schoolLocations';
-import { requireTeachingSuitability } from './matchingSuitability';
+import { canUseDistanceFallback, requireTeachingSuitability } from './matchingSuitability';
 import { canTeacherWorkAtSchool } from '@/lib/teacherSchoolEligibility';
 import { Prisma } from '@prisma/client';
 import { toLocalDateKey, daysCoveredByLeave, canTeacherCoverRequestHours } from '@/lib/matching';
@@ -204,7 +204,7 @@ function getUtcWeekRange(date: Date): { weekStart: Date; weekEnd: Date; weekKey:
  */
 export async function validateAndCreateAssignments(
   tx: Prisma.TransactionClient,
-  input: { requestId: string; teacherId: string; entries: AssignmentEntry[]; schulamtId?: string; allowTimetableOverride?: boolean; allowSuitabilityOverride?: boolean; expectedReserveShortageMode?: boolean; expectedGeneralMatchingEnabled?: boolean }
+  input: { requestId: string; teacherId: string; entries: AssignmentEntry[]; schulamtId?: string; allowTimetableOverride?: boolean; allowSuitabilityOverride?: boolean; distanceFallback?: boolean; expectedReserveShortageMode?: boolean; expectedGeneralMatchingEnabled?: boolean }
 ): Promise<AssignServiceResult> {
   const { requestId, teacherId, entries, schulamtId } = input;
   if (entries.length === 0) return { createdCount: 0, entries: [] };
@@ -281,7 +281,8 @@ export async function validateAndCreateAssignments(
   if (input.expectedGeneralMatchingEnabled !== undefined && input.expectedGeneralMatchingEnabled !== (profile?.generalMatchingEnabled === true)) {
     throw new PlanningSettingsChangedError('Die Einstellung „Besetzungsvorschläge“ wurde geändert. Bitte die Suche neu laden.');
   }
-  requireTeachingSuitability(teacher, request, input.allowSuitabilityOverride, profile ?? {});
+  const confirmedFallback = input.distanceFallback === true && canUseDistanceFallback(teacher, request, profile ?? {});
+  requireTeachingSuitability(teacher, request, input.allowSuitabilityOverride || confirmedFallback, profile ?? {});
 
   // 3. Schuljahres- und Zeitraumprüfung
   const periodStart = toCanonicalUtcDate(request.date);

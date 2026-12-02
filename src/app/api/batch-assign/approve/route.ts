@@ -50,6 +50,7 @@ const ApproveSchema = batchPlanningSchema.extend({
     requestId: z.string().uuid('Ungültige Anforderungs-Kennung'),
     segments: z.array(z.object({
       teacherId: z.string().uuid('Ungültige Lehrkraft-Kennung'),
+      distanceFallback: z.boolean().optional(),
       entries: z.array(z.object({
         date: z.string().refine(isValidDateKey, 'Erwartet wird ein Datum im Format JJJJ-MM-TT.'),
         hours: z.number().int().positive('Stundenzahl muss eine positive ganze Zahl sein.'),
@@ -60,7 +61,7 @@ const ApproveSchema = batchPlanningSchema.extend({
 
 /** Fasst die Fehlerklassen des Zuweisungskerns in eine Meldung für das Schulamt. */
 function describeFailure(error: unknown, teacherName: string): string | null {
-  if (error instanceof SuitabilityConfirmationRequired) return `${teacherName}: ${error.message} Bitte die Einzelzuweisung verwenden.`;
+  if (error instanceof SuitabilityConfirmationRequired) return `${teacherName}: ${error.message} Bitte den Vorschlag neu berechnen.`;
   if (error instanceof PlanningSettingsChangedError) return error.message;
   if (error instanceof DoubleBookingError) {
     return `${teacherName} ist inzwischen an folgendem/n Tag(en) verplant: ${error.conflictDateKeys.map(formatDateKey).join(', ')}.`;
@@ -189,6 +190,7 @@ export async function POST(request: Request) {
                 const res = await validateAndCreateAssignments(tx, {
                   requestId: item.requestId,
                   teacherId: segment.teacherId,
+                  distanceFallback: segment.distanceFallback,
                   entries: segment.entries,
                   schulamtId: userSession.id,
                   expectedReserveShortageMode: parsed.data.expectedReserveShortageMode,

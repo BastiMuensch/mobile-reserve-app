@@ -7,6 +7,8 @@ export type BatchPlanEntry = { date: string; hours: number; lessonHours?: string
 export type BatchPlanSegment = {
   teacherId: string;
   entries: BatchPlanEntry[];
+  distanceFallback?: boolean;
+  alternatives?: { teacherId: string; distanceFallback?: boolean }[];
 };
 
 export type BatchPlanProposal = {
@@ -23,7 +25,7 @@ export type BatchPlanSwap = Record<string, { teacherId: string; teacherName: str
 
 export type ApprovalItem = {
   requestId: string;
-  segments: { teacherId: string; entries: BatchPlanEntry[] }[];
+  segments: { teacherId: string; entries: BatchPlanEntry[]; distanceFallback?: boolean }[];
 };
 
 export type ApprovalPayload = {
@@ -109,10 +111,12 @@ export function makeApprovalPayload(
     until,
     items: school.proposals.filter(proposal => selected[proposal.requestId]).map(proposal => ({
       requestId: proposal.requestId,
-      segments: proposal.segments.flatMap((segment, segmentIndex) => segment.entries.length === 0 ? [] : [{
-        teacherId: swaps[batchPlanSegmentKey(proposal.requestId, segmentIndex)]?.teacherId ?? segment.teacherId,
-        entries: segment.entries,
-      }]),
+      segments: proposal.segments.flatMap((segment, segmentIndex) => {
+        if (segment.entries.length === 0) return [];
+        const teacherId = swaps[batchPlanSegmentKey(proposal.requestId, segmentIndex)]?.teacherId ?? segment.teacherId;
+        const option = teacherId === segment.teacherId ? segment : segment.alternatives?.find(alt => alt.teacherId === teacherId);
+        return [{ teacherId, entries: segment.entries, ...(option?.distanceFallback && { distanceFallback: true }) }];
+      }),
     })),
   };
 }

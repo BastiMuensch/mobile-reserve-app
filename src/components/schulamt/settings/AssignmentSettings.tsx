@@ -181,7 +181,7 @@ export function AssignmentSettings({ settings, savedSettings, onChange, disabled
           help="Schulen können zusätzlich „Fachlehrkraft“ (mit Fachrichtung) anfordern; Fachlehrkräfte geben ihre Fachrichtung an."
           details={<>
             <p>Ausgeschaltet gibt es für neue Bedarfe nur Grundschule und Mittelschule; Fachrichtungen werden in Profilformularen nicht mehr abgefragt. Bestehende Bedarfe und Qualifikationen bleiben erhalten und werden bei ihrer Besetzung weiter berücksichtigt.</p>
-            <p>Bei einem Fachlehrkraft-Bedarf werden Fachlehrkräfte der passenden Fachrichtung zuerst vorgeschlagen. Sind keine frei, können Sie nach ausdrücklicher Bestätigung auch eine GS-/MS-Lehrkraft oder eine Fachlehrkraft anderer Fachrichtung einsetzen (Ausweichbesetzung). Der gemeinsame Besetzungsvorschlag plant nur passende Reserven ein.</p>
+            <p>Bei einem Fachlehrkraft-Bedarf haben Fachlehrkräfte der passenden Fachrichtung Vorrang. Im Modus „Allgemein“ kann der gemeinsame Besetzungsvorschlag anschließend auch eine Reserve mit anderer Qualifikation vorschlagen.</p>
           </>} />
         {settings.specialistRequestsEnabled === true && <div className="ml-7 rounded-lg border bg-muted/30 p-4">
           <ChipListEditor id="specialist-field-input" label="Fachrichtungen" values={specialistFields} disabled={disabled} maxLength={40}
@@ -213,7 +213,7 @@ export function AssignmentSettings({ settings, savedSettings, onChange, disabled
         </label>
         <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-sm">
           <input type="radio" name="matching-mode" className="mt-1 size-4 shrink-0 accent-primary" checked={settings.generalMatchingEnabled === true} onChange={() => set({ generalMatchingEnabled: true })} />
-          <span><strong>Allgemein</strong><span className="block text-muted-foreground">Gewöhnliche Fächer wie Mathematik sind keine Voraussetzung. Die Schulart fließt mit Stammschule und Entfernung in die Bewertung ein. So kann bei einem Grundschulbedarf eine deutlich näher wohnende Mittelschullehrkraft zuerst vorgeschlagen werden.</span></span>
+          <span><strong>Allgemein</strong><span className="block text-muted-foreground">Bei gewöhnlichen Fächern wie Mathematik zählen Schulart, Stammschule und Entfernung. Bleiben nach der Planung Einsatztage frei, schlägt das System die nächstgelegene verfügbare Reserve auch bei abweichender Qualifikation vor. Die Luftlinie zählt vom Wohnort bis zur Einsatzschule oder Außenstelle.</span></span>
         </label>
         <details className="pl-7 text-sm text-muted-foreground">
           <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">Wie wirken Fachlehrkräfte und Sport?</summary>

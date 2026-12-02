@@ -21,7 +21,7 @@ import { requestUrgencyScore, urgencyReasons, detectOutbreaks, isSchoolInOutbrea
 import { getSchoolYearForDate } from '@/lib/schoolYear';
 import { getClassContinuity, classContinuityLabel, mondayOf, type ContinuityAssignment } from '@/lib/classContinuity';
 import { RetainedBatchSelectionConflict, type RetainedBatchItem } from '@/lib/batchPlanning';
-import { teachingSuitability, requestedTeachingSchoolType, matchesTeachingSchoolType, type MatchingOptions } from '@/lib/matchingSuitability';
+import { canUseDistanceFallback, teachingSuitability, requestedTeachingSchoolType, matchesTeachingSchoolType, type MatchingOptions } from '@/lib/matchingSuitability';
 
 /**
  * Idealbesetzung: ein Besetzungsvorschlag für ALLE offenen Anforderungen bis zu einem
@@ -34,10 +34,11 @@ import { teachingSuitability, requestedTeachingSchoolType, matchesTeachingSchool
  *     Dringlichkeit kommen bisher schlechter versorgte Schulen zuerst. Erst danach
  *     entscheidet die individuelle Passung der Lehrkraft, etwa der Stammschul-Bonus.
  *
- *  2. FACHLICHE EIGNUNG ZUERST. Nur passende Lehrkräfte werden automatisch geplant.
+ *  2. FACHLICHE EIGNUNG ZUERST. Zunächst werden für alle Schulen passende Lehrkräfte geplant.
  *     Eine bestätigte Fachrichtung geht vor vorläufiger Eignung; danach haben
  *     Stammschule und bekannte Klasse Vorrang. Zusammenhängende
- *     Einsätze werden belohnt, können aber fachliche Eignung nicht überstimmen.
+ *     Einsätze werden belohnt. Im Modus Allgemein werden danach noch unbesetzte
+ *     Einsatztage mit verfügbaren Reserven nach Luftlinienentfernung besetzt.
  *
  * Reine Berechnung ohne Datenbankzugriff - die Route lädt die Daten und ruft nur auf.
  */
@@ -112,13 +113,14 @@ export type BatchTeacher = {
 export type ProposedSegment = {
   teacherId: string;
   teacherName: string;
+  distanceFallback?: boolean;
   entries: { date: string; hours: number; lessonHours?: string | null }[];
   score: number;
   reasons: string[];
   /** Nicht blockierende Hinweise; die Freigabe prüft Mehrarbeit verbindlich erneut. */
   warnings?: string[];
   /** Nächstbeste Lehrkräfte, die GENAU diese Tage übernehmen könnten (für den Tausch). */
-  alternatives: { teacherId: string; name: string; score: number; reasons: string[]; warnings?: string[] }[];
+  alternatives: { teacherId: string; name: string; score: number; reasons: string[]; warnings?: string[]; distanceFallback?: boolean }[];
 };
 
 export type Proposal = {
@@ -277,6 +279,7 @@ function unbookBlock(state: TeacherState, request: BatchRequest, block: OpenDay[
 type Candidate = {
   state: TeacherState;
   block: OpenDay[];
+  distanceFallback: boolean;
   isSpecialistMatch: boolean;
   isStammschule: boolean;
   continuityBonus: number;
@@ -302,7 +305,7 @@ function compareCandidatePriority(a: Candidate, b: Candidate): number {
 type UnmetNeed = {
   request: BatchRequest;
   result: SchoolProposal;
-  proposal?: Proposal;
+  proposal: Proposal;
   days: OpenDay[];
 };
 
@@ -315,11 +318,13 @@ function evaluateWithOptions(
   request: BatchRequest,
   school: BatchSchool,
   openDays: OpenDay[],
-  options: MatchingOptions
+  options: MatchingOptions,
+  allowDistanceFallback = false,
 ): Candidate | null {
   if (state.teacher.status !== 'ACTIVE') return null;
   const suitability = teachingSuitability(state.teacher, request, options);
-  if (suitability.level !== 'MATCH') return null;
+  const distanceFallback = suitability.level !== 'MATCH';
+  if (distanceFallback && !(allowDistanceFallback && canUseDistanceFallback(state.teacher, request, options))) return null;
   // Ein jahrgangsgebundener Lehrkraft-Datensatz darf ausschließlich die tatsächlichen
   // Einsatztage seines Schuljahres übernehmen (nicht bloß das Startdatum des Bedarfs).
   const compatibleDays = openDays.filter(day => {
@@ -333,12 +338,10 @@ function evaluateWithOptions(
 
   const distance = calculateDistance(destination.latitude, destination.longitude, state.teacher.homeLat, state.teacher.homeLng);
   const isStammschule = state.teacher.stammschuleId === school.id;
-  const hasQuals = true;
-
   const continuity = getClassContinuity(request, state.teacher.assignments ?? [], block[0].date);
   const matchScore = continuity.bonus + baseMatchScore({
     isStammschule,
-    hasAllQuals: hasQuals,
+    hasAllQuals: !distanceFallback,
     preferredType: state.teacher.preferredType,
     requestedSchoolType: requestedTeachingSchoolType(request) ?? request.schoolType,
     distance,
@@ -367,68 +370,56 @@ function evaluateWithOptions(
   }
 
   return {
-    state, block, isStammschule, continuityBonus: continuity.bonus,
+    state, block, distanceFallback, isStammschule, continuityBonus: continuity.bonus,
     isSpecialistMatch: suitability.specialist === 'EXACT',
     coveredHours: block.reduce((sum, day) => sum + day.hours, 0),
     selectionScore, matchScore, distance, isOvertime, reasons,
   };
 }
 
-/** Kandidatinnen, die exakt die Tage eines Segments übernehmen könnten – für den Tausch. */
-function findAlternativesWithOptions(
-  states: TeacherState[],
-  chosenTeacherId: string,
-  request: BatchRequest,
-  school: BatchSchool,
-  block: OpenDay[],
-  options: MatchingOptions
+function compareDistance(a: Candidate, b: Candidate): number {
+  return a.distance - b.distance || b.coveredHours - a.coveredHours
+    || a.state.teacher.id.localeCompare(b.state.teacher.id);
+}
+
+/** Kandidatinnen, die exakt die Tage und Stunden eines Segments übernehmen können. */
+function findAlternatives(
+  states: TeacherState[], segment: ProposedSegment, request: BatchRequest,
+  school: BatchSchool, block: OpenDay[], options: MatchingOptions,
 ): ProposedSegment['alternatives'] {
-  const out: ProposedSegment['alternatives'] = [];
+  const candidates: Candidate[] = [];
   for (const state of states) {
-    const destination = deploymentCoordinates(school, request);
-    if (destination.latitude == null || destination.longitude == null) continue;
-    if (state.teacher.id === chosenTeacherId) continue;
-    if (state.teacher.status !== 'ACTIVE') continue;
-    const suitability = teachingSuitability(state.teacher, request, options);
-    if (suitability.level !== 'MATCH') continue;
-    if (!block.every(day => {
-      return state.teacher.schoolYear === getSchoolYearForDate(parseDateKeyStrict(day.date))
-        && canWorkOn(state, request, day)
-        && canTeacherCoverRequestHours(state.teacher, request, day.date, day.hours, existingAssignmentHours(request, day.date));
-    })) continue;
-
-    const distance = calculateDistance(destination.latitude, destination.longitude, state.teacher.homeLat, state.teacher.homeLng);
-    const continuity = getClassContinuity(request, state.teacher.assignments ?? [], block[0].date);
-    const isOvertime = wouldBeOvertime(state, block);
-    const score = continuity.bonus + (isOvertime ? SCORE_OVERTIME : 0) + baseMatchScore({
-      isStammschule: state.teacher.stammschuleId === school.id,
-      hasAllQuals: true,
-      preferredType: state.teacher.preferredType,
-      requestedSchoolType: requestedTeachingSchoolType(request) ?? request.schoolType,
-      distance,
-      specialist: suitability.specialist,
-    generalMatchingEnabled: options.generalMatchingEnabled,
-    schoolTypeMatch: matchesTeachingSchoolType(state.teacher, request),
-    });
-
-    const reasons: string[] = [];
-    if (continuity.days > 0) reasons.push(classContinuityLabel(continuity));
-    if (state.teacher.stammschuleId === school.id) reasons.push('Stammschule');
-    reasons.push(...suitability.reasons);
-    reasons.push(`${distance.toFixed(1)} km`);
-    if (isOvertime) reasons.push('Mehrarbeit');
-
-    const warnings = isOvertime
-      ? ['Mehrarbeit: Wochenstundenlimit wird überschritten.']
-      : undefined;
-    out.push({ teacherId: state.teacher.id, name: state.teacher.name, score, reasons, warnings });
+    if (state.teacher.id === segment.teacherId) continue;
+    const candidate = evaluateWithOptions(state, request, school, block, options, segment.distanceFallback);
+    if (candidate && candidate.block.length === block.length
+      && candidate.block.every((day, index) => day.hours === block[index].hours)) candidates.push(candidate);
   }
-  return out.sort((a, b) => b.score - a.score).slice(0, 5);
+  const score = (c: Candidate) => c.matchScore + (c.isOvertime ? SCORE_OVERTIME : 0);
+  return candidates.sort((a, b) => Number(a.distanceFallback) - Number(b.distanceFallback)
+    || (a.distanceFallback ? compareDistance(a, b) : score(b) - score(a))).slice(0, 5).map(candidate => ({
+    teacherId: candidate.state.teacher.id, name: candidate.state.teacher.name,
+    score: score(candidate), reasons: candidate.reasons,
+    ...(candidate.distanceFallback && { distanceFallback: true }),
+    warnings: candidate.isOvertime ? ['Mehrarbeit: Wochenstundenlimit wird überschritten.'] : undefined,
+  }));
+}
+
+/** Reserve im Plan vormerken und die Stunden genau einmal dem Bedarf und der Schule zurechnen. */
+function addCandidate(candidate: Candidate, request: BatchRequest, proposal: Proposal, result: SchoolProposal): void {
+  bookBlock(candidate.state, request, candidate.block);
+  proposal.segments.push({
+    teacherId: candidate.state.teacher.id, teacherName: candidate.state.teacher.name,
+    entries: candidate.block.map(({ date, hours }) => ({ date, hours })),
+    score: Math.round(candidate.matchScore), reasons: candidate.reasons, alternatives: [],
+    ...(candidate.distanceFallback && { distanceFallback: true }),
+  });
+  proposal.coverage.assignedHours += candidate.coveredHours;
+  result.coverage.assignedHours += candidate.coveredHours;
 }
 
 export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
-  const evaluate = (state: TeacherState, request: BatchRequest, school: BatchSchool, days: OpenDay[]) => evaluateWithOptions(state, request, school, days, input);
-  const findAlternatives = (states: TeacherState[], teacherId: string, request: BatchRequest, school: BatchSchool, block: OpenDay[]) => findAlternativesWithOptions(states, teacherId, request, school, block, input);
+  const evaluate = (state: TeacherState, request: BatchRequest, school: BatchSchool, days: OpenDay[], allowDistanceFallback = false) =>
+    evaluateWithOptions(state, request, school, days, input, allowDistanceFallback);
   const today = berlinDayStart(input.today ?? new Date());
   const until = berlinDayStart(input.until);
 
@@ -609,7 +600,7 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
         return { ...day, hours: entry.hours };
       });
       if (block.length === 0) throw new RetainedBatchSelectionConflict('Ein ausgewählter Einsatz enthält keine Tage.');
-      const candidate = evaluate(state, request, school, block);
+      const candidate = evaluate(state, request, school, block, segment.distanceFallback);
       if (!candidate) throw new RetainedBatchSelectionConflict('Ein ausgewählter Einsatz kann nicht mehr berechnet werden.');
       segments.push({
         teacherId: state.teacher.id,
@@ -617,6 +608,7 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
         entries: segment.entries.map(entry => ({ ...entry })),
         score: Math.round(candidate.matchScore),
         reasons: candidate.reasons,
+        ...(candidate.distanceFallback && { distanceFallback: true }),
         alternatives: [],
       });
       bookBlock(state, request, block);
@@ -671,9 +663,10 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
 
     if (openDays.length === 0) return;
 
-    const segments: ProposedSegment[] = [];
-    let assignedHours = 0;
-    let sawAnyCandidate = false;
+    const proposal: Proposal = {
+      requestId: request.id, segments: [], coverage: { assignedHours: 0, requiredHours }, urgency: urgencyOf(request),
+    };
+    result.proposals.push(proposal);
 
     // Blockweise auffüllen: pädagogische Prioritäten, verfügbare Stunden und
     // zusammenhängende Einsätze berücksichtigen, dann mit den übrigen Tagen weiter.
@@ -689,7 +682,6 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
         .filter((c): c is Candidate => c !== null);
 
       if (candidates.length === 0) break;
-      sawAnyCandidate = true;
 
       const threatened = new Map<Candidate, number>();
       const threatenedFutureDays = (candidate: Candidate): number => {
@@ -736,46 +728,14 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
       const chosen = candidates[0];
       const blockKeys = new Set(chosen.block.map(d => d.date));
 
-      bookBlock(chosen.state, request, chosen.block);
-      segments.push({
-        teacherId: chosen.state.teacher.id,
-        teacherName: chosen.state.teacher.name,
-        entries: chosen.block.map(d => ({ date: d.date, hours: d.hours })),
-        score: Math.round(chosen.matchScore),
-        reasons: chosen.reasons,
-        warnings: chosen.isOvertime ? ['Mehrarbeit: Wochenstundenlimit wird überschritten.'] : undefined,
-        // Alternativen werden nach Abschluss des gesamten Plans berechnet. So kann
-        // niemand als Tauschoption erscheinen, der inzwischen am selben Tag einer
-        // anderen Anforderung zugeteilt wurde.
-        alternatives: [],
-      });
-      assignedHours += chosen.block.reduce((sum, d) => sum + d.hours, 0);
+      addCandidate(chosen, request, proposal, result);
       openDays = openDays.filter(d => !blockKeys.has(d.date));
     }
 
-    if (segments.length === 0) {
-      result.unfillable.push({
-        requestId: request.id,
-        reason: sawAnyCandidate
-          ? 'An diesen Tagen ist keine Mobile Reserve mehr frei.'
-          : 'Keine fachlich passende Lehrkraft verfügbar (Schulart, Fach, Stundenplan oder Abwesenheit). Fachliche Ausweichbesetzungen können in der Einzelzuweisung ausdrücklich geprüft werden.',
-      });
-      unmetNeeds.push({ request, result, days: openDays });
-      return;
-    }
-
-    const proposal: Proposal = {
-      requestId: request.id,
-      segments,
-      coverage: { assignedHours, requiredHours },
-      urgency: urgencyOf(request),
-    };
     if (input.reserveShortageMode) {
       proposal.coverage.cancelledHours = cancelledHoursForProposal(proposal, openDaysByRequest.get(request.id) ?? []);
     }
-    result.proposals.push(proposal);
-    result.coverage.assignedHours += assignedHours;
-    if (assignedHours + (proposal.coverage.cancelledHours ?? 0) >= requiredHours) result.coverage.filledRequests += 1;
+    if (proposal.coverage.assignedHours + (proposal.coverage.cancelledHours ?? 0) >= requiredHours) result.coverage.filledRequests += 1;
     if (openDays.length > 0) unmetNeeds.push({ request, result, proposal, days: openDays });
   };
 
@@ -864,7 +824,6 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
           }
 
           bookBlock(replacement.state, sourceRequest, [sourceDay]);
-          bookBlock(freedState, unmet.request, targetCandidate.block);
           sourceSegment.teacherId = replacement.state.teacher.id;
           sourceSegment.teacherName = replacement.state.teacher.name;
           sourceSegment.score = Math.round(replacement.matchScore);
@@ -872,34 +831,8 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
           sourceSegment.warnings = undefined;
           sourceSegment.alternatives = [];
 
-          const targetSegment: ProposedSegment = {
-            teacherId: freedState.teacher.id,
-            teacherName: freedState.teacher.name,
-            entries: targetCandidate.block.map(day => ({ date: day.date, hours: day.hours })),
-            score: Math.round(targetCandidate.matchScore),
-            reasons: targetCandidate.reasons,
-            warnings: undefined,
-            alternatives: [],
-          };
-          const targetProposal = unmet.proposal ?? {
-            requestId: unmet.request.id,
-            segments: [],
-            coverage: {
-              assignedHours: 0,
-              requiredHours: (openDaysByRequest.get(unmet.request.id) ?? []).reduce((sum, day) => sum + day.hours, 0),
-            },
-            urgency: urgencyOf(unmet.request),
-          };
-          if (!unmet.proposal) {
-            unmet.result.proposals.push(targetProposal);
-            unmet.result.unfillable = unmet.result.unfillable.filter(item => item.requestId !== unmet.request.id);
-          }
-          targetProposal.segments.push(targetSegment);
-          targetProposal.coverage.assignedHours += targetCandidate.block[0].hours;
-          unmet.result.coverage.assignedHours += targetCandidate.block[0].hours;
-          if (targetProposal.coverage.assignedHours >= targetProposal.coverage.requiredHours) {
-            unmet.result.coverage.filledRequests += 1;
-          }
+          addCandidate(targetCandidate, unmet.request, unmet.proposal, unmet.result);
+          unmet.days = [];
           repaired = true;
         }
       }
@@ -957,9 +890,38 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
     }
   }
 
+  // Erst nach allen fachlich passenden Besetzungen und Tauschen die übrigen Tage
+  // in der Planungsreihenfolge auffüllen. Jeder gewählte Block entfernt mindestens einen Tag.
+  if (input.generalMatchingEnabled) {
+    for (const unmet of unmetNeeds) {
+      const school = schoolsById.get(unmet.request.schoolId)!;
+      while (unmet.days.length > 0) {
+        const candidates = states.map(state => evaluate(state, unmet.request, school, unmet.days, true))
+          .filter((candidate): candidate is Candidate => candidate !== null);
+        const chosen = candidates.sort((a, b) => Number(a.distanceFallback) - Number(b.distanceFallback)
+          || compareDistance(a, b))[0];
+        if (!chosen) break;
+        addCandidate(chosen, unmet.request, unmet.proposal, unmet.result);
+        const assignedDates = new Set(chosen.block.map(day => day.date));
+        unmet.days = unmet.days.filter(day => !assignedDates.has(day.date));
+      }
+    }
+  }
+
+  for (const unmet of unmetNeeds) {
+    if (unmet.proposal.segments.length > 0) continue;
+    unmet.result.unfillable.push({
+      requestId: unmet.request.id,
+      reason: input.generalMatchingEnabled
+        ? 'Für die offenen Einsatztage konnte auch nach Entfernung keine verfügbare Mobile Reserve vorgeschlagen werden.'
+        : 'Keine fachlich passende Lehrkraft verfügbar (Schulart, Fach, Stundenplan oder Abwesenheit). Fachliche Ausweichbesetzungen können in der Einzelzuweisung ausdrücklich geprüft werden.',
+    });
+  }
+
   // Alternatives use the final booking state, including compatible blocks at the
   // same site. A different site or unknown/overlapping lessons still locks the day.
   for (const result of results.values()) {
+    result.proposals = result.proposals.filter(proposal => proposal.segments.length > 0);
     const school = schoolsById.get(result.schoolId)!;
     for (const proposal of result.proposals) {
       const request = requestsById.get(proposal.requestId)!;
@@ -969,7 +931,7 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
           hours: entry.hours,
           lessonHours: [],
         }));
-        segment.alternatives = findAlternatives(states, segment.teacherId, request, school, block);
+        segment.alternatives = findAlternatives(states, segment, request, school, block, input);
         const state = states.find(item => item.teacher.id === segment.teacherId)!;
         segment.entries = segment.entries.map(entry => ({
           ...entry,

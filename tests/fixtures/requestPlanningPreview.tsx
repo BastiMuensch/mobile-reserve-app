@@ -103,7 +103,7 @@ const teachers: TeacherData[] = [{
   assignedHours: 0,
 }];
 type Call = { method: string; path: string; body: Record<string, unknown>; failed?: boolean };
-type RetainedItem = { requestId: string; segments: { teacherId: string; entries: { date: string; hours: number }[] }[] };
+type RetainedItem = { requestId: string; segments: { teacherId: string; entries: { date: string; hours: number }[]; distanceFallback?: boolean }[] };
 const makeInitialState = () => ({
   requests: structuredClone(initialRequests),
   hourAssignments: structuredClone(initialHourAssignments),
@@ -171,8 +171,9 @@ function preview(body: Record<string, unknown>) {
     })) : [{
       teacherId: defaultTeacherId,
       teacherName: names[defaultTeacherId] || `Reserve für ${request.substitutedTeacher}`,
-      entries, score: 545 - index * 10, reasons: ['Qualifikation passt'], warnings: [],
-      alternatives: index < 2 ? [{ teacherId: `reserve-alternative-${index}`, name: index ? 'Maria Alternative' : 'Theresa Alternative', score: 200, reasons: ['Grundschule'] }] : [],
+      entries, score: 545 - index * 10, warnings: [],
+      ...(index === 0 ? { distanceFallback: true, reasons: ['Ausweichbesetzung: Lehrkraft – GS statt Fachlehrkraft E/G', '2.4 km'] } : { reasons: ['Qualifikation passt'] }),
+      alternatives: index < 2 ? [{ teacherId: `reserve-alternative-${index}`, name: index ? 'Maria Alternative' : 'Theresa Alternative', score: 200, reasons: index ? ['Grundschule'] : ['3.8 km'], distanceFallback: index === 0 }] : [],
     }];
     return [{
       requestId: request.id, coverage: { assignedHours: requiredHours, requiredHours },
@@ -187,6 +188,7 @@ function preview(body: Record<string, unknown>) {
   }));
   return {
     reserveShortageMode: false,
+    generalMatchingEnabled: true,
     schools: [school, ...(snapshot.dense ? additionalSchools : [])].filter(requestSchool => snapshot.requests.some(request => request.schoolId === requestSchool.id && openDays(request).length > 0)).map(requestSchool => {
       const schoolProposals = proposals.filter(proposal => requestsById[proposal.requestId].schoolId === requestSchool.id);
       const schoolUnfillable = unfillable.filter(entry => requestsById[entry.requestId].schoolId === requestSchool.id);

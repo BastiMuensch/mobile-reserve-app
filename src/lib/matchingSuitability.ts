@@ -77,6 +77,14 @@ export const PROVISIONAL_QUALIFICATION_REASON = 'Qualifikationsstatus fehlt – 
 
 export type MatchingOptions = { generalMatchingEnabled?: boolean; specialistRequestsEnabled?: boolean };
 
+/** Fachliche Ausweichbesetzungen im Sammelvorschlag behalten die Prüfung für ausdrücklich angefragten Sport. */
+export function canUseDistanceFallback(teacher: TeachingProfile, request: TeachingRequirements, options: MatchingOptions): boolean {
+  if (!options.generalMatchingEnabled) return false;
+  const isSport = (label: string) => subjectKey(label) === 'sport';
+  return !qualificationTokens(request.requiredSubject).some(isSport)
+    || (teacher.canTeachSports ?? qualificationTokens(teacher.qualifications).some(isSport));
+}
+
 /** Unknown information is reviewable, never represented as a proven qualification. */
 export function teachingSuitability(teacher: TeachingProfile, originalRequest: TeachingRequirements, options: MatchingOptions = {}): MatchSuitability {
   const request = options.generalMatchingEnabled && !options.specialistRequestsEnabled && isSpecialistRequest(originalRequest)

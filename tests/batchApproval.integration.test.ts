@@ -161,6 +161,48 @@ if (!testDbUrl) {
     const schoolYear = getSchoolYearForDate(firstWorkday);
     const plan = { schoolYear, until: day };
 
+    await t.test('a general-mode distance fallback survives recalculation and is revalidated at approval', async () => {
+      const fixture = await createFixture({ maxWeeklyHours: 28 });
+      try {
+        const requestId = fixture.requestIds[0];
+        const settings = { userId: fixture.schulamtId };
+        await prisma.schulamtProfile.create({ data: { ...settings, mailProvider: 'NONE', specialistRequestsEnabled: true, generalMatchingEnabled: true } });
+        await prisma.school.update({ where: { id: fixture.schoolId }, data: { latitude: 48.13, longitude: 11.58 } });
+        await prisma.teacher.update({ where: { id: fixture.teacherId }, data: { schoolYear, qualificationType: 'TEACHER_GS', canTeachSports: false } });
+        await prisma.request.update({ where: { id: requestId }, data: { date: new Date(day), requestedSchoolType: 'FACHLEHRKRAFT', requestedSpecialistField: 'E/G', hours: 6, weeklyHours: 6 } });
+
+        const initial = await invoke(preview, fixture.schulamtId, '/api/batch-assign/preview', plan);
+        assert.equal(initial.status, 200);
+        const item = (await initial.json()).schools[0].proposals[0];
+        assert.deepEqual(item.coverage, { assignedHours: 6, requiredHours: 6 });
+        assert.equal(item.segments[0].distanceFallback, true);
+        const retained = await invoke(preview, fixture.schulamtId, '/api/batch-assign/preview', { ...plan, retainedItems: [item] });
+        assert.equal(retained.status, 200);
+        assert.deepEqual((await retained.json()).schools[0].proposals[0].segments, item.segments);
+
+        const release = (items: unknown[], expectedGeneralMatchingEnabled?: boolean) => invoke(approve, fixture.schulamtId, '/api/batch-assign/approve', {
+          ...plan, schoolId: fixture.schoolId, items, expectedGeneralMatchingEnabled,
+        });
+        assert.equal((await release([{ ...item, segments: [{ ...item.segments[0], distanceFallback: false }] }])).status, 409);
+        await prisma.schulamtProfile.update({ where: settings, data: { generalMatchingEnabled: false } });
+        assert.equal((await release([item], true)).status, 409);
+        assert.equal((await release([item])).status, 409);
+        await prisma.schulamtProfile.update({ where: settings, data: { generalMatchingEnabled: true } });
+        await prisma.request.update({ where: { id: requestId }, data: { requiredSubject: 'Sport' } });
+        assert.equal((await release([item], true)).status, 409);
+        assert.equal(await prisma.assignment.count({ where: { requestId } }), 0);
+
+        await prisma.request.update({ where: { id: requestId }, data: { requiredSubject: null } });
+        const approved = await release([item], true);
+        assert.equal(approved.status, 201, await approved.text());
+        const assignment = await prisma.assignment.findFirstOrThrow({ where: { requestId } });
+        assert.equal(assignment.teacherId, fixture.teacherId);
+        assert.equal(assignment.hours, 6);
+      } finally {
+        await destroyFixture(fixture);
+      }
+    });
+
     await t.test('recalculation preserves selected swaps, reallocates excluded capacity and performs no writes', async () => {
       const fixture = await createFixture({ maxWeeklyHours: 28, requests: 3 });
       const foreign = await createFixture({ maxWeeklyHours: 28 });

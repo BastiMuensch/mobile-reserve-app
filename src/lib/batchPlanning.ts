@@ -14,6 +14,7 @@ export const batchPreviewSchema = batchPlanningSchema.extend({
     requestId: z.string().uuid('Ungültige Anforderungs-Kennung.'),
     segments: z.array(z.object({
       teacherId: z.string().uuid('Ungültige Lehrkraft-Kennung.'),
+      distanceFallback: z.boolean().optional(),
       entries: z.array(z.object({
         date: z.string().refine(isValidDateKey, 'Ungültiger Einsatztag.'),
         hours: z.number().int().positive().max(24),

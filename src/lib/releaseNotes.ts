@@ -61,6 +61,17 @@ const CHANGES_0_1_49 = {
 // may be omitted for historical releases. These notes need no GitHub access.
 export const RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
+    version: '0.1.53',
+    changes: {
+      SCHULAMT: [
+        'Im Modus „Allgemein“ plant der Sammelvorschlag zuerst fachlich passende Reserven für alle Schulen ein. Für danach noch unbesetzte Einsatztage schlägt er die nächstgelegene verfügbare Reserve vor, auch wenn ihre Qualifikation vom Bedarf abweicht.',
+        '„Ausweichbesetzung nach Entfernung“ zeigt die Luftlinie vom Wohnort zur Einsatzschule oder Außenstelle. Sie bestätigen die Auswahl bei der Freigabe. Stundenplan, Abwesenheiten und die Befähigung für ausdrücklich angefragten Sport gelten weiterhin.',
+      ],
+      SCHOOL: [],
+      TEACHER: [],
+    },
+  },
+  {
     version: '0.1.52',
     changes: {
       SCHULAMT: [

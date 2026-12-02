@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import type { Request, School, Teacher, Prisma } from '@prisma/client';
 import { teachingSuitability, requestedTeachingSchoolType, requireTeachingSuitability, SuitabilityConfirmationRequired, PROVISIONAL_QUALIFICATION_REASON, subjectLabel } from '@/lib/matchingSuitability';
 import { rankCandidates } from '@/lib/matching';
-import { buildBatchProposal, type BatchRequest, type BatchTeacher } from '@/lib/batchMatching';
+import { buildBatchProposal, type BatchInput, type BatchRequest, type BatchTeacher } from '@/lib/batchMatching';
 import { createRequestSchema } from '@/lib/requestValidation';
 import { PlanningSettingsChangedError, validateAndCreateAssignments } from '@/lib/assignService';
 import { requestAttemptFingerprint, type NormalizedRequestAttempt } from '@/lib/requestIdempotency';
@@ -211,4 +211,75 @@ test('general batch prefers MS at 3 km to GS at 25 km despite matching school pr
   const farGs = { ...teacher('far-gs', 'TEACHER_GS'), homeLat: 48 + 25 / 111.2, preferredType: 'GRUNDSCHULE' };
   const proposal = buildBatchProposal({ schools: [school], requests: [request], teachers: [farGs, nearMs], today: new Date(`${day}T09:00:00Z`), until: day, absences: [], leavePeriods: [], generalMatchingEnabled: true });
   assert.equal(proposal[0].proposals[0].segments[0].teacherId, nearMs.id);
+});
+
+const specialistRequest: BatchRequest = {
+  ...request, hours: 6, weeklyHours: 6, requestedSchoolType: 'FACHLEHRKRAFT', requestedSpecialistField: 'E/G',
+};
+const generalPlan = (teachers: BatchTeacher[], overrides: Partial<BatchInput> = {}) => buildBatchProposal({
+  schools: [school], requests: [specialistRequest], teachers, absences: [], leavePeriods: [],
+  today: new Date(day), until: day, generalMatchingEnabled: true, specialistRequestsEnabled: true, ...overrides,
+});
+
+test('six open specialist lessons go to the closest free reserve to the deployment site', () => {
+  const need = { ...specialistRequest, locationId: 'annex', location: { name: 'Außenstelle', latitude: 48.3, longitude: 11 } };
+  const near = { ...teacher('near', 'TEACHER_MS'), homeLat: 48.301 };
+  const middle = { ...teacher('middle', 'SPECIALIST'), specialistFields: ['M/T'], homeLat: 48.2 };
+  const far = { ...teacher('far', 'TEACHER_GS'), stammschuleId: school.id };
+  const teachers = [far, near, middle];
+  const [result] = generalPlan(teachers, { requests: [need] });
+  assert.deepEqual(result.unfillable, []);
+  assert.deepEqual(result.coverage, { assignedHours: 6, requiredHours: 6, filledRequests: 1, totalRequests: 1 });
+  const [segment] = result.proposals[0].segments;
+  assert.equal(segment.teacherId, near.id);
+  assert.equal(segment.distanceFallback, true);
+  assert.ok(segment.reasons.includes('0.1 km'));
+  assert.deepEqual(segment.alternatives.map(a => [a.teacherId, a.distanceFallback]), [[middle.id, true], [far.id, true]]);
+  assert.equal(generalPlan(teachers, { requests: [need], generalMatchingEnabled: false })[0].proposals.length, 0);
+  assert.equal(generalPlan(teachers, { requests: [{ ...need, location: null }] })[0].proposals.length, 0);
+});
+
+test('all regular matches are planned before a fallback can use another school’s reserve', () => {
+  const otherSchool = { ...school, id: 'other', name: 'Zweite Schule' };
+  const otherNeed = { ...request, schoolId: otherSchool.id, id: 'other-need', hours: 2, weeklyHours: 2 };
+  const near = teacher('near', 'TEACHER_GS');
+  const further = { ...teacher('further', 'SPECIALIST'), specialistFields: ['M/T'], homeLat: 48.2 };
+  const requests = [{ ...specialistRequest, priority: 'UNPLANNED_ABSENCE' }, otherNeed];
+  const [first, second] = generalPlan([near, further], { schools: [school, otherSchool], requests });
+  assert.equal(second.proposals[0].segments[0].teacherId, near.id);
+  assert.equal(second.proposals[0].segments[0].distanceFallback, undefined);
+  assert.equal(first.proposals[0].segments[0].teacherId, further.id);
+  assert.equal(first.proposals[0].segments[0].alternatives.length, 0);
+});
+
+test('fallback fills only still-unassigned days with the available timetable hours', () => {
+  const exact = { ...teacher('exact', 'SPECIALIST'), specialistFields: ['E/G'], homeLat: 49 };
+  const near = { ...teacher('near', 'TEACHER_GS'), isPartTime: true, schedule: '{"2":[1,2,3]}' };
+  const nextDay = '2026-11-10';
+  const [result] = generalPlan([near, exact], {
+    requests: [{ ...specialistRequest, endDate: nextDay }], until: nextDay, reserveShortageMode: true,
+    absences: [{ teacherId: exact.id, date: new Date(nextDay) }],
+  });
+  assert.deepEqual(result.coverage, { assignedHours: 9, requiredHours: 12, cancelledHours: 3, filledRequests: 1, totalRequests: 1 });
+  const [regular, fallback] = result.proposals[0].segments;
+  assert.deepEqual([regular.teacherId, regular.distanceFallback, regular.entries[0].date], [exact.id, undefined, day]);
+  assert.deepEqual([fallback.teacherId, fallback.distanceFallback, fallback.entries], [near.id, true, [{ date: nextDay, hours: 3, lessonHours: '[1,2,3]' }]]);
+});
+
+test('distance cannot override absence, booking, timetable, school year, status, home-school restriction or explicit sport', () => {
+  const reserve = teacher('reserve', 'TEACHER_GS');
+  const cases: Partial<BatchInput>[] = [
+    { absences: [{ teacherId: reserve.id, date: new Date(day) }] },
+    { leavePeriods: [{ teacherId: reserve.id, startDate: new Date(day), endDate: null }] },
+    { teachers: [{ ...reserve, status: 'INACTIVE' }] },
+    { teachers: [{ ...reserve, onlyStammschule: true }] },
+    { teachers: [{ ...reserve, schoolYear: '2025/2026' }] },
+    { teachers: [{ ...reserve, assignments: [{ date: day, hours: 3, status: 'PENDING' }] }] },
+    { teachers: [{ ...reserve, isPartTime: true, schedule: '{"1":[7,8]}' }] },
+    { requests: [{ ...specialistRequest, requiredSubject: 'Sport' }] },
+    { requests: [{ ...specialistRequest, requiredSubject: 'Sportunterricht' }], teachers: [{ ...reserve, qualifications: 'Sport', canTeachSports: false }] },
+  ];
+  for (const overrides of cases) assert.equal(generalPlan([reserve], overrides)[0].proposals.length, 0);
+  const sportsNeed = { ...specialistRequest, requiredSubject: 'Sport' };
+  assert.equal(generalPlan([{ ...reserve, canTeachSports: true }], { requests: [sportsNeed] })[0].proposals[0].segments[0].distanceFallback, true);
 });

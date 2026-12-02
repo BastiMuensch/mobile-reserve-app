@@ -98,6 +98,8 @@ try {
       const optional = page.getByRole('checkbox', { name: /Anforderung für Abdullah Beispiel/ });
       await selected.waitFor();
       assert.ok(await selected.isChecked());
+      assert.ok(await page.getByText('Ausweichbesetzung nach Entfernung', { exact: true }).isVisible());
+      assert.ok(await page.getByText('2.4 km', { exact: true }).isVisible());
       assert.ok(await optional.isChecked());
       const unfillable = page.getByRole('heading', { name: /Zu vertreten: Gerda Nichtbesetzbar/ }).locator('xpath=../..');
       assert.ok(await unfillable.getByText('9 offene Std. im Vorschlagszeitraum', { exact: true }).isVisible());
@@ -184,10 +186,11 @@ try {
 
       // Freigeben submits only the retained, checked requirement.
       await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Freigeben', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Mit Ausweichbesetzung freigeben', exact: true }).click();
       await page.getByText('Freigegeben: 1 Anforderung(en), 3 Einsätze', { exact: true }).waitFor();
       const approvals = await calls('/approve');
       assert.equal(approvals.length, 1);
+      assert.equal(approvals[0].body.items[0].segments[0].distanceFallback, true);
       assert.deepEqual(approvals[0].body.items.map(item => item.requestId), ['request-anja']);
       assert.deepEqual(approvals[0].body.items[0].segments[0].entries.map(entry => ({ date: entry.date, hours: entry.hours })), [
         { date: days[1], hours: 5 }, { date: days[2], hours: 3 }, { date: days[3], hours: 4 },
@@ -224,6 +227,7 @@ try {
       assert.deepEqual(failedPreview.body.excludedRequestIds, ['request-abdullah']);
       assert.deepEqual(failedPreview.body.retainedItems.map(item => item.requestId), ['request-anja']);
       assert.equal(failedPreview.body.retainedItems[0].segments[0].teacherId, 'reserve-alternative-0');
+      assert.equal(failedPreview.body.retainedItems[0].segments[0].distanceFallback, true);
       assert.deepEqual(failedPreview.body.retainedItems[0].segments[0].entries.map(entry => entry.date), days.slice(1, 4));
 
       await previewOption('Nächste Neuberechnung mit Konflikt ablehnen');
@@ -282,7 +286,7 @@ try {
       // allowing a fresh preview and a successful subsequent approval.
       await previewOption('Nächste Freigabe mit Konflikt ablehnen');
       await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Freigeben', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Mit Ausweichbesetzung freigeben', exact: true }).click();
       await page.getByText('Testkonflikt: Freigabe benötigt einen aktuellen Vorschlag.', { exact: true }).waitFor();
       const freshCompute = page.getByRole('button', { name: 'Vorschlag berechnen', exact: true });
       await freshCompute.waitFor();
@@ -290,7 +294,7 @@ try {
       await freshCompute.click();
       await selected.waitFor();
       await page.getByRole('button', { name: 'Freigeben', exact: true }).click();
-      await page.getByRole('dialog').getByRole('button', { name: 'Freigeben', exact: true }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Mit Ausweichbesetzung freigeben', exact: true }).click();
       await page.getByText('Freigegeben: 2 Anforderung(en), 6 Einsätze', { exact: true }).waitFor();
       assert.equal((await calls('/approve')).at(-2).failed, true);
       assert.equal((await calls('/approve')).at(-1).failed, undefined);

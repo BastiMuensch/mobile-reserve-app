@@ -41,11 +41,12 @@ import { formatPlanningDate, planningQuickUntil, shiftPlanningDay } from '@/lib/
 type ProposalSegment = {
   teacherId: string;
   teacherName: string;
+  distanceFallback?: boolean;
   entries: { date: string; hours: number; lessonHours?: string | null }[];
   score: number;
   reasons: string[];
   warnings?: string[];
-  alternatives: { teacherId: string; name: string; score: number; reasons: string[]; warnings?: string[] }[];
+  alternatives: { teacherId: string; name: string; score: number; reasons: string[]; warnings?: string[]; distanceFallback?: boolean }[];
 };
 
 type Proposal = {
@@ -208,7 +209,7 @@ function ReasonChip({ reason }: { reason: string }) {
   const isOvertime = reason === "Mehrarbeit";
   return (
     <span
-      className={`text-[10px] font-medium px-1.5 py-0.5 rounded-full whitespace-nowrap shrink-0 ${
+      className={`max-w-full break-words text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
         isOvertime
           ? "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"
           : "bg-muted text-muted-foreground"
@@ -246,11 +247,13 @@ function SegmentRow({ requestId, segmentIndex, segment, swaps, onSwap, hasConfli
   const effective = swaps[key] ?? { teacherId: segment.teacherId, teacherName: segment.teacherName };
 
   const options = [
-    { teacherId: segment.teacherId, name: segment.teacherName, score: segment.score, reasons: segment.reasons, warnings: segment.warnings },
+    { teacherId: segment.teacherId, name: segment.teacherName, score: segment.score, reasons: segment.reasons, warnings: segment.warnings, distanceFallback: segment.distanceFallback },
     ...segment.alternatives,
   ];
   const effectiveOption = options.find(option => option.teacherId === effective.teacherId) ?? options[0];
-  const labelsById = new Map(options.map(o => [o.teacherId, optionLabel(o.name, o.score, o.reasons)]));
+  const labelsById = new Map(options.map(o => [o.teacherId, o.distanceFallback
+    ? [o.name, o.reasons.find(reason => reason.endsWith(' km')), 'Ausweichbesetzung'].filter(Boolean).join(' · ')
+    : optionLabel(o.name, o.score, o.reasons)]));
 
   return (
     <div className={`flex flex-wrap items-center gap-3 rounded-lg border bg-white p-3 dark:bg-card ${hasConflict ? "border-rose-400 bg-rose-50/50 dark:border-rose-800 dark:bg-rose-950/20" : "border-border/70"}`}>
@@ -263,6 +266,7 @@ function SegmentRow({ requestId, segmentIndex, segment, swaps, onSwap, hasConfli
         </details>
       </div>
       <div className="flex flex-wrap gap-1 items-center">
+        {effectiveOption.distanceFallback && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">Ausweichbesetzung nach Entfernung</span>}
         {effectiveOption.reasons.map(reason => <ReasonChip key={reason} reason={reason} />)}
         {effectiveOption.warnings?.map((warning, index) => <span key={`${warning}-${index}`} className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">{warning}</span>)}
         {hasConflict && <span className="text-[10px] font-semibold text-rose-700 dark:text-rose-300">Stundenaufteilung erneut prüfen</span>}
@@ -283,7 +287,7 @@ function SegmentRow({ requestId, segmentIndex, segment, swaps, onSwap, hasConfli
           <SelectContent>
             {options.map(o => (
               <SelectItem key={o.teacherId} value={o.teacherId}>
-                {optionLabel(o.name, o.score, o.reasons)}
+                {labelsById.get(o.teacherId)}
               </SelectItem>
             ))}
           </SelectContent>
@@ -836,13 +840,14 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
       expectedReserveShortageMode: data?.reserveShortageMode === true,
       expectedGeneralMatchingEnabled: data?.generalMatchingEnabled === true,
     };
+    const hasDistanceFallback = payload.items.some(item => item.segments.some(segment => segment.distanceFallback));
     setIsConfirming(true);
     let confirmed = false;
     try {
       confirmed = await confirm({
         title: `${school.schoolName} freigeben?`,
         description: `${summary.requests} Anforderung(en) für ${summary.teachers} Lehrkraft/Lehrkräfte: ${summary.days} Einsatztag(e), ${summary.hours} Stunden. Termine: ${summary.dateRanges.join(', ')}. Die betroffenen Lehrkräfte werden per E-Mail benachrichtigt.${data?.reserveShortageMode ? " Wegen Reservemangels werden die Reststunden der besetzten Tage abgesagt und der Schule mitgeteilt." : ""}`,
-        confirmLabel: "Freigeben",
+        confirmLabel: hasDistanceFallback ? "Mit Ausweichbesetzung freigeben" : "Freigeben",
       });
     } finally {
       setIsConfirming(false);
