@@ -4,6 +4,14 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 
 ## Aktueller Stand
 
+### Fahrtennachweis für Mobile Reserven · 07.12.2026 · main, uncommitted
+
+- **Ziel:** Freiwilliger Export dienstlich gefahrener Strecken (Monat/Woche/Tag) als Hilfe für die LfF-Monatsaufstellung; nur für die Reserve sichtbar. Kilometer aus installationseigenem Routing (Schulamtsbezirk + ca. 60 km), je Einsatzort korrigierbar; Dokument zeigt km Wohnung→Einsatzort und Wohnung→Stammschule ohne Abzug.
+- **Stand:** Block 1 (Einwilligung, Startpunkt, Modelle, Migration `20261207120000_travel_log`) und Block 2 (Einsatzorte, Export PDF/Excel, Reiter „Fahrten“) fertig. Block 3 fertig: [routing.ts](../src/lib/routing.ts) (Valhalla, Pkw, `ROUTING_PREFER` Standard kürzeste), `loadTravelContextWithRouting` füllt fehlende/veraltete Fingerprints beim Laden von Einsatzorten und Export, merkt „keine Strecke“ je Fingerprint, berechnete Meter abgerundet auf volle km (`routedMetersToKm`, entschieden 07.12.), `lockTravelSettings` sperrt vor jedem Schreiben (Widerruf ohne Restdaten). Compose-Profil `routing` (prod/managed/dev): `routing-prepare` (Debian + osmium, Zuschnitt `ROUTING_BBOX`) und `routing` (valhalla-scripted, ohne Port). Vorschlag des Ausschnitts: `scripts/routing-bbox.mjs`. Doku: DEPLOYMENT „Routing-Dienst“, `.env.example`, Fachregeln; `ROUTING_*` im Vollbackup.
+- **Prüfung Block 3:** `npm run check` grün (687 Tests, 645 bestanden, 42 ohne DB übersprungen, Build ok); `npm run test:integration` 121 Tests, einziger Fehlschlag war ein Zufallstreffer in `schoolReserves` (`/1900/` traf eine UUID, Muster auf `1900/1901` verengt, danach grün). Prepare-Skript mit Attrappen für apt/curl/osmium geprüft, `docker compose config` für alle drei Dateien. **Nicht geprüft:** echter Valhalla-/osmium-Lauf (kein Docker-Dienst, Geofabrik aus der Prüfumgebung gesperrt) und Browserdurchgang der geänderten Texte im Reiter „Fahrten“.
+- **Offen:** Probelauf auf einem Server (Speicher/Dauer notieren, danach `ROUTING_IMAGE` auf feste Version); Block 4 VVT/DSFA/TOM, Datenschutzerklärung, Release; Spalten nach ausgefüllter „Anlage Monatsaufstellung“ ausrichten.
+- **Nächster Schritt:** Routing-Probelauf auf Testserver, dann Block 4.
+
 ### Veröffentlichung 0.1.50 · 14.11.2026
 
 - **Umfang:** Stammschulanzeige, geprüfte Tagesänderungen und bayerischer Schulkalender; ausdrücklich einschließlich des bereits vorhandenen Fixes für dauerhaft ausgegraute Bestätigungsknöpfe bei Mobilen Reserven.

@@ -29,6 +29,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   teacherInvitations  TeacherInvitation[]  @relation("SchulamtTeacherInvitations")
   governmentReports   GovernmentReport[]
+  travelLogSettings   TravelLogSettings?
+  travelDistances     TravelDistance[]
 }
 
 model TeacherInvitation {
@@ -126,6 +128,7 @@ model School {
   teachers   Teacher[] // Stammschule relationship
   requests   Request[]
   locations  SchoolLocation[]
+  travelDistances TravelDistance[]
 
   @@index([schulamtId])
 }
@@ -148,6 +151,7 @@ model SchoolLocation {
   parkingLng   Float?
   isActive     Boolean @default(true)
   requests     Request[]
+  travelDistances TravelDistance[]
 
   @@unique([schoolId, id])
 }
@@ -453,4 +457,42 @@ model EmailOutbox {
   @@index([status, leaseExpiresAt])
   @@index([schulamtId])
   @@index([createdAt])
+}
+
+// Freiwilliger Fahrtennachweis einer Mobilen Reserve. Personenbezogen je Login,
+// nur für die Reserve selbst sichtbar. Widerruf löscht Startpunkt und Entfernungen.
+model TravelLogSettings {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startLat       Float    // genauer Startpunkt (Wohnung), getrennt vom ungefähren Heim-Pin
+  startLng       Float
+  consentVersion String
+  consentText    String   // Wortlaut der erteilten Einwilligung als Nachweis
+  consentedAt    DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// Einfache Strecke vom Startpunkt zu einem Einsatzort (Hauptstandort oder Außenstelle).
+model TravelDistance {
+  id           String    @id @default(uuid())
+  userId       String
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schoolId     String
+  school       School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  locationId   String?   // null = Hauptstandort
+  location     SchoolLocation? @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  siteKey      String    // "<schoolId>" oder "<schoolId>:<locationId>", eindeutig auch für den Hauptstandort
+  routedMeters Int?      // vom installationseigenen Routing-Dienst berechnet
+  routedFrom   String?   // Fingerprint aus Start- und Zielkoordinaten zur Erkennung veralteter Werte
+  routedAt     DateTime?
+  manualKm     Int?      // von der Reserve eingetragene volle Kilometer, einfache Strecke
+  manualNote   String?
+  manualAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([userId, siteKey])
+  @@index([schoolId])
+  @@index([locationId])
 }

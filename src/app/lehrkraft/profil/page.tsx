@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
+import { TravelLogSettingsCard } from "@/components/teacher/TravelLogSettingsCard";
 import { PostalCodeLocationPicker } from "@/components/teacher/PostalCodeLocationPicker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,6 +33,15 @@ export default function LehrkraftProfilPage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [savedSnapshot, setSavedSnapshot] = useState("");
   const profileSnapshot = useMemo(() => JSON.stringify(profile), [profile]);
+  // Nur der gespeicherte ungefähre Heim-Pin dient dem Fahrtennachweis als Kartenmitte.
+  const savedHome = useMemo(() => {
+    try {
+      const saved = JSON.parse(savedSnapshot) as Partial<ProfileForm>;
+      return { lat: saved.homeLat ?? null, lng: saved.homeLng ?? null };
+    } catch {
+      return { lat: null, lng: null };
+    }
+  }, [savedSnapshot]);
   const isDirty = Boolean(savedSnapshot) && savedSnapshot !== profileSnapshot;
   const confirmDiscard = useUnsavedChanges(isDirty);
   const userId = user?.id;
@@ -116,6 +126,7 @@ export default function LehrkraftProfilPage() {
           </form>
         </CardContent>
       </Card>
+      <TravelLogSettingsCard fallbackLat={savedHome.lat} fallbackLng={savedHome.lng} />
     </div>
   );
 }

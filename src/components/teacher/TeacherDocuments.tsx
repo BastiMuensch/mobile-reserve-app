@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { AssignmentProofList } from '@/components/AssignmentProofList';
+import { TravelLogDocuments } from '@/components/teacher/TravelLogDocuments';
 import { toLocalDateInputValue } from '@/lib/dateKey';
 import type { AssignmentData } from '@/types/models';
 
@@ -28,6 +29,7 @@ export function TeacherDocuments({ teacherId, schoolYear, assignments, loadError
         <TabsList aria-label="Nachweisart" className="w-full group-data-horizontal/tabs:h-11">
           <TabsTrigger value="assignment">Pro Einsatz</TabsTrigger>
           <TabsTrigger value="month">Pro Monat</TabsTrigger>
+          <TabsTrigger value="travel">Fahrten</TabsTrigger>
         </TabsList>
         <TabsContent value="assignment" className="space-y-4">
           <p className="text-sm text-muted-foreground">Einsatznachweise im Schuljahr {schoolYear}. Zusammenhängende Tage derselben Zuweisung werden in einem PDF zusammengefasst.</p>
@@ -47,6 +49,9 @@ export function TeacherDocuments({ teacherId, schoolYear, assignments, loadError
             onClick={() => window.open(`/api/teachers/${encodeURIComponent(teacherId)}/export-monthly?month=${encodeURIComponent(month)}`, '_blank', 'noopener,noreferrer')}>
             <FileDown className="size-4" />Monatsübersicht herunterladen
           </Button>
+        </TabsContent>
+        <TabsContent value="travel">
+          <TravelLogDocuments />
         </TabsContent>
       </Tabs>
     </CardContent>

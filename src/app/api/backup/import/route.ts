@@ -28,6 +28,7 @@ import { governmentReportInputSchema } from '@/lib/governmentReport';
 import { parseDateKeyStrict, toCanonicalUtcDate, toLocalDateInputValue } from '@/lib/dateKey';
 import { leaveEndDateKey } from '@/lib/leave';
 import { assignmentLessonHours } from '@/lib/assignmentTiming';
+import { travelSiteKey } from '@/lib/travelLog';
 import { cleanupUploadedAssets, retainAssetsBeforeAccountDeletion } from '@/lib/mediaStorage';
 
 const importLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 3 });
@@ -285,6 +286,33 @@ const ProfileSchema = z.object({
   lastBackupDate: z.coerce.date().nullish(),
 });
 
+// Freiwilliger Fahrtennachweis (Version 2.0 ohne diese Felder bleibt importierbar).
+const TravelLogSettingsSchema = z.object({
+  userId: z.string(),
+  startLat: z.number().finite().min(-90).max(90),
+  startLng: z.number().finite().min(-180).max(180),
+  consentVersion: z.string().max(100),
+  consentText: z.string().max(20000),
+  consentedAt: z.coerce.date(),
+  createdAt: z.coerce.date().optional(),
+  updatedAt: z.coerce.date().optional(),
+});
+const TravelDistanceSchema = z.object({
+  id: z.string().uuid(),
+  userId: z.string(),
+  schoolId: z.string(),
+  locationId: z.string().nullish().default(null),
+  siteKey: z.string(),
+  routedMeters: z.number().int().min(0).nullish().default(null),
+  routedFrom: z.string().max(500).nullish().default(null),
+  routedAt: z.coerce.date().nullish().default(null),
+  manualKm: z.number().int().min(0).max(100000).nullish().default(null),
+  manualNote: z.string().max(2000).nullish().default(null),
+  manualAt: z.coerce.date().nullish().default(null),
+  createdAt: z.coerce.date().optional(),
+  updatedAt: z.coerce.date().optional(),
+});
+
 const AssetSchema = z.object({
   originalUrl: z.string(),
   mimeType: z.string(),
@@ -324,6 +352,8 @@ const BackupBodySchema = z.object({
     leavePeriods: z.array(LeavePeriodSchema).optional(),
     reportingPeriods: z.array(ReportingPeriodSchema).optional(),
     governmentReports: z.array(GovernmentReportSchema).optional(),
+    travelLogSettings: z.array(TravelLogSettingsSchema).optional().default([]),
+    travelDistances: z.array(TravelDistanceSchema).optional().default([]),
     assets: z.array(AssetSchema).optional(),
   }),
 });
@@ -376,6 +406,8 @@ export async function POST(request: Request) {
       leavePeriods,
       reportingPeriods,
       governmentReports,
+      travelLogSettings,
+      travelDistances,
       assets,
     } = parsedBody.data.data;
 
@@ -488,6 +520,25 @@ export async function POST(request: Request) {
     }
     if ((reportingPeriods ?? []).some(p => !importedTeacherIds.has(p.teacherId))) {
       return NextResponse.json({ error: 'Ungültiges Backup: MR-Meldeangaben referenzieren eine fremde Lehrkraft.' }, { status: 400 });
+    }
+
+    // Fahrtennachweis: nur für importierte Reserve-Konten und importierte Einsatzorte;
+    // der Schlüssel muss zum Einsatzort passen, sonst wären Entfernungen vertauschbar.
+    const settingsUserIds = travelLogSettings.map(row => row.userId);
+    if (new Set(settingsUserIds).size !== settingsUserIds.length || settingsUserIds.some(id => !importedTeacherUserIds.has(id))) {
+      await cleanupWrittenFiles(writtenFiles);
+      return NextResponse.json({ error: 'Ungültiges Backup: Der Fahrtennachweis verweist auf ein unbekanntes Reserve-Konto oder ist doppelt vorhanden.' }, { status: 400 });
+    }
+    const distanceKeys = new Set<string>();
+    for (const row of travelDistances) {
+      const uniqueKey = `${row.userId}\u0000${row.siteKey}`;
+      if (!importedTeacherUserIds.has(row.userId) || !importedSchoolIds.has(row.schoolId) ||
+        (row.locationId && locationSchools.get(row.locationId) !== row.schoolId) ||
+        row.siteKey !== travelSiteKey(row.schoolId, row.locationId) || distanceKeys.has(uniqueKey)) {
+        await cleanupWrittenFiles(writtenFiles);
+        return NextResponse.json({ error: 'Ungültiges Backup: Eine gespeicherte Entfernung verweist auf ein fremdes Konto oder einen unbekannten Einsatzort.' }, { status: 400 });
+      }
+      distanceKeys.add(uniqueKey);
     }
 
     // Files are deliberately written only after *all* structural and relation
@@ -607,6 +658,12 @@ export async function POST(request: Request) {
 
       // 2. Alte Daten löschen (Reihenfolge ist wichtig wegen Fremdschlüsseln)
       await tx.governmentReport.deleteMany({ where: { schulamtId } });
+      // Fahrtennachweis zuerst und ausdrücklich löschen; die Kaskaden über Konto und
+      // Schule würden es ebenfalls erledigen, dies hält die Löschung aber unabhängig davon.
+      if (userIdsToDelete.length > 0 || schoolIds.length > 0) {
+        await tx.travelDistance.deleteMany({ where: { OR: [{ userId: { in: userIdsToDelete } }, { schoolId: { in: schoolIds } }] } });
+        await tx.travelLogSettings.deleteMany({ where: { userId: { in: userIdsToDelete } } });
+      }
       if (requestIds.length > 0) {
         await tx.assignment.deleteMany({ where: { requestId: { in: requestIds } } });
       }
@@ -734,6 +791,8 @@ export async function POST(request: Request) {
       if (leavePeriods && leavePeriods.length > 0) {
         await tx.leavePeriod.createMany({ data: leavePeriods });
       }
+      if (travelLogSettings.length > 0) await tx.travelLogSettings.createMany({ data: travelLogSettings });
+      if (travelDistances.length > 0) await tx.travelDistance.createMany({ data: travelDistances });
       if (reportingPeriods?.length) await tx.reserveReportingPeriod.createMany({ data: reportingPeriods });
       if (governmentReports?.length) await tx.governmentReport.createMany({ data: governmentReports.map(report => ({ ...report, schulamtId })) });
 

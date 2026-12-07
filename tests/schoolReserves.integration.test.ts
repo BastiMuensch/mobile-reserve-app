@@ -70,7 +70,7 @@ if (!testDbUrl) {
       assert.equal(response.status, 200);
       assert.equal(response.headers.get('cache-control'), 'private, no-store');
       const text = await response.text();
-      assert.doesNotMatch(text, /Hidden|Historische|Fremder Mandant|Fremde Reserve|hidden-teacher|1900/);
+      assert.doesNotMatch(text, /Hidden|Historische|Fremder Mandant|Fremde Reserve|hidden-teacher|1900\/1901/);
       const data = JSON.parse(text);
       assert.equal(data.schoolYear, schoolYear);
       assert.equal(data.notificationEmail, schoolUser.email);

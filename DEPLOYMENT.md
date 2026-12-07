@@ -239,6 +239,62 @@ GEOCODING_USER_AGENT=MobileReserve.digital/1.0 (kontakt@ihre-domain.de)
 `GEOCODING_BASE_URL` kann später auf eine selbst betriebene, Nominatim-kompatible Instanz
 umgestellt werden, ohne die Formulare zu ändern.
 
+### Routing-Dienst für den Fahrtennachweis (optional)
+
+Reserven können im Reiter „Fahrten“ ihre dienstlichen Strecken als Hilfsaufstellung
+exportieren. Ohne Routing-Dienst tragen sie die Kilometer je Einsatzort selbst ein. Mit
+dem optionalen Routing-Dienst füllt die App die einfache Strecke Wohnung → Einsatzort
+vor (Pkw, kürzeste Straßenverbindung nach VV-BayRKG Nr. 6.0, auf volle Kilometer
+abgerundet). Eingetragene Werte haben immer Vorrang.
+
+Der Dienst ist ein eigener Container in dieser Installation (Valhalla mit
+OpenStreetMap-Daten). Startpunkte der Reserven verlassen den Server nicht; der
+Container hat keinen veröffentlichten Port. Nach außen lädt nur der einmalige
+Vorbereitungsschritt die Kartendaten (Standard: Geofabrik, Bayern) sowie `osmium-tool`
+aus den Debian-Paketquellen und schneidet daraus den konfigurierten Ausschnitt zu.
+
+Einrichten (Befehle im Compose-Verzeichnis; bei verwalteten Installationen den
+vollständigen `docker compose …`-Aufruf aus `START.md` verwenden, Dienstname `web`):
+
+1. Ausschnitt vorschlagen lassen: alle verorteten Schulen und Außenstellen plus 60 km.
+
+   ```sh
+   docker compose exec -T web node scripts/routing-bbox.mjs
+   ```
+
+2. In `.env` ergänzen:
+
+   ```env
+   COMPOSE_PROFILES=routing
+   ROUTING_BASE_URL=http://routing:8002
+   ROUTING_BBOX=<Ausgabe aus Schritt 1>
+   ```
+
+3. Starten: `docker compose up -d`. Zuerst läuft `routing-prepare` (Download und
+   Zuschnitt), danach baut `routing` beim ersten Start seine Kacheln. Fortschritt:
+   `docker compose logs -f routing-prepare routing`.
+4. Prüfen: `docker compose exec -T web wget -qO- http://routing:8002/status` liefert
+   JSON, sobald der Dienst bereit ist. Bis dahin zeigt die App den Reserven, dass die
+   Berechnung gerade nicht erreichbar ist, und versucht es beim nächsten Öffnen erneut.
+
+Kartendaten aktualisieren (z. B. halbjährlich) oder nach neuen Schulstandorten den
+Ausschnitt anpassen: `ROUTING_BBOX` ändern bzw. für denselben Ausschnitt
+`docker compose run --rm -e ROUTING_REFRESH=1 routing-prepare`, danach
+`docker compose restart routing`. `ROUTING_REFRESH=1` nicht dauerhaft in `.env` setzen.
+
+Abschalten: `COMPOSE_PROFILES` und `ROUTING_BASE_URL` aus `.env` entfernen,
+`docker compose up -d --remove-orphans`; das Volume `routing-data` kann danach gelöscht
+werden. Bereits berechnete Werte bleiben für die Reserven gültig. Das Vollbackup enthält
+`ROUTING_BASE_URL` und `ROUTING_PREFER`, aber nicht den Routing-Container: Nach einem
+Umzug den Dienst wie oben neu einrichten oder `ROUTING_BASE_URL` leeren.
+
+Weitere Einstellungen: `ROUTING_PBF_URL` (andere Quelle), `ROUTING_PREFER=fastest`
+(schnellste statt kürzester Route), `ROUTING_THREADS` (Standard 2; senken, falls der
+Kachelbau wegen Speichermangel abbricht) und `ROUTING_IMAGE` (nach dem ersten
+erfolgreichen Lauf auf eine feste Valhalla-Version setzen statt `latest`). Speicher- und
+Zeitbedarf für einen typischen Schulamtsausschnitt sind noch nicht gemessen; beim ersten
+Probelauf festhalten.
+
 ### Veröffentlichung einer neuen Version
 
 Hinweise auf verfügbare Updates orientieren sich ausschließlich an veröffentlichten GitHub-Releases mit

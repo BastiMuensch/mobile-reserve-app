@@ -30,6 +30,9 @@ services:
       UPDATE_CHECK_ENABLED: ${UPDATE_CHECK_ENABLED:-true}
       GEOCODING_BASE_URL: ${GEOCODING_BASE_URL:-https://nominatim.openstreetmap.org}
       GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-MobileReserve.digital/1.0}
+      # Optionaler Routing-Dienst für den Fahrtennachweis (Profil "routing"), z. B. http://routing:8002
+      ROUTING_BASE_URL: ${ROUTING_BASE_URL:-}
+      ROUTING_PREFER: ${ROUTING_PREFER:-shortest}
       CRON_SECRET: ${CRON_SECRET:-}
       # Eingebauter DSGVO-Zeitplan; auf "off" setzen, um stattdessen extern per Cron auszulösen
       GDPR_CLEANUP_SCHEDULER: ${GDPR_CLEANUP_SCHEDULER:-}
@@ -50,7 +53,67 @@ services:
     restart: unless-stopped
     command: sh -c "npx prisma migrate deploy && npm run start"
 
+
+  # Optionaler, installationseigener Routing-Dienst für den Fahrtennachweis (Profil "routing").
+  # Start nur mit COMPOSE_PROFILES=routing und gesetzter ROUTING_BBOX; siehe DEPLOYMENT.md.
+  # Keine veröffentlichten Ports: nur die App erreicht den Dienst im Compose-Netz.
+  routing-prepare:
+    image: debian:bookworm-slim
+    profiles: ["routing"]
+    user: "0:0"
+    environment:
+      ROUTING_PBF_URL: ${ROUTING_PBF_URL:-https://download.geofabrik.de/europe/germany/bayern-latest.osm.pbf}
+      ROUTING_BBOX: ${ROUTING_BBOX:-}
+      ROUTING_REFRESH: ${ROUTING_REFRESH:-}
+    volumes:
+      - routing-data:/custom_files
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        dir=/custom_files
+        want="$${ROUTING_PBF_URL}|$${ROUTING_BBOX}"
+        if [ -f "$$dir/region.osm.pbf" ] && [ "$$(cat "$$dir/region.stamp" 2>/dev/null)" = "$$want" ] && [ "$${ROUTING_REFRESH}" != "1" ]; then
+          echo "Routing-Region ist aktuell."; exit 0
+        fi
+        if ! echo "$${ROUTING_BBOX}" | grep -Eq '^-?[0-9]+(\.[0-9]+)?(,-?[0-9]+(\.[0-9]+)?){3}$$'; then
+          echo "ROUTING_BBOX fehlt oder ist ungültig (minLon,minLat,maxLon,maxLat). Vorschlag: docker compose exec web node scripts/routing-bbox.mjs" >&2
+          exit 1
+        fi
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -qq && apt-get install -y -qq --no-install-recommends osmium-tool curl ca-certificates >/dev/null
+        echo "Lade Kartendaten und schneide die Region zu …"
+        curl -fsSL --retry 3 -o "$$dir/source.download" "$${ROUTING_PBF_URL}"
+        osmium extract --bbox "$${ROUTING_BBOX}" --strategy complete_ways --overwrite -f pbf -o "$$dir/region.tmp" "$$dir/source.download"
+        rm -f "$$dir/source.download"
+        mv "$$dir/region.tmp" "$$dir/region.osm.pbf"
+        # Neubau der Routing-Kacheln erzwingen
+        rm -rf "$$dir/valhalla_tiles" "$$dir/valhalla_tiles.tar" "$$dir/file_hashes.txt" "$$dir/admin_data"
+        printf '%s' "$$want" > "$$dir/region.stamp"
+        chown -R 59999:59999 "$$dir" 2>/dev/null || true
+        echo "Region vorbereitet; der Routing-Dienst baut jetzt seine Kacheln."
+
+  routing:
+    image: ${ROUTING_IMAGE:-ghcr.io/valhalla/valhalla-scripted:latest}
+    profiles: ["routing"]
+    restart: unless-stopped
+    depends_on:
+      routing-prepare: { condition: service_completed_successfully }
+    environment:
+      tile_urls: ""
+      use_tiles_ignore_pbf: "True"
+      build_elevation: "False"
+      build_admins: "True"
+      build_time_zones: "False"
+      build_transit: "False"
+      build_tar: "True"
+      serve_tiles: "True"
+      server_threads: ${ROUTING_THREADS:-2}
+    volumes:
+      - routing-data:/custom_files
+
 volumes:
   postgres-data:
   uploads-data:
   private-uploads-data:
+  routing-data:

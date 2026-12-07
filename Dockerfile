@@ -57,6 +57,7 @@ COPY --from=builder --chown=node:node /app/scripts/guided-full-backup.mjs ./scri
 COPY --from=builder --chown=node:node /app/scripts/recovery-*.mjs ./scripts/
 COPY --from=builder --chown=node:node /app/scripts/setup-instance.mjs ./scripts/setup-instance.mjs
 COPY --from=builder --chown=node:node /app/scripts/check-installation.mjs ./scripts/check-installation.mjs
+COPY --from=builder --chown=node:node /app/scripts/routing-bbox.mjs ./scripts/routing-bbox.mjs
 COPY --from=builder --chown=node:node /app/src/app/icon.png ./scripts/recovery-logo.png
 COPY --from=builder --chown=node:node /app/docker-compose.prod.yml ./docker-compose.prod.yml
 COPY --from=builder --chown=node:node /app/docker-compose.managed.yml ./docker-compose.managed.yml

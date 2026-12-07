@@ -56,9 +56,9 @@ if (!testDbUrl) {
     await mkdir(publicDir, { recursive: true });
     await Promise.all(files.map(file => writeFile(file, png, { flag: 'wx' })));
 
-    const post = async (body: unknown) => {
+    const post = async (body: unknown, ip?: string) => {
       const token = await signToken({ id: adminId, sessionVersion: 44 });
-      const req = new Request('http://localhost/api/backup/import', { method: 'POST', headers: { 'content-type': 'application/json', cookie: `session_token=${token}` }, body: JSON.stringify(body) });
+      const req = new Request('http://localhost/api/backup/import', { method: 'POST', headers: { 'content-type': 'application/json', cookie: `session_token=${token}`, ...(ip ? { 'x-forwarded-for': ip } : {}) }, body: JSON.stringify(body) });
       const store = createRequestStoreForAPI(req as never, { pathname: '/api/backup/import', search: '' }, [] as never, undefined, undefined, undefined);
       return workAsyncStorage.run({ route: '/api/backup/import', forceStatic: false, dynamicShouldError: false } as never, () => workUnitAsyncStorage.run(store, () => POST(req)));
     };
@@ -99,6 +99,10 @@ if (!testDbUrl) {
         { id: 'loginLogoUrl', value: `/uploads/${logo}` },
         { id: 'loginLogoAlt', value: 'Test-Logo' },
       ].map(setting => prisma.systemSetting.upsert({ where: { id: setting.id }, create: setting, update: { value: setting.value } })));
+      // Freiwilliger Fahrtennachweis: Startpunkt und Entfernung müssen den Export/Import überstehen.
+      const consentedAt = new Date('2026-12-07T09:30:00.000Z');
+      await prisma.travelLogSettings.create({ data: { userId: teacherUser.id, startLat: 48.137154, startLng: 11.576124, consentVersion: '2026-12-07', consentText: 'Test-Einwilligung', consentedAt } });
+      const travelDistance = await prisma.travelDistance.create({ data: { userId: teacherUser.id, schoolId: school.id, locationId: null, siteKey: school.id, routedMeters: 12345, routedFrom: 'fp', routedAt: consentedAt, manualKm: 13, manualNote: 'Umleitung', manualAt: consentedAt } });
       const backup = await generateBackupData(adminId);
       assert.equal(backup.data.requests.find(r => r.id === req.id)?.unfilledDays, unfilledDays);
       assert.equal(backup.data.requests.find(r => r.id === req.id)?.className, '3a');
@@ -127,7 +131,26 @@ if (!testDbUrl) {
       historicLeaveBackup.endDate = new Date('2025-12-01T23:00:00.000Z');
       backup.data.reportingPeriods[0].effectiveFrom = berlinSeptemberFirst;
       backup.data.governmentReports[0].date = berlinSeptemberFirst;
+      assert.equal(backup.data.travelLogSettings.length, 1);
+      assert.equal(backup.data.travelDistances.length, 1);
+      // Ein Backup mit unpassendem siteKey wird vor jedem Schreibzugriff abgelehnt.
+      const badTravel = structuredClone(backup);
+      badTravel.data.travelDistances[0].siteKey = `${school.id}:${randomUUID()}`;
+      // Eigene Absender-IP, damit das Import-Ratenlimit der übrigen Schritte unberührt bleibt.
+      const rejectedTravel = await post(badTravel, '203.0.113.11'); assert.equal(rejectedTravel.status, 400);
+      assert.equal(await prisma.travelDistance.count({ where: { id: travelDistance.id } }), 1, 'rejected import leaves existing distances untouched');
+      const foreignTravel = structuredClone(backup);
+      foreignTravel.data.travelLogSettings[0].userId = outsideId;
+      assert.equal((await post(foreignTravel, '203.0.113.12')).status, 400);
       const imported = await post(backup); assert.equal(imported.status, 200, await imported.text());
+      const restoredSettings = await prisma.travelLogSettings.findUniqueOrThrow({ where: { userId: teacherUser.id } });
+      assert.equal(restoredSettings.startLat, 48.137154);
+      assert.equal(restoredSettings.consentText, 'Test-Einwilligung');
+      assert.equal(restoredSettings.consentedAt.toISOString(), consentedAt.toISOString());
+      const restoredDistance = await prisma.travelDistance.findUniqueOrThrow({ where: { id: travelDistance.id } });
+      assert.equal(restoredDistance.routedMeters, 12345);
+      assert.equal(restoredDistance.manualKm, 13);
+      assert.equal(restoredDistance.siteKey, school.id);
       for (const file of files) await assert.rejects(access(file), 'committed import removes former media, including abandoned account uploads');
       assert.equal(await prisma.uploadedAsset.count({ where: { id: { in: originalAssets.map(asset => asset.id) } } }), 0);
       const profile = await prisma.schulamtProfile.findUniqueOrThrow({ where: { userId: adminId } });
@@ -218,6 +241,8 @@ if (!testDbUrl) {
       // Backups from v0.1.17 retain the retired student choice without reclassification.
       withoutPublicSettings.data.teachers.find(teacher => teacher.id === current.id)!.qualificationType = 'STUDENT';
       delete (withoutPublicSettings.data as { publicInstanceSettings?: unknown }).publicInstanceSettings;
+      delete (withoutPublicSettings.data as { travelLogSettings?: unknown }).travelLogSettings;
+      delete (withoutPublicSettings.data as { travelDistances?: unknown }).travelDistances;
       const preserved = await post(withoutPublicSettings); assert.equal(preserved.status, 200, await preserved.text());
       assert.equal((await prisma.systemSetting.findUniqueOrThrow({ where: { id: 'publicInstanceName' } })).value, 'Beibehalten');
       const retainedLoginLogo = await prisma.systemSetting.findUniqueOrThrow({ where: { id: 'loginLogoUrl' } });

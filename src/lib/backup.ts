@@ -63,12 +63,17 @@ export async function generateBackupData(schulamtId: string) {
     }
   });
 
+  // Freiwilliger Fahrtennachweis (nur Reserve-Konten): getrennter genauer Startpunkt und Entfernungen.
+  const travelUserIds = usersRaw.filter(u => u.role === 'TEACHER').map(u => u.id);
+  const travelLogSettings = await tx.travelLogSettings.findMany({ where: { userId: { in: travelUserIds } } });
+  const travelDistances = await tx.travelDistance.findMany({ where: { userId: { in: travelUserIds }, schoolId: { in: schoolIds } } });
+
   const users = usersRaw.map(({ password, ...rest }) => {
     void password;
     return rest;
   });
 
-  return { profile, publicInstanceSettings, users, schools, schoolLocations, teachers, requests, assignments, assignmentHourCorrections, requestLifecycleEvents, absences, leavePeriods, reportingPeriods, governmentReports };
+  return { profile, publicInstanceSettings, users, schools, schoolLocations, teachers, requests, assignments, assignmentHourCorrections, requestLifecycleEvents, absences, leavePeriods, reportingPeriods, governmentReports, travelLogSettings, travelDistances };
   }, { isolationLevel: 'RepeatableRead' });
 
   const assets = await collectTenantAssets({
