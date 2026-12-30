@@ -1,5 +1,6 @@
+# Alpine is pinned: from 3.25 on it no longer ships postgresql16-client (see stage 3).
 # Stage 1: Build dependencies
-FROM node:24-alpine AS builder
+FROM node:24-alpine3.24 AS builder
 RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -11,7 +12,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Stage 2: Production dependencies
-FROM node:24-alpine AS prod-deps
+FROM node:24-alpine3.24 AS prod-deps
 RUN apk add --no-cache openssl
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -21,7 +22,7 @@ COPY prisma ./prisma
 RUN npx prisma generate
 
 # Stage 3: Runner
-FROM node:24-alpine AS runner
+FROM node:24-alpine3.24 AS runner
 # Keep dump/restore tools on the same major as the supported database. A newer
 # pg_dump may emit settings that PostgreSQL 16 cannot restore.
 RUN apk add --no-cache openssl postgresql16-client

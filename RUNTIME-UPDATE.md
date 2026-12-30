@@ -7,6 +7,8 @@ Demo-Archive werden dadurch nicht automatisch aktualisiert.
 ## Umfang
 
 - Alle drei Docker-Stufen verwenden `node:24-alpine` statt `node:20-alpine`.
+  Seit 30.12.2026 auf `node:24-alpine3.24` festgelegt: Alpine 3.25 liefert
+  `postgresql16-client` nicht mehr mit. Vor einem Wechsel prüfen, woher `pg_dump` 16 kommt.
 - Nodemailer wird von 9.0.3 auf 9.1.1 aktualisiert; die Lockdatei hält die getestete
   Version fest. Kein Sprung auf Nodemailer 10.
 - Node-Typdefinitionen werden auf 24.13.4 aktualisiert; die dadurch benötigten
