@@ -124,18 +124,8 @@ function defaultUntilValue(): string {
   return shiftPlanningDay(toLocalDateInputValue(), 14);
 }
 
-const WEEKDAY_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
-
-/** "YYYY-MM-DD" -> lokales Date um Mitternacht, ohne Zeitzonen-Verschiebung. */
-function parseDateKey(key: string): Date {
-  const [y, m, d] = key.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-/** "Mo 10.08." */
-function formatShortDay(key: string): string {
-  const d = parseDateKey(key);
-  return `${WEEKDAY_SHORT[d.getDay()]} ${d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit" })}`;
+function formatPlanDay(key: string): string {
+  return formatDay(`${key}T12:00:00Z`);
 }
 
 function isNextCalendarDay(a: string, b: string): boolean {
@@ -147,9 +137,9 @@ function formatSegmentDays(entries: { date: string; hours: number }[]): string {
   const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
   const consecutive = sorted.length > 1 && sorted.every((e, i) => i === 0 || isNextCalendarDay(sorted[i - 1].date, e.date));
   if (consecutive) {
-    return `${formatShortDay(sorted[0].date)} – ${formatShortDay(sorted[sorted.length - 1].date)}`;
+    return `${formatPlanDay(sorted[0].date)} – ${formatPlanDay(sorted[sorted.length - 1].date)}`;
   }
-  return sorted.map(e => formatShortDay(e.date)).join(", ");
+  return sorted.map(e => formatPlanDay(e.date)).join(" · ");
 }
 
 /** Datum oder Zeitraum einer Anforderung, wie im Rest der Schulamt-Oberfläche. */
@@ -265,7 +255,7 @@ function SegmentRow({ requestId, segmentIndex, segment, swaps, onSwap, hasConfli
         <div className="mt-1 text-sm font-medium text-primary">{formatSegmentDays(segment.entries)} · {segment.entries.length} {segment.entries.length === 1 ? 'Tag' : 'Tage'}</div>
         <details className="mt-1 text-xs text-muted-foreground">
           <summary className="min-h-8 cursor-pointer py-1.5">Einsatztage & Stunden ({segment.entries.reduce((sum, entry) => sum + entry.hours, 0)} UStd.)</summary>
-          <ul className="space-y-1 pb-1">{segment.entries.map(entry => <li key={entry.date}>{formatShortDay(entry.date)} · {entry.hours} UStd.</li>)}</ul>
+          <ul className="space-y-1 pb-1">{segment.entries.map(entry => <li key={entry.date}>{formatPlanDay(entry.date)} · {entry.hours} UStd.</li>)}</ul>
         </details>
       </div>
       <div className="flex flex-wrap gap-1 items-center">
@@ -406,7 +396,7 @@ function RejectionControls({ requestId, openDays, isOpen, draft, scope, disabled
         <Label htmlFor={`refusal-scope-${requestId}`}>Tage für die Absage</Label>
         <select id={`refusal-scope-${requestId}`} value={scope} disabled={disabled} onChange={event => onScopeChange(event.target.value)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
           <option value="all">Alle offenen Tage im Vorschlagszeitraum ({openDays.length})</option>
-          {openDays.map(day => <option key={day.date} value={day.date}>{formatShortDay(day.date)} · {day.hours} Std.</option>)}
+          {openDays.map(day => <option key={day.date} value={day.date}>{formatPlanDay(day.date)} · {day.hours} Std.</option>)}
         </select>
         <p className="text-xs text-muted-foreground">{countLabel(refusalDays.length, 'Tag', 'Tage')} · {refusalDays.reduce((sum, day) => sum + day.hours, 0)} offene Std. Weitere Tage außerhalb dieser Auswahl bleiben bestehen.</p>
       </div>

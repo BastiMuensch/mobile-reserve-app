@@ -5,10 +5,23 @@ import * as React from "react"
 import { cn } from "@/lib/utils"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const container = React.useRef<HTMLDivElement>(null)
+  const [scrollable, setScrollable] = React.useState(false)
+  // Only a table that is wider than its frame needs a tab stop for scrolling by keyboard.
+  React.useEffect(() => {
+    const element = container.current
+    if (!element || typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(() => setScrollable(element.scrollWidth > element.clientWidth))
+    observer.observe(element)
+    if (element.firstElementChild) observer.observe(element.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
   return (
     <div
+      ref={container}
+      {...(scrollable ? { tabIndex: 0, role: "region", "aria-label": "Tabelle, seitlich verschiebbar" } : {})}
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-primary"
     >
       <table
         data-slot="table"

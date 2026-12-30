@@ -24,7 +24,8 @@ import { errorMessage } from "@/lib/errorMessage";
 function SchulamtOverviewPage() {
   const { selectedYear, setSelectedYear } = useSchulamtYear();
   const data = useSchulamtData({ year: selectedYear, setYear: setSelectedYear });
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const assignmentNotice = useRef<string | null>(null);
   const [districtSelection, setDistrictFilter] = useState("ALL");
   const districtFilter = effectiveSchoolDistrictFilter(districtSelection, data.profile?.schoolDistrictFilterEnabled);
   const router = useRouter();
@@ -169,6 +170,8 @@ function SchulamtOverviewPage() {
       allowTimetableOverride: false, allowSuitabilityOverride: false, suitability: candidate.suitability,
       reserveShortageMode: matchResult?.reserveShortageMode === true, generalMatchingEnabled: matchResult?.generalMatchingEnabled === true,
     });
+    // On a phone the previous result would cover the button of the next assignment.
+    if (assignmentNotice.current) dismiss(assignmentNotice.current);
     setAssignModalOpen(true);
   };
 
@@ -242,11 +245,14 @@ function SchulamtOverviewPage() {
       }
 
       const result = await res.json();
-      if (result.notificationWarning || result.warning) toast({ variant: 'info', title: 'Zuweisung gespeichert – Hinweise prüfen', description: joinNotificationWarnings(result.warning, result.notificationWarnings) });
-      else toast({ variant: 'success', title: 'Zuweisung gespeichert.' });
+      if (result.notificationWarning || result.warning) assignmentNotice.current = toast({ variant: 'info', title: 'Zuweisung gespeichert – Hinweise prüfen', description: joinNotificationWarnings(result.warning, result.notificationWarnings) });
+      else assignmentNotice.current = toast({ variant: 'success', title: 'Zuweisung gespeichert.' });
       setAssignModalOpen(false);
-      // After a partial assignment the office usually continues with the remaining days.
-      if (selectedAssignments.length >= assignData.assignments.length) setSelectedRequestId(null);
+      // After a partial assignment the office usually continues with the remaining days or hours.
+      const assignedByDate = new Map(selectedAssignments.map(item => [item.date, item.hours]));
+      const demandIsCovered = getOpenRequestDays(activeRequest, activeRequest.assignments || [])
+        .every(day => assignedByDate.has(day.date) && (assignData.reserveShortageMode || (assignedByDate.get(day.date) ?? 0) >= day.hours));
+      if (demandIsCovered) setSelectedRequestId(null);
       refresh();
     } catch (error) {
       console.error('Assignment error:', error);

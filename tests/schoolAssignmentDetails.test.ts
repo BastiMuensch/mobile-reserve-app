@@ -72,7 +72,7 @@ test('school assignment dates use the Berlin school day on a different device ti
     process.env.TZ = 'America/Los_Angeles';
     const html = render([{ ...assignment, date: '2026-10-19T22:30:00Z' }]);
     assert.match(html, /dateTime="2026-10-20"/);
-    assert.match(html, /Di, 20\.10\./);
+    assert.match(html, /Di\., 20\.10\./);
     assert.match(html, /3\., 4\., 6\. Stunde/);
   } finally {
     if (previous === undefined) delete process.env.TZ;

@@ -101,7 +101,7 @@ function TimelineDayItem({ day, showName, isToday }: { day: TimelineDay; showNam
   return <li className={`rounded-md border p-2.5 ${isToday ? 'border-primary bg-primary/5' : 'border-border bg-muted/30'}`}>
     <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-        <time dateTime={day.dateKey} className="font-medium">{timelineWeekdayLabel(day.dateKey)}, {formatTimelineDate(day.dateKey)}</time>
+        <time dateTime={day.dateKey} className="font-medium">{timelineWeekdayLabel(day.dateKey)}., {formatTimelineDate(day.dateKey)}</time>
         {isToday && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">heute</span>}
         {showName && <span className="min-w-0 font-medium text-foreground">{day.name}</span>}
       </div>
