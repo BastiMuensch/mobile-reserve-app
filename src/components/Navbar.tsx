@@ -68,7 +68,7 @@ export function Navbar() {
                   </Link>
                 )}
                 {(user.role === "SCHOOL" || user.role === "TEACHER") && (
-                  <Link href="/konto/passwort" aria-label="Passwort ändern" title="Passwort ändern" className={buttonVariants({ variant: "ghost", size: "icon", className: `text-muted-foreground ${user.role === "TEACHER" ? "hidden sm:inline-flex" : ""}` })}>
+                  <Link href="/konto/passwort" aria-label="Passwort & Geräte" title="Passwort & Geräte" className={buttonVariants({ variant: "ghost", size: "icon", className: `text-muted-foreground ${user.role === "TEACHER" ? "hidden sm:inline-flex" : ""}` })}>
                     <KeyRound className="size-4" />
                   </Link>
                 )}

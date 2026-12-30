@@ -76,6 +76,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       ],
       TEACHER: [
         'Auf dem Handy stehen „Ungeplanten Ausfall melden“ und „Längere Abwesenheit melden“ jetzt direkt beim nächsten Einsatz, vor Schulinformationen und Karte.',
+        'Neu und freiwillig: Der Fahrtennachweis unter „Dokumente & Abrechnung“ stellt Ihre dienstlichen Strecken als PDF oder Excel-Datei zusammen. Sie schalten ihn in Ihrem Profil ein; nur Sie sehen die Angaben, und Sie können ihn jederzeit widerrufen.',
         'Push-Mitteilungen bleiben auf regelmäßig genutzten Geräten dauerhaft aktiv.',
         'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
       ],

@@ -32,8 +32,9 @@ if (!testDbUrl) {
 
     const shift = (key: string, days: number) => new Date(Date.parse(`${key}T00:00:00.000Z`) + days * 86400000).toISOString().slice(0, 10);
     const today = toLocalDateInputValue();
-    const past = shift(today, -3);
-    const past2 = shift(today, -2);
+    // Beide Tage müssen in derselben Kalenderwoche liegen, sonst fehlt "past" im Wochenexport (mittwochs).
+    const past2 = shift(today, new Date(`${shift(today, -2)}T00:00:00.000Z`).getUTCDay() === 1 ? -3 : -2);
+    const past = shift(past2, -1);
     const future = shift(today, 5);
     const utc = (key: string) => new Date(`${key}T00:00:00.000Z`);
 
