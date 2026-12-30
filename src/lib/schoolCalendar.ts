@@ -2,7 +2,7 @@ import { parseDateKeyStrict, toLocalDateInputValue } from './dateKey';
 
 // BayMBl. 2022 Nr. 747: https://www.verkuendung-bayern.de/baymbl/2022-747/
 // Inclusive ranges, including summer 2030. Extend before planning 2030/31.
-const vacations = [
+export const BAVARIAN_SCHOOL_VACATIONS: readonly (readonly [start: string, end: string])[] = [
   ['2024-07-29','2024-09-09'],['2024-10-28','2024-10-31'],['2024-12-23','2025-01-03'],
   ['2025-03-03','2025-03-07'],['2025-04-14','2025-04-25'],['2025-06-10','2025-06-20'],
   ['2025-08-01','2025-09-15'],['2025-11-03','2025-11-07'],['2025-12-22','2026-01-05'],
@@ -38,7 +38,7 @@ export function schoolFreeReason(value: Date | string): string | null {
   const distance = (date.getTime()-easter(year).getTime())/86400000;
   const movable: Record<number,string> = {'-2':'Karfreitag',1:'Ostermontag',39:'Christi Himmelfahrt',50:'Pfingstmontag',60:'Fronleichnam'};
   if (movable[distance]) return movable[distance];
-  if (vacations.some(([start,end]) => key >= start && key <= end)) return 'Bayerische Schulferien';
+  if (BAVARIAN_SCHOOL_VACATIONS.some(([start,end]) => key >= start && key <= end)) return 'Bayerische Schulferien';
   return null;
 }
 

@@ -847,7 +847,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
     try {
       confirmed = await confirm({
         title: `${school.schoolName} freigeben?`,
-        description: `${summary.requests} Anforderung(en) für ${summary.teachers} Lehrkraft/Lehrkräfte: ${summary.days} Einsatztag(e), ${summary.hours} Stunden. Termine: ${summary.dateRanges.join(', ')}. Die betroffenen Lehrkräfte werden per E-Mail benachrichtigt.${data?.reserveShortageMode ? " Wegen Reservemangels werden die Reststunden der besetzten Tage abgesagt und der Schule mitgeteilt." : ""}`,
+        description: `${summary.requests} Anforderung(en) für ${summary.teachers} Lehrkraft/Lehrkräfte: ${summary.days} Einsatztag(e), ${summary.hours} Stunden. Termine: ${summary.dateRanges.join(', ').replace(/\.$/, '')}. Die betroffenen Lehrkräfte werden per E-Mail benachrichtigt.${data?.reserveShortageMode ? " Wegen Reservemangels werden die Reststunden der besetzten Tage abgesagt und der Schule mitgeteilt." : ""}`,
         confirmLabel: hasDistanceFallback ? "Mit Ausweichbesetzung freigeben" : "Freigeben",
       });
     } finally {

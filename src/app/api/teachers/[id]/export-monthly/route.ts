@@ -259,7 +259,7 @@ export async function GET(
 
     // Hinweis, falls für diesen Monat keine gepflegten Ferientermine vorliegen.
     // Eine stille Falschangabe (Ferientage würden sonst als normale Arbeitstage gezählt)
-    // ist inakzeptabel - siehe Wartungshinweis in src/lib/holidays.ts.
+    // ist inakzeptabel - Termine pflegen in src/lib/schoolCalendar.ts.
     doc.setFont('Helvetica', 'italic');
     doc.setFontSize(8);
     const noteLines: string[] = ferienDataIncomplete ? doc.splitTextToSize(
