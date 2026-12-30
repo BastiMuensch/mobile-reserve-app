@@ -11,6 +11,11 @@
  * ausgeführt werden - sonst verzögert sich jeder Serverstart um deren Laufzeit.
  */
 export async function register() {
+  // Prüfmeldungen ohne eigenen Text erscheinen sonst auf Englisch. Gilt für alle Routen,
+  // weil zod seine Einstellungen je Prozess teilt.
+  const { z } = await import('zod');
+  z.config(z.locales.de());
+
   // Next ruft register() in allen Laufzeiten auf. Der Scheduler braucht Prisma und
   // Node-Timer, läuft also ausschließlich in der Node.js-Laufzeit.
   if (process.env.NEXT_RUNTIME === 'nodejs') {

@@ -1,5 +1,6 @@
 "use client";
 
+import { handleUnauthorized } from "@/lib/authClient";
 import { SchoolDistrictFilter } from "@/components/schulamt/SchoolDistrictField";
 import { matchesSchoolDistrict, effectiveSchoolDistrictFilter } from "@/lib/schoolDistrict";
 import { activeSpecialistFields } from "@/lib/specialistFields";
@@ -226,6 +227,7 @@ function SchulamtReservenPage() {
         body: JSON.stringify({ status: newStatus })
       });
       if (!res.ok) {
+        if (res.status === 401) { handleUnauthorized(); return; }
         const err = await res.json();
         toast({ variant: "error", title: `Fehler: ${err.error || 'Status konnte nicht geändert werden'}` });
         return;
@@ -262,8 +264,11 @@ function SchulamtReservenPage() {
       if (res.ok) {
         toast({ variant: "success", title: `${name} wurde freigegeben.` });
         refresh();
+      } else if (res.status === 401) {
+        handleUnauthorized();
       } else {
-        toast({ variant: "error", title: "Fehler bei der Freigabe." });
+        const err = await res.json().catch(() => null);
+        toast({ variant: "error", title: err?.error || "Die Reserve konnte nicht freigegeben werden." });
       }
     } catch {
       toast({ variant: "error", title: "Netzwerkfehler." });
@@ -282,8 +287,11 @@ function SchulamtReservenPage() {
       const res = await fetch(`/api/teachers/${id}`, { method: "DELETE" });
       if (res.ok) {
         refresh();
+      } else if (res.status === 401) {
+        handleUnauthorized();
       } else {
-        toast({ variant: "error", title: "Fehler beim Ablehnen." });
+        const err = await res.json().catch(() => null);
+        toast({ variant: "error", title: err?.error || "Die Registrierung konnte nicht abgelehnt werden." });
       }
     } catch {
       toast({ variant: "error", title: "Netzwerkfehler." });

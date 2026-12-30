@@ -35,12 +35,12 @@ export async function proxy(request: NextRequest) {
 
     const token = request.cookies.get('session_token')?.value;
     if (!token) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
 
     const secretKey = process.env.JWT_SECRET;
     if (!secretKey) {
-      return NextResponse.json({ error: 'Server configuration error' }, { status: 500 });
+      return NextResponse.json({ error: 'Der Server ist nicht vollständig eingerichtet.' }, { status: 500 });
     }
 
     try {
@@ -48,7 +48,7 @@ export async function proxy(request: NextRequest) {
       await jwtVerify(token, key);
       return NextResponse.next();
     } catch {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
   }
 

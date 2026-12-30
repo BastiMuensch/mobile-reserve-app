@@ -32,7 +32,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
           _count: { select: { hourCorrections: true } },
         },
       });
-      if (!assignment) throw new CancellationError('Assignment not found', 404);
+      if (!assignment) throw new CancellationError('Der Einsatz wurde nicht gefunden.', 404);
       if (assignment.request.school.schulamtId !== userSession.id) {
         throw new CancellationError('Forbidden: Assignment does not belong to your Schulamt.', 403);
       }
