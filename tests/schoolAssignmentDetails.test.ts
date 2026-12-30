@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { SchoolAssignmentDetails } from '../src/components/school/SchoolRequestsList';
+import { SchoolAssignmentTimeline } from '../src/components/school/SchoolRequestsList';
 import { openRequest, teacher } from './fixtures/uiRegressionData';
 import type { AssignmentData, TeacherData } from '../src/types/models';
 
@@ -13,7 +13,7 @@ const assignment: AssignmentData = {
 };
 
 function render(entries = [assignment], person: TeacherData | undefined = teacher) {
-  return renderToStaticMarkup(createElement(SchoolAssignmentDetails, { teacher: person, entries }));
+  return renderToStaticMarkup(createElement(SchoolAssignmentTimeline, { assignments: entries.map(entry => ({ ...entry, teacher: person })) }));
 }
 
 test('school details show assigned lessons with gaps, per-day confirmation and cancelled remaining demand', () => {
@@ -72,7 +72,7 @@ test('school assignment dates use the Berlin school day on a different device ti
     process.env.TZ = 'America/Los_Angeles';
     const html = render([{ ...assignment, date: '2026-10-19T22:30:00Z' }]);
     assert.match(html, /dateTime="2026-10-20"/);
-    assert.match(html, /Di\., 20\.10\./);
+    assert.match(html, /Di, 20\.10\./);
     assert.match(html, /3\., 4\., 6\. Stunde/);
   } finally {
     if (previous === undefined) delete process.env.TZ;

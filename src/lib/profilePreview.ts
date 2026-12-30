@@ -6,6 +6,7 @@ import {
   getPdfImageFormatFromBuffer,
   safeMediaPath,
 } from "@/lib/pdfGenerator";
+import { drawSidebarText } from "@/lib/pdfSidebar";
 
 export type PreviewProfile = {
   headerText: string;
@@ -71,14 +72,13 @@ export async function generateProfilePreview(profile: PreviewProfile, images: In
   doc.setFont("Helvetica", "normal");
   doc.setFontSize(8);
   doc.setTextColor(100, 100, 100);
-  const addressLines = doc.splitTextToSize(profile.contactAddress, 42);
-  doc.text(addressLines, 143, sidebarY);
-  sidebarY += addressLines.length * 3.5 + 6;
+  const addressLineCount = drawSidebarText(doc, profile.contactAddress, 143, sidebarY, { width: 42, size: 8 });
+  sidebarY += addressLineCount * 3.5 + 6;
   doc.setFont("Helvetica", "bold");
   doc.text("Ihr Ansprechpartner", 143, sidebarY);
   sidebarY += 4;
   doc.setFont("Helvetica", "normal");
-  doc.text(doc.splitTextToSize(profile.contactPerson, 42), 143, sidebarY);
+  drawSidebarText(doc, profile.contactPerson, 143, sidebarY, { width: 42, size: 8 });
 
   doc.setFontSize(7);
   doc.setTextColor(120, 120, 120);

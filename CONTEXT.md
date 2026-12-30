@@ -39,6 +39,8 @@ Die Tabelle nennt Startpunkte, keinen vollständigen Dateikatalog. Ab dort gezie
 | Schulamts-VPS und Rollout | [NETCUP-ROLLOUT.md](NETCUP-ROLLOUT.md) |
 | Sicherung, Recovery oder Umzug | [FULL-BACKUP.md](FULL-BACKUP.md) |
 | Offline-Schuljahresarchiv | [SCHULJAHRESARCHIV.md](SCHULJAHRESARCHIV.md) |
+| Einstieg und Arbeitsabläufe für Schulleitungen | [Bebilderter OnePager](docs/anleitungen/onepager-schulleitungen.md), [Bebilderte Schritt-für-Schritt-Anleitung](docs/anleitungen/anleitung-schulleitungen.md) |
+| Einstieg und Arbeitsabläufe für Mobile Reserven | [Bebilderter OnePager](docs/anleitungen/onepager-mobile-reserven.md), [Bebilderte Schritt-für-Schritt-Anleitung](docs/anleitungen/anleitung-mobile-reserven.md) |
 | Demo betreiben | [demo/ANLEITUNG.md](demo/ANLEITUNG.md), [DEMO-SEED.md](DEMO-SEED.md) |
 | Konfiguration | [.env.example](.env.example), [next.config.ts](next.config.ts), zur Betriebsart passende `docker-compose*.yml`; keine echten Geheimnisse in Kontextdateien kopieren |
 | Konkrete Arbeit fortsetzen | [Arbeitsstand](docs/ARBEITSSTAND.md); Zustand und Änderungen mit Git verifizieren |

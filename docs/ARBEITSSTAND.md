@@ -4,6 +4,13 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 
 ## Aktueller Stand
 
+### Briefkopf: rechte Spalte ohne Wortumbruch · 15.12.2026 · main, uncommitted
+
+- **Ziel:** Lange E-Mail-Adressen in „Adresse“/„Kontaktkanäle“ (rechter Seitenrand, 42 mm) nicht mehr mitten im Wort trennen (Wunsiedel: `…wunsiedel.d` / `e`).
+- **Stand:** fertig für das nächste Updatepaket. Neue [pdfSidebar.ts](../src/lib/pdfSidebar.ts): Umbruch nur an Leerzeichen, zu breites Einzelwort bis 1,5 pt kleiner, erst danach Trennung nach `@ . - _ /`. Genutzt in `deploymentProof.ts`, `profilePreview.ts` und `export-monthly/route.ts`; Layout sonst unverändert.
+- **Prüfung:** `tests/pdfSidebar.test.ts` (4 grün); lint, tsc, Build grün; `npm test` 651/654 in einer Prüfkopie ohne `demo/` (3 Demo-Update-Tests brauchen diesen Ordner). Einsatznachweis mit Wunsiedel-Werten gerendert und angesehen.
+- **Nächster Schritt:** mit dem nächsten Release committen, Eintrag danach entfernen.
+
 ### Fahrtennachweis für Mobile Reserven · 07.12.2026 · main, uncommitted
 
 - **Ziel:** Freiwilliger Export dienstlich gefahrener Strecken (Monat/Woche/Tag) als Hilfe für die LfF-Monatsaufstellung; nur für die Reserve sichtbar. Kilometer aus installationseigenem Routing (Schulamtsbezirk + ca. 60 km), je Einsatzort korrigierbar; Dokument zeigt km Wohnung→Einsatzort und Wohnung→Stammschule ohne Abzug.

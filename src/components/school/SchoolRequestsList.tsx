@@ -20,6 +20,7 @@ import { toLocalDateInputValue } from "@/lib/dateKey";
 import { useCurrentDateKey } from "@/hooks/useCurrentDateKey";
 import { requestedTeachingSchoolType } from "@/lib/matchingSuitability";
 import { hasWeeklyRequestSchedule, requestLessonSummary } from "@/lib/requestLessonSummary";
+import { buildAssignmentTimeline, formatTimelineDate, formatTimelineRange, isActiveSchoolAssignment, timelineWeekdayLabel, type TimelineDay, type TimelinePerson } from "@/lib/schoolAssignmentTimeline";
 
 const SORT_ORDER_STORAGE_KEY = 'school:requests:sortOrder';
 type SortOrder = 'priority' | 'date';
@@ -59,21 +60,14 @@ function emailContactHref(email: string): string | undefined {
   return `mailto:${encodeURIComponent(email).replace(/%40/gi, '@')}`;
 }
 
-/** The school plans from the assigned lessons, never from the original demand. */
-export function SchoolAssignmentDetails({ teacher, entries }: {
-  teacher: AssignmentData['teacher'];
-  entries: AssignmentData[];
-}) {
+/** Name, Stammschule, Qualifikation und Kontakt einer zugewiesenen Reserve. */
+function SchoolAssignmentPerson({ teacher }: { teacher: AssignmentData['teacher'] }) {
   const phone = teacher?.phone?.trim() || '';
   const email = teacher?.email?.trim() || '';
   const phoneHref = phoneContactHref(phone);
   const emailHref = emailContactHref(email);
-  const activeEntries = entries.filter(a => a.status !== 'REJECTED' && a.status !== 'CANCELLED')
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-
   return <div className="min-w-0 [overflow-wrap:anywhere]">
-    <p className="font-semibold text-foreground">{teacher?.name || 'Unbekannt'}</p>
-    {teacher?.stammschule?.name && <p className="mt-1 text-xs text-muted-foreground">Stammschule: {teacher.stammschule.name}</p>}
+    {teacher?.stammschule?.name && <p className="text-xs text-muted-foreground">Stammschule: {teacher.stammschule.name}</p>}
     {teacher && <TeacherQualificationDetails teacher={teacher} />}
     {teacher?.qualifications && (
       <div className="mt-1 flex flex-wrap gap-1">
@@ -92,28 +86,87 @@ export function SchoolAssignmentDetails({ teacher, entries }: {
         ? <a href={emailHref} className="inline-flex min-h-10 max-w-full items-center rounded underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">{email}</a>
         : email || 'Keine Mail'}</p>
     </div>
-    <ul className="mt-3 space-y-2 text-xs">
-      {activeEntries.map(assignment => {
-        const date = new Date(assignment.date);
-        const lessons = assignmentLessonHours(assignment);
-        return <li key={assignment.id} className="rounded-md border border-border bg-muted/30 p-2.5">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 font-medium">
-            <time dateTime={toLocalDateInputValue(date)}>
-              {date.toLocaleDateString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', timeZone: 'Europe/Berlin' })}
-            </time>
-            <span>{assignment.hours} Std.</span>
-          </div>
-          <p className={`mt-1 ${lessons ? 'font-medium text-foreground' : 'text-muted-foreground'}`}>
-            {lessons
-              ? `${lessons.map(hour => `${hour}.`).join(', ')} Stunde`
-              : 'Beginn bitte mit der Mobilen Reserve abstimmen'}
-          </p>
-          {assignment.status === 'PENDING' && <p className="mt-1 text-amber-700 dark:text-amber-400">Bestätigung offen</p>}
-          {assignment.status === 'ACCEPTED' && <p className="mt-1 text-emerald-700 dark:text-emerald-400">Bestätigt</p>}
-          {!!assignment.cancelledHours && <p className="mt-1 text-muted-foreground">{assignment.cancelledHours} Reststunden wegen Reservemangels abgesagt</p>}
-        </li>;
-      })}
-    </ul>
+  </div>;
+}
+
+function personSummary(person: TimelinePerson) {
+  return [person.weekdays.join(', '), formatTimelineRange(person.firstDateKey, person.lastDateKey), `${person.days} ${person.days === 1 ? 'Tag' : 'Tage'}`].join(' · ');
+}
+
+/** Ein Einsatztag; bei mehreren Reserven mit Namen, damit die Woche ohne Hin- und Herscrollen lesbar ist. */
+function TimelineDayItem({ day, showName, isToday }: { day: TimelineDay; showName: boolean; isToday: boolean }) {
+  const { assignment } = day;
+  const lessons = assignmentLessonHours(assignment);
+  return <li className={`rounded-md border p-2.5 ${isToday ? 'border-primary bg-primary/5' : 'border-border bg-muted/30'}`}>
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+        <time dateTime={day.dateKey} className="font-medium">{timelineWeekdayLabel(day.dateKey)}, {formatTimelineDate(day.dateKey)}</time>
+        {isToday && <span className="rounded bg-primary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-primary-foreground">heute</span>}
+        {showName && <span className="min-w-0 font-medium text-foreground">{day.name}</span>}
+      </div>
+      <span className="font-medium">{assignment.hours} Std.</span>
+    </div>
+    <p className={`mt-1 ${lessons ? 'text-foreground' : 'text-muted-foreground'}`}>
+      {lessons
+        ? `${lessons.map(hour => `${hour}.`).join(', ')} Stunde`
+        : 'Beginn bitte mit der Mobilen Reserve abstimmen'}
+      {assignment.status === 'PENDING' && <span className="text-amber-700 dark:text-amber-400"> · Bestätigung offen</span>}
+      {assignment.status === 'ACCEPTED' && <span className="text-emerald-700 dark:text-emerald-400"> · Bestätigt</span>}
+    </p>
+    {!!assignment.cancelledHours && <p className="mt-1 text-muted-foreground">{assignment.cancelledHours} Reststunden wegen Reservemangels abgesagt</p>}
+  </li>;
+}
+
+/**
+ * Alle Einsätze einer Anfrage als ein Kalender. Oben je Reserve eine Kurzzeile (Wochentage, Zeitraum)
+ * mit aufklappbarem Kontakt, darunter die Tage nach Datum gemischt. Vergangene Tage sind eingeklappt,
+ * damit bei langen Ausfällen zuerst der heutige bzw. nächste Einsatz zu sehen ist.
+ */
+export function SchoolAssignmentTimeline({ assignments }: { assignments: AssignmentData[] }) {
+  const today = useCurrentDateKey();
+  const timeline = useMemo(() => buildAssignmentTimeline(assignments, today), [assignments, today]);
+  const several = timeline.people.length > 1;
+  const list = (days: TimelineDay[]) => <ul className="mt-2 space-y-2 text-xs">
+    {days.map(day => <TimelineDayItem key={day.assignment.id} day={day} showName={several} isToday={day.dateKey === today} />)}
+  </ul>;
+
+  return <div className="min-w-0 [overflow-wrap:anywhere]">
+    <div className={several ? 'space-y-2' : ''}>
+      {timeline.people.map(person => several
+        ? <details key={person.personKey} className="group rounded-md border border-border">
+            <summary className="flex min-h-10 cursor-pointer list-none items-start gap-2 px-2.5 py-2 [&::-webkit-details-marker]:hidden">
+              <ChevronRight className="mt-0.5 size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block font-semibold text-foreground">{person.name}</span>
+                <span className="block text-xs text-muted-foreground">{personSummary(person)}</span>
+              </span>
+            </summary>
+            <div className="border-t border-border px-2.5 py-2"><SchoolAssignmentPerson teacher={person.teacher} /></div>
+          </details>
+        : <div key={person.personKey}>
+            <p className="font-semibold text-foreground">{person.name}</p>
+            <p className="mb-1 text-xs text-muted-foreground">{personSummary(person)}</p>
+            <SchoolAssignmentPerson teacher={person.teacher} />
+          </div>)}
+    </div>
+
+    <div className="mt-4 border-t border-border pt-3">
+      {timeline.past.length > 0 && timeline.upcoming.length > 0 && (
+        <details className="group">
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground [&::-webkit-details-marker]:hidden">
+            <ChevronRight className="size-3.5 shrink-0 transition-transform group-open:rotate-90" aria-hidden="true" />
+            {timeline.past.length} {timeline.past.length === 1 ? 'vergangenen Tag' : 'vergangene Tage'} anzeigen
+          </summary>
+          {list(timeline.past)}
+        </details>
+      )}
+      {timeline.upcoming.length > 0
+        ? <>
+            <p className="mt-2 text-xs font-medium text-muted-foreground">Ab heute</p>
+            {list(timeline.upcoming)}
+          </>
+        : list(timeline.past)}
+    </div>
   </div>;
 }
 
@@ -123,17 +176,10 @@ export function SchoolAssignmentDetails({ teacher, entries }: {
  * eine mehrwöchige Vertretung mit vielen Einsatztagen eine flache Tabellenzeile.
  */
 function AssignmentSummary({ assignments }: { assignments: AssignmentData[] }) {
-  const active = assignments.filter(a => a.status !== 'REJECTED' && a.status !== 'CANCELLED');
+  const active = assignments.filter(isActiveSchoolAssignment);
   if (active.length === 0) return null;
 
-  // Einsätze je Lehrkraft bündeln – meist ist es eine, bei Aufteilung mehrere.
-  const byTeacher = new Map<string, { teacher: AssignmentData['teacher']; entries: AssignmentData[] }>();
-  for (const a of active) {
-    const key = a.teacher?.id ?? a.teacherId;
-    if (!byTeacher.has(key)) byTeacher.set(key, { teacher: a.teacher, entries: [] });
-    byTeacher.get(key)!.entries.push(a);
-  }
-  const teacherNames = Array.from(byTeacher.values()).map(t => t.teacher?.name || 'Unbekannt');
+  const teacherNames = Array.from(new Map(active.map(a => [a.teacher?.id ?? a.teacherId, a.teacher?.name || 'Unbekannt'])).values());
   // Bei mehreren Lehrkräften nur die Anzahl – die Namen sprengen sonst die Spalte
   // und stehen ohnehin vollständig im Popover.
   const label = teacherNames.length === 1 ? teacherNames[0] : `${teacherNames.length} Lehrkräfte`;
@@ -155,12 +201,9 @@ function AssignmentSummary({ assignments }: { assignments: AssignmentData[] }) {
           <ChevronRight className="w-3 h-3 shrink-0" />
         </div>
       </PopoverTrigger>
-      <PopoverContent centerOnMobile className="w-96 max-w-[90vw] text-sm max-h-[min(20rem,calc(100dvh-2rem))] overflow-y-auto [overflow-wrap:anywhere]">
-        {Array.from(byTeacher.values()).map(({ teacher, entries }, i) => (
-          <div key={teacher?.id ?? i} className={i > 0 ? 'mt-3 pt-3 border-t border-border' : ''}>
-            <SchoolAssignmentDetails teacher={teacher} entries={entries} />
-          </div>
-        ))}
+      {/* Am Handy zentriert bis drei Viertel der Bildschirmhöhe, am Desktop breiter und höher. */}
+      <PopoverContent centerOnMobile className="w-96 max-w-[90vw] sm:w-[34rem] text-sm max-h-[min(75dvh,36rem)] sm:max-h-[min(40rem,calc(100dvh-4rem))] overflow-y-auto [overflow-wrap:anywhere]">
+        <SchoolAssignmentTimeline assignments={active} />
       </PopoverContent>
     </Popover>
   );

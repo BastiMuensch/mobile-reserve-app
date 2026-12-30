@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MobileReserve.digital — Vertretungsmanagement für Schulämter</title>
-<meta name="description" content="Vertretungen gemeinsam organisieren: Bedarfe melden, mit der Idealbesetzung planen, bewusst freigeben und Einsätze dokumentieren. Für ein Schulamt pro eigener Installation.">
+<meta name="description" content="Vertretungsplanung für staatliche Schulämter in Bayern. Schulen melden Unterrichtsstunden, das Schulamt plant Einsätze und exportiert die SVS-Tagesliste als Excel-Datei.">
 <meta name="theme-color" content="#f5fcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1512" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="img/favicon.png" type="image/png">
@@ -18,6 +18,7 @@
   <div class="wrap bar">
     <div class="brand"><img class="logo" src="img/logo.webp" alt="" width="48" height="48" decoding="async"><span>MobileReserve<span class="muted">.digital</span></span></div>
     <nav class="nav" aria-label="Hauptnavigation">
+      <a href="#planung">Planung</a>
       <a href="#rollen">Rollen</a>
       <a href="#idealbesetzung">Idealbesetzung</a>
       <a href="#mobil">Mobil</a>
@@ -27,7 +28,7 @@
     <details class="mobile-nav">
       <summary aria-label="Seitennavigation öffnen">Menü</summary>
       <nav aria-label="Seitennavigation">
-        <a href="#rollen">Rollen</a><a href="#idealbesetzung">Idealbesetzung</a><a href="#matching">Einzelzuweisung</a><a href="#mobil">Mobil</a><a href="#einrichtung">Einrichtung</a><a href="#datenschutz">Datenschutz</a><a href="#betrieb">Betrieb</a>
+        <a href="#planung">Planung</a><a href="#rollen">Rollen</a><a href="#idealbesetzung">Idealbesetzung</a><a href="#matching">Einzelzuweisung</a><a href="#mobil">Mobil</a><a href="#einrichtung">Einrichtung</a><a href="#datenschutz">Datenschutz</a><a href="#betrieb">Betrieb</a>
       </nav>
     </details>
     <a class="btn btn-primary" href="mailto:sebastian@cloud-muensch.de?subject=Demo-Zugang%20MobileReserve.digital&body=Guten%20Tag%2C%0A%0Awir%20interessieren%20uns%20f%C3%BCr%20MobileReserve.digital%20und%20bitten%20um%20einen%20Demo-Zugang.%0A%0ASchulamt%3A%20%0AAnsprechpartner%2Fin%3A%20%0ATelefon%3A%20%0A%0AMit%20freundlichen%20Gr%C3%BC%C3%9Fen%0A">Demo anfragen</a>
@@ -39,34 +40,39 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <p class="eyebrow">Für staatliche Schulämter</p>
-      <h1>Weniger Abstimmung.<br>Mehr Überblick.</h1>
-      <p class="lead">Mobile Reserven gemeinsam organisieren: Schulen melden Bedarf, das Schulamt plant und gibt frei, Lehrkräfte bestätigen ihren Einsatz. Von der ersten Anfrage bis zum Nachweis.</p>
+      <p class="eyebrow">Für staatliche Schulämter in Bayern</p>
+      <h1>Vertretungen für Schulen organisieren</h1>
+      <p class="lead">Schulen melden die benötigten Unterrichtsstunden. Das Schulamt plant die Vertretung, Mobile Reserven bestätigen ihren Einsatz. Die SVS-Tagesliste zeigt, wer am gewählten Tag wo eingesetzt ist.</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="mailto:sebastian@cloud-muensch.de?subject=Demo-Zugang%20MobileReserve.digital&body=Guten%20Tag%2C%0A%0Awir%20interessieren%20uns%20f%C3%BCr%20MobileReserve.digital%20und%20bitten%20um%20einen%20Demo-Zugang.%0A%0ASchulamt%3A%20%0AAnsprechpartner%2Fin%3A%20%0ATelefon%3A%20%0A%0AMit%20freundlichen%20Gr%C3%BC%C3%9Fen%0A">Demo anfragen</a>
-        <a class="btn btn-ghost" href="#idealbesetzung">Idealbesetzung entdecken</a>
+        <a class="btn btn-ghost" href="#planung">Planung kennenlernen</a>
       </div>
-      <p class="muted" style="font-size:.85rem;margin-top:1.25rem">Auf Ihrem eigenen Server · Quelloffen (AGPL-3.0) · Ohne Cloud-Zwang</p>
+      <p class="muted hero-note">Auf Ihrem eigenen Server · Quelloffen (AGPL-3.0)</p>
     </div>
 
-    <!-- Bildschirmfoto aus der Anwendung -->
-    <figure class="hero-visual">
-      <div class="window-label"><span class="status-dot" aria-hidden="true"></span> Ihr Schulamt. Alles im Blick.</div>
-      <a class="screenshot-link" href="img/schulamt-aktuell.png" target="_blank" rel="noopener" aria-label="Schulamt-Dashboard als großes Bildschirmfoto öffnen (neuer Tab)"><img class="shotimg" src="img/schulamt-aktuell.png" alt="Aktuelles Schulamt-Dashboard mit Übersicht über Bedarfe und Mobile Reserven" width="1440" height="1000" fetchpriority="high" decoding="async"></a>
-      <figcaption>Die echte Anwendung mit synthetischen Testdaten. Alle Bildschirmfotos lassen sich vergrößern.</figcaption>
+    <figure>
+      <a class="screenshot-link" href="img/schulamt-aktuell.png" target="_blank" rel="noopener" aria-label="Schulamt-Dashboard als großes Bildschirmfoto öffnen (neuer Tab)"><img class="shotimg" src="img/schulamt-aktuell.png" alt="Schulamt-Dashboard mit Übersicht über Bedarfe und Mobile Reserven" width="1440" height="1000" fetchpriority="high" decoding="async"></a>
+      <figcaption>Schulamt-Dashboard mit fiktiven Beispieldaten. Alle Bildschirmfotos lassen sich vergrößern.</figcaption>
     </figure>
   </div>
 </section>
 
-<!-- Ausgangslage -->
-<section class="band">
+<section id="planung" class="band">
   <div class="wrap">
-    <p class="eyebrow">Für den Arbeitsalltag gemacht</p>
-    <h2>Ein gemeinsamer Stand statt vieler einzelner Listen.</h2>
-    <div class="grid g3" style="margin-top:2rem">
-      <div class="card"><span class="step-label">01 · Überblick</span><h3>Offene Bedarfe erkennen</h3><p class="muted">Anfragen, Verfügbarkeit und Rückmeldungen stehen an einem Ort. Das erleichtert die Abstimmung zwischen Schule, Schulamt und Lehrkraft.</p></div>
-      <div class="card"><span class="step-label">02 · Planung</span><h3>Vorschläge statt Sucharbeit</h3><p class="muted">Einzelne Bedarfe gezielt besetzen oder mehrere Schulen gemeinsam planen. Das System bereitet vor, das Schulamt entscheidet.</p></div>
-      <div class="card"><span class="step-label">03 · Dokumentation</span><h3>Einsätze nachvollziehen</h3><p class="muted">Bestätigungen, Einsatznachweise und Monatsübersichten unterstützen die Dokumentation und die Vorbereitung der Abrechnung.</p></div>
+    <h2>Vom Stundenbedarf zur Tagesliste</h2>
+    <div class="grid g3 planning-overview">
+      <div class="card">
+        <h3>Einzelne Stunden melden</h3>
+        <p>Bei einem eintägigen Bedarf wählt die Schule die Stunden einzeln aus, zum Beispiel die 2. und 5. Stunde. Spätere Änderungen für einzelne Tage gibt das Schulamt frei.</p>
+      </div>
+      <div class="card">
+        <h3>Mit dem Schulkalender planen</h3>
+        <p>Neue Zuweisungen überspringen Wochenenden, bayerische Ferien, Feiertage und den Buß- und Bettag. Bereits gespeicherte Einsätze an unterrichtsfreien Tagen kann das Schulamt gesondert prüfen.</p>
+      </div>
+      <div class="card">
+        <h3>SVS-Tagesliste exportieren</h3>
+        <p>Für den gewählten Tag sieht das Schulamt Einsatzschule, Zeitraum, Mobile Reserve und Stammschule. Die Liste lässt sich als Excel-Datei herunterladen, sortieren und filtern.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -83,7 +89,7 @@
       <div>
         <a class="screenshot-link" href="img/schule-aktuell.png" target="_blank" rel="noopener" aria-label="Schulansicht vergrößern (neuer Tab)"><img class="shotimg" src="img/schule-aktuell.png" alt="Schulansicht mit Bedarfsmeldungen und Bearbeitungsstand" width="1440" height="1000" loading="lazy" decoding="async"></a>
         <h3 style="margin-top:1rem">Schule</h3>
-        <p class="muted">Meldet Zeitraum, Unterrichtsstunden und Hinweise zum Einsatz. Sieht anschließend, wer kommt und ob der Einsatz bereits bestätigt wurde. Eingang und Parkplatz lassen sich im Schulprofil getrennt markieren.</p>
+        <p class="muted">Meldet Unterrichtsbedarf und Hinweise zum Einsatz. Sieht, welche Mobile Reserve kommt, zu welcher Stammschule sie gehört und ob sie den Einsatz bestätigt hat.</p>
       </div>
 
       <div>
@@ -95,7 +101,7 @@
       <div>
         <a class="screenshot-link" href="img/lehrkraft-aktuell.png" target="_blank" rel="noopener" aria-label="Lehrkraftansicht vergrößern (neuer Tab)"><img class="shotimg" src="img/lehrkraft-aktuell.png" alt="Persönliche Lehrkraftansicht mit Einsatzinformationen und Rückmeldungen" width="1440" height="1000" loading="lazy" decoding="async"></a>
         <h3 style="margin-top:1rem">Lehrkraft</h3>
-        <p class="muted">Sieht den nächsten Einsatz mit Anfahrt, Hinweisen der Schule und Ansprechpartner — und bestätigt ihn mit einem Fingertipp. Ein Ausfall lässt sich direkt melden.</p>
+        <p class="muted">Sieht die zugewiesenen Unterrichtsstunden, die Anfahrt und Hinweise der Schule. Kann Einsätze bestätigen, Nachweise abrufen und einen eigenen Ausfall melden.</p>
       </div>
 
     </div>
@@ -136,7 +142,7 @@
       <p class="lead">Jede Lehrkraft wird für den konkreten Bedarf bewertet und sortiert. Die Entscheidung bleibt beim Schulamt, die Vorarbeit übernimmt das System.</p>
       <ul class="feat" style="margin-top:1.5rem">
         <li><span class="ic">1</span><div><b>Stammschule berücksichtigen.</b> Die Vertrautheit mit der Schule fließt als Bonus in die Bewertung ein.</div></li>
-        <li><span class="ic">2</span><div><b>Qualifikation und Schulart.</b> Passende Merkmale verbessern die Bewertung. Sie sind keine absoluten Ausschlussregeln; die fachliche Prüfung bleibt beim Schulamt.</div></li>
+        <li><span class="ic">2</span><div><b>Qualifikation und Schulart.</b> Das Schulamt kann zwischen „Fachgenau“ und „Allgemein“ wählen. „Allgemein“ bewertet bei Grund- und Mittelschulen unter anderem Schulart, Stammschule und Entfernung. Bei angefragtem Sport und aktivierten Fachlehrkraft-Bedarfen prüft das System die passende Befähigung.</div></li>
         <li><span class="ic">3</span><div><b>Entfernung.</b> Luftlinie zwischen hinterlegtem Wohnort-Pin und Schulstandort als Orientierung – keine berechnete Fahrzeit.</div></li>
         <li><span class="ic">4</span><div><b>Wochenstunden.</b> Mehrarbeit senkt die Bewertung deutlich. Maßgeblich ist die Woche des geplanten Einsatzes.</div></li>
         <li><span class="ic">5</span><div><b>Teilzeit-Stundenplan.</b> Wer dienstags nicht arbeitet, wird dienstags nicht vorgeschlagen.</div></li>
@@ -146,9 +152,9 @@
     <div class="card">
       <h3>So läuft ein Vorgang</h3>
       <ol class="steps" style="margin-top:1.25rem">
-        <li><div><b>Schule meldet Bedarf</b><br><span class="muted">Das Schulamt wird per E-Mail informiert.</span></div></li>
+        <li><div><b>Schule meldet Bedarf</b><br><span class="muted">Bei eingerichtetem Mailversand erhält das Schulamt eine E-Mail.</span></div></li>
         <li><div><b>System schlägt Lehrkräfte vor</b><br><span class="muted">Bewertet nach Nähe, Qualifikation und Auslastung.</span></div></li>
-        <li><div><b>Schulamt weist zu</b><br><span class="muted">Die Beteiligten werden über den eingerichteten Mailversand informiert. Mobile Reserven können zusätzlich Web-Push aktivieren.</span></div></li>
+        <li><div><b>Schulamt weist zu</b><br><span class="muted">Bei eingerichtetem Mailversand werden die Beteiligten per E-Mail informiert.</span></div></li>
         <li><div><b>Lehrkraft bestätigt</b><br><span class="muted">Das Schulamt sieht auf einen Blick, welche Zuweisungen noch offen sind.</span></div></li>
         <li><div><b>Einsatz dokumentieren</b><br><span class="muted">Bestätigungsnachweise als PDF für Schulamt und Mobile Reserve – nicht für Stamm- oder Zielschule. Monatsübersichten und Tabellenexporte ergänzen die Dokumentation.</span></div></li>
       </ol>
@@ -159,13 +165,13 @@
 <!-- Mobil -->
 <section id="mobil">
   <div class="wrap grid g2" style="gap:2.5rem;align-items:center">
-    <figure><a class="screenshot-link" href="img/lehrkraft-mobil-aktuell.png" target="_blank" rel="noopener" aria-label="Mobile Lehrkraftansicht vergrößern (neuer Tab)"><img class="shotimg phoneimg" src="img/lehrkraft-mobil-aktuell.png" alt="Aktuelle Einsatzansicht für Mobile Reserven auf dem Smartphone" width="390" height="844" loading="lazy" decoding="async"></a><figcaption>Der nächste Einsatz auch unterwegs im Blick.</figcaption></figure>
+    <figure><a class="screenshot-link" href="img/lehrkraft-mobil-aktuell.png" target="_blank" rel="noopener" aria-label="Mobile Lehrkraftansicht vergrößern (neuer Tab)"><img class="shotimg phoneimg" src="img/lehrkraft-mobil-aktuell.png" alt="Einsatzansicht für Mobile Reserven auf dem Smartphone" width="390" height="844" loading="lazy" decoding="async"></a><figcaption>Einsatzansicht für Mobile Reserven.</figcaption></figure>
     <div>
       <p class="eyebrow">Unterwegs</p>
       <h2>Auf dem Handy zu Hause</h2>
       <p class="lead">Die Anwendung lässt sich auf dem Startbildschirm ablegen und verhält sich wie eine App — ohne Installation aus einem Store.</p>
       <ul class="feat" style="margin-top:1.5rem">
-        <li><span class="ic">✓</span><div><b>Web-Push nur für Mobile Reserven.</b> Nach Aktivierung und Freigabe auf einem unterstützten Gerät. Die E-Mail-Benachrichtigungen für die jeweiligen Beteiligten bleiben davon unabhängig.</div></li>
+        <li><span class="ic" aria-hidden="true">✓</span><div><b>Push für Schulen und Mobile Reserven.</b> Ist Web-Push eingerichtet, können beide Rollen Benachrichtigungen auf unterstützten Geräten aktivieren.</div></li>
         <li><span class="ic">✓</span><div><b>Karte und Anfahrt.</b> Separate Pins für Eingang und Parkplatz helfen, die richtige Stelle an der Schule zu finden.</div></li>
         <li><span class="ic">✓</span><div><b>Kalendereintrag</b> per E-Mail — ein Klick, und der Einsatz steht im Kalender.</div></li>
         <li><span class="ic">✓</span><div><b>Eigener Wohnort-Pin.</b> Lehrkräfte können ihren Standort selbst präzisieren. Die vollständige Anschrift bleibt separat für Post und Dokumentation erhalten.</div></li>
@@ -256,9 +262,9 @@
     <p class="eyebrow">Gut zu wissen</p><h2>Häufige Fragen zur Planung</h2>
     <details class="faq"><summary>Weist die Idealbesetzung automatisch Lehrkräfte zu?</summary><p>Nein. Die Berechnung erzeugt zunächst nur einen Entwurf. Erst die Freigabe durch das Schulamt speichert die ausgewählten Zuweisungen. Dabei wird die Verfügbarkeit erneut geprüft.</p></details>
     <details class="faq"><summary>Was passiert bei einem Konflikt oder Mehrarbeit?</summary><p>Widersprüchliche Besetzungen blockieren die Freigabe. Scheitert ein Teil der Freigabe einer Schule, werden für diese Freigabe keine Zuweisungen gespeichert. Mehrarbeit muss in der Idealbesetzung ausdrücklich bestätigt werden.</p></details>
-    <details class="faq"><summary>Wie weit reicht die Planung „bis auf Weiteres“?</summary><p>Für laufende Anforderungen ohne Enddatum werden jeweils die nächsten fünf Werktage betrachtet, zusätzlich begrenzt durch den Stichtag. Ein späterer Stichtag bedeutet hier nicht, dass schon das gesamte Schuljahr besetzt wird.</p></details>
+    <details class="faq"><summary>Wie weit reicht die Planung „bis auf Weiteres“?</summary><p>Bei laufenden Bedarfen ohne Enddatum plant die Idealbesetzung bis zu fünf Unterrichtstage im Voraus. Der gewählte Stichtag kann diesen Zeitraum weiter verkürzen.</p></details>
     <details class="faq"><summary>Wird nach einer Abwahl automatisch neu verteilt?</summary><p>Nein. Eine Abwahl entfernt die Anforderung aus der Freigabe. Um die Verteilung neu zu prüfen, berechnen Sie einen neuen Vorschlag; dabei entsteht ein neuer Entwurf.</p></details>
-    <details class="faq"><summary>Bekommen Schulen und Schulamt auch Handy-Push?</summary><p>Web-Push ist für Mobile Reserven vorgesehen und setzt passende Geräte, Berechtigungen und eine entsprechende Einrichtung voraus. E-Mail-Benachrichtigungen für die jeweiligen Beteiligten bleiben erhalten, sofern der Mailversand eingerichtet ist.</p></details>
+    <details class="faq"><summary>Wer erhält Benachrichtigungen?</summary><p>Bei eingerichtetem Mailversand erhalten Schulamt, Schulen und Mobile Reserven je nach Vorgang E-Mails. Schulen und Mobile Reserven können zusätzlich Web-Push aktivieren. Mobile Reserven lesen den Namen der vertretenen Lehrkraft und Schulhinweise nach der Anmeldung im Portal.</p></details>
   </div>
 </section>
 

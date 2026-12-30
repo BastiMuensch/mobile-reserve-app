@@ -8,6 +8,7 @@ import fs from 'fs/promises';
 import { safeMediaPath, safePublicPath, sanitizeFilenamePart, getImageRatio, getPdfImageFormat } from '@/lib/pdfGenerator';
 import { getHolidayStatus, isDateCoveredByMaintainedFerien } from '@/lib/holidays';
 import { schoolYearForExportMonth } from '@/lib/teacherExport';
+import { drawSidebarText } from '@/lib/pdfSidebar';
 
 export async function GET(
   request: Request,
@@ -156,10 +157,9 @@ export async function GET(
     doc.setFont('Helvetica', 'normal');
     doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    const addressLines = doc.splitTextToSize(profile.contactAddress, 42);
-    doc.text(addressLines, 143, sidebarY);
-    sidebarY += addressLines.length * 4 + 4;
-    doc.text(doc.splitTextToSize(profile.contactPerson, 42), 143, sidebarY);
+    const addressLineCount = drawSidebarText(doc, profile.contactAddress, 143, sidebarY, { width: 42, size: 9 });
+    sidebarY += addressLineCount * 4 + 4;
+    drawSidebarText(doc, profile.contactPerson, 143, sidebarY, { width: 42, size: 9 });
 
     // 3. Sender / Receiver Address
     doc.setFont('Helvetica', 'normal');

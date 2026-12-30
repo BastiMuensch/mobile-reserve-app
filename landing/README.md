@@ -1,6 +1,6 @@
 # Statische Homepage
 
-Aktualisiert am 7. September 2026. Die Homepage erklärt Einzelzuweisung, Idealbesetzung, Rollen, Einrichtung, Benachrichtigungen und Betrieb. Das vorhandene Logo und die Inhalte der rechtlichen Unterseiten bleiben erhalten.
+Aktualisiert am 1. Dezember 2026 anhand des Anwendungsstands 0.1.52. Die Homepage zeigt den Ablauf von der stundengenauen Bedarfsmeldung über den bayerischen Schulkalender bis zur SVS-Tagesliste mit Excel-Export. Maßgeblich für Funktionsangaben sind die [Fachregeln](../docs/FACHREGELN.md) und die [Versionshinweise](../src/lib/releaseNotes.ts).
 
 ## Veröffentlichen
 

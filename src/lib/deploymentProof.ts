@@ -4,6 +4,7 @@ import fs from 'fs/promises';
 import { BAYTGV_LEGAL_TEXT } from './onboarding';
 import { getSalutation, safeMediaPath, safePublicPath, getImageRatioFromBuffer, getPdfImageFormatFromBuffer } from './pdfGenerator';
 import { type ProofAssignment, formatProofDate } from './assignmentSeries';
+import { drawSidebarText, layoutSidebarText } from './pdfSidebar';
 
 export interface DeploymentProofInput {
   teacher: { name: string; address: string | null; gender?: string | null; stammschule: { name: string; address: string } };
@@ -62,7 +63,7 @@ export async function createDeploymentProof(input: DeploymentProofInput): Promis
     .reduce((sum, value) => sum + doc.splitTextToSize(value, 105).length, 0);
   doc.setFontSize(8);
   const sideLineCount = [profile.contactAddress, profile.contactPerson]
-    .reduce((sum, value) => sum + doc.splitTextToSize(value, 42).length, 0);
+    .reduce((sum, value) => sum + layoutSidebarText(doc, value, 42, 8).length, 0);
   if (leftLineCount > 28 || sideLineCount > 40) {
     if (logo) {
       const h = Math.min(30, 42 / logo.ratio);
@@ -101,8 +102,8 @@ export async function createDeploymentProof(input: DeploymentProofInput): Promis
   }
   doc.setFontSize(8);
   for (const value of [profile.contactAddress, profile.contactPerson]) {
-    const lines: string[] = doc.splitTextToSize(value, 42);
-    doc.text(lines, 143, sideY); sideY += lines.length * 3.6 + 4;
+    const lineCount = drawSidebarText(doc, value, 143, sideY, { width: 42, size: 8 });
+    sideY += lineCount * 3.6 + 4;
   }
   y = Math.max(94, y, sideY + 8);
   }
