@@ -201,7 +201,7 @@ export async function GET(
 
     // 6. Table Generation
     const daysInMonth = new Date(year, month, 0).getDate();
-    const tableBody = [];
+    const tableBody: string[][] = [];
     let ferienDataIncomplete = false;
 
     for (let d = 1; d <= daysInMonth; d++) {
@@ -239,76 +239,81 @@ export async function GET(
       ]);
     }
 
-    autoTable(doc, {
-      startY: 155 + (introLines.length * 5) + 5,
-      head: [['Einsatztage', 'Einsatzschule / Bemerkung', 'Name und Adresse Einsatzschule']],
-      body: tableBody,
-      margin: { left: 25, right: 25 },
-      theme: 'grid',
-      headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
-      styles: { fontSize: 9, cellPadding: 2, textColor: [0, 0, 0] },
-      columnStyles: {
-        0: { cellWidth: 35 },
-        1: { cellWidth: 45 },
-        2: { cellWidth: 'auto' }
+    // Unterschrift zuerst laden: Ihre Höhe entscheidet, wo die Tabelle umbricht.
+    let signature: { data: string; format: 'PNG' | 'JPEG'; width: number; height: number } | null = null;
+    const sigPath = profile.signatureUrl ? safeMediaPath(profile.signatureUrl) : null;
+    if (sigPath) {
+      try {
+        await fs.access(sigPath);
+        const format = await getPdfImageFormat(sigPath) === 'PNG' ? 'PNG' : 'JPEG';
+        const ratio = await getImageRatio(sigPath);
+        const width = Math.min(45, 60 * ratio);
+        signature = {
+          data: `data:image/${format.toLowerCase()};base64,${(await fs.readFile(sigPath)).toString('base64')}`,
+          format, width, height: width / ratio,
+        };
+      } catch (error) {
+        console.error('Failed to load signature for monthly PDF:', error);
       }
-    });
+    }
 
-    // 6b. Hinweis, falls für diesen Monat keine gepflegten Ferientermine vorliegen.
+    // Hinweis, falls für diesen Monat keine gepflegten Ferientermine vorliegen.
     // Eine stille Falschangabe (Ferientage würden sonst als normale Arbeitstage gezählt)
     // ist inakzeptabel - siehe Wartungshinweis in src/lib/holidays.ts.
-    let tableEndY = (doc as any).lastAutoTable.finalY || 200;
-    if (ferienDataIncomplete) {
+    doc.setFont('Helvetica', 'italic');
+    doc.setFontSize(8);
+    const noteLines: string[] = ferienDataIncomplete ? doc.splitTextToSize(
+      'Hinweis: Ferientermine für diesen Zeitraum sind im System noch nicht hinterlegt. Tage, die tatsächlich in den Schulferien liegen, können in dieser Übersicht fälschlich als Arbeitstage erscheinen.',
+      160
+    ) : [];
+    const noteHeight = noteLines.length > 0 ? 6 + noteLines.length * 4 : 0;
+    const signatureHeight = signature ? signature.height + 5 : 20;
+
+    const drawTable = (target: jsPDF, body: string[][], startY: number): number => {
+      autoTable(target, {
+        startY,
+        head: [['Einsatztage', 'Einsatzschule / Bemerkung', 'Name und Adresse Einsatzschule']],
+        body,
+        margin: { left: 25, right: 25 },
+        theme: 'grid',
+        headStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' },
+        styles: { fontSize: 9, cellPadding: 2, textColor: [0, 0, 0] },
+        columnStyles: {
+          0: { cellWidth: 35 },
+          1: { cellWidth: 45 },
+          2: { cellWidth: 'auto' }
+        }
+      });
+      return (target as any).lastAutoTable.finalY;
+    };
+
+    // Passt der Abschluss (Hinweis, Unterschrift, Name, Amtsbezeichnung) nicht mehr unter
+    // die Tabelle, wandern die letzten Zeilen mit auf die neue Seite. So steht die
+    // Unterschrift weder unterhalb des Blattrands noch allein auf einem Blatt.
+    const tableStartY = 155 + (introLines.length * 5) + 5;
+    const closingHeight = noteHeight + 20 + signatureHeight + 10;
+    const measuredEndY = drawTable(new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }), tableBody, tableStartY);
+    let tableEndY: number;
+    if (measuredEndY + closingHeight <= doc.internal.pageSize.getHeight() - 15) {
+      tableEndY = drawTable(doc, tableBody, tableStartY);
+    } else {
+      drawTable(doc, tableBody.slice(0, -3), tableStartY);
+      doc.addPage();
+      tableEndY = drawTable(doc, tableBody.slice(-3), 25);
+    }
+
+    if (noteLines.length > 0) {
       doc.setFont('Helvetica', 'italic');
       doc.setFontSize(8);
       doc.setTextColor(150, 30, 30);
-      const noteLines = doc.splitTextToSize(
-        'Hinweis: Ferientermine für diesen Zeitraum sind im System noch nicht hinterlegt. Tage, die tatsächlich in den Schulferien liegen, können in dieser Übersicht fälschlich als Arbeitstage erscheinen.',
-        160
-      );
-      let noteY = tableEndY + 6;
-      if (noteY + noteLines.length * 4 > doc.internal.pageSize.getHeight() - 15) {
-        doc.addPage();
-        noteY = 25;
-      }
-      doc.text(noteLines, 25, noteY);
-      tableEndY = noteY + (noteLines.length * 4);
-    }
-
-    // 7. Signature Area. Der Block bleibt zusammen und rutscht auf eine neue Seite, wenn
-    // er unter der Tabelle nicht mehr vollständig auf das Blatt passt.
-    const placeSignature = (height: number) => {
-      const top = tableEndY + 20;
-      if (top + height + 10 <= doc.internal.pageSize.getHeight() - 15) return top;
-      doc.addPage();
-      // Allein stehend braucht die Unterschrift einen Bezug zum Dokument.
-      doc.setFont('Helvetica', 'normal');
-      doc.setFontSize(9);
+      doc.text(noteLines, 25, tableEndY + 6);
       doc.setTextColor(0, 0, 0);
-      doc.text(`Monatsübersicht ${monthStr}/${yearStr} · ${teacher.name}`, 25, 20);
-      return 35;
-    };
-    let nameY: number | null = null;
-
-    if (profile?.signatureUrl) {
-      const sigPath = safeMediaPath(profile.signatureUrl);
-      if (sigPath) {
-        try {
-          await fs.access(sigPath);
-          const sigData = (await fs.readFile(sigPath)).toString('base64');
-          const ratio = await getImageRatio(sigPath);
-          const format = await getPdfImageFormat(sigPath);
-          const sigWidth = 45;
-          const sigHeight = sigWidth / ratio;
-          const top = placeSignature(sigHeight + 5);
-          doc.addImage(`data:image/${format === 'PNG' ? 'png' : 'jpeg'};base64,${sigData}`, format, 25, top, sigWidth, sigHeight);
-          nameY = top + sigHeight + 5;
-        } catch (error) {
-          console.error('Failed to add signature to monthly PDF:', error);
-        }
-      }
     }
-    const currentY = nameY ?? placeSignature(20) + 20;
+
+    // 7. Signature Area
+    const signatureY = tableEndY + noteHeight + 20;
+    if (signature) doc.addImage(signature.data, signature.format, 25, signatureY, signature.width, signature.height);
+    const currentY = signatureY + signatureHeight;
 
     doc.setFontSize(11);
     doc.setFont('Helvetica', 'normal');

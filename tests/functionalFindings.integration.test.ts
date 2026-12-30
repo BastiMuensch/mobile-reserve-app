@@ -252,6 +252,9 @@ if (!testDbUrl) {
         assert.equal(position.length, 1, `${text} appears once`);
         assert.ok(Number(position[0][2]) > 25, `${text} must stay on the page, got y=${position[0][2]}`);
       }
+      const pages = pdf.split(/\/Type \/Page\n/).slice(1);
+      const closing = pages.find(page => page.includes('(Erika Beispielname)'));
+      assert.ok(closing?.includes('30.11.2026'), 'the last table rows accompany the signature');
     } finally {
       await prisma.schulamtProfile.deleteMany({ where: { userId: f.office.id } });
       await f.cleanup();
