@@ -32,7 +32,8 @@ export async function PATCH(
       phone: z.string().optional().nullable(),
       schoolDistrict: schoolDistrictSchema.optional(),
       stammschuleId: z.string().uuid('Ungültige Schul-ID').optional(),
-      maxWeeklyHours: z.union([z.string(), z.number()]).transform(v => parseInt(v as string)).optional(),
+      maxWeeklyHours: z.union([z.string(), z.number()]).transform(v => Number.parseInt(String(v), 10))
+        .refine(hours => hours >= 1 && hours <= 60, 'Die Wochenstunden müssen zwischen 1 und 60 liegen.').optional(),
       onlyStammschule: z.boolean().optional(),
       isPartTime: z.boolean().optional(),
       schedule: teacherScheduleSchema,
@@ -200,7 +201,7 @@ export async function PATCH(
       return NextResponse.json({ error: 'Diese E-Mail-Adresse wird bereits von einem anderen Benutzer verwendet.' }, { status: 409 });
     }
     console.error('Failed to update teacher:', error);
-    return NextResponse.json({ error: 'Failed to update teacher' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Mobile Reserve konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.' }, { status: 500 });
   }
 }
 

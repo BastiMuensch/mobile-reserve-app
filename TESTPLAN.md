@@ -34,6 +34,7 @@ Nur die passende Strategie und betroffene Rollenabläufe lesen. Die datierten Pr
 | Updateprüfung (SemVer) | `tests/updateCheck.test.ts` | Ablauf 17 |
 | Zuweisungs-Konkurrenz (P2002/P2034) | `tests/assignmentConcurrency.integration.test.ts` | Ablauf 9, 10 |
 | Webrollen & Ressourcen-Autorisierung | `tests/webRoles.test.ts`, Rollenmatrix | Ablauf 2, 13 |
+| Parallele Vorgänge, Löschen durch Schule/Schulamt, Unterschrift in der Monatsübersicht | `tests/functionalFindings.integration.test.ts` | Ablauf 9, 10 |
 | Bedarfsende, Ist-Stunden und Prüfung | `tests/requestLifecycleHours.integration.test.ts`, `tests/assignmentWorkProtection.integration.test.ts` | Browserablauf unten |
 | Fachlehrkräfte & Bezirkslisten | `tests/specialistRequests.test.ts`, `tests/specialistDistricts.integration.test.ts` | Browserablauf unten |
 

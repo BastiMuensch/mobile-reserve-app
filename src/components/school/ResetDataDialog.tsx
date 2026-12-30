@@ -26,10 +26,10 @@ export function ResetDataDialog({
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle className="text-red-600 dark:text-red-400 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5" /> Wirklich alle Daten löschen?
+            <AlertTriangle className="h-5 w-5" /> Wirklich alle Bedarfe löschen?
           </DialogTitle>
           <DialogDescription>
-            Diese Aktion kann <strong className="text-foreground">nicht rückgängig</strong> gemacht werden. Alle vergangenen und zukünftigen Anforderungen sowie Zuweisungen werden permanent aus der Datenbank entfernt.
+            Diese Aktion kann <strong className="text-foreground">nicht rückgängig</strong> gemacht werden. Alle Bedarfe ohne geleistete Einsätze werden gelöscht. Laufende Bedarfe enden, künftige Einsätze werden storniert und die betroffenen Mobilen Reserven erhalten eine Absage. Geleistete Einsätze mit gemeldeten Stunden bleiben als Nachweis erhalten.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">

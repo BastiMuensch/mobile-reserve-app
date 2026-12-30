@@ -3,9 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 import { createRateLimiter, getClientIp } from '@/lib/rateLimit';
 import bcrypt from 'bcryptjs';
-import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
-import { deliverOutboxIds } from '@/lib/emailOutbox';
-import { toCanonicalUtcDate } from '@/lib/dateKey';
+import { runSerializable } from '@/lib/serializableTransaction';
+import { deliverResetCancellations, enqueueResetCancellations } from '@/lib/resetNotifications';
 
 const resetLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 3 }); // 3 per hour
 
@@ -57,31 +56,27 @@ export async function POST(request: Request) {
     const schools = await prisma.school.findMany({ where: { schulamtId: userSession.id }, select: { id: true } });
     const schoolIds = schools.map(s => s.id);
 
-    const requests = await prisma.request.findMany({ where: { schoolId: { in: schoolIds } }, select: { id: true } });
-    const requestIds = requests.map(r => r.id);
-
     const teachers = await prisma.teacher.findMany({ where: { stammschuleId: { in: schoolIds } }, select: { id: true } });
     const teacherIds = teachers.map(t => t.id);
 
-    const home = await prisma.$transaction(async tx => {
-      const home = await enqueueHomeSchoolNotifications(tx, {
-        where: { requestId: { in: requestIds }, status: { not: 'REJECTED' }, date: { gte: toCanonicalUtcDate(new Date()) } },
-        event: 'CANCELLED', schulamtId: userSession.id,
+    const queued = await runSerializable(async tx => {
+      const queued = await enqueueResetCancellations(tx, {
+        schoolIds, schulamtId: userSession.id, reason: 'Das Schulamt hat alle Bedarfe und Einsätze zurückgesetzt.',
       });
       await tx.absence.deleteMany({ where: { teacherId: { in: teacherIds } } });
       await tx.leavePeriod.deleteMany({ where: { teacherId: { in: teacherIds } } });
-      await tx.assignment.deleteMany({ where: { requestId: { in: requestIds } } });
+      await tx.assignment.deleteMany({ where: { request: { schoolId: { in: schoolIds } } } });
       await tx.request.deleteMany({ where: { schoolId: { in: schoolIds } } });
+      // Noch nicht freigegebene Registrierungen bleiben offen; ihr Zugang ist weiterhin gesperrt.
       await tx.teacher.updateMany({
-        where: { stammschuleId: { in: schoolIds } },
+        where: { stammschuleId: { in: schoolIds }, status: { not: 'PENDING' } },
         data: { status: 'ACTIVE' }
       });
-      return home;
-    }, { isolationLevel: 'Serializable' });
-    const delivery = await deliverOutboxIds(home.outboxIds);
-    if (delivery.delivered < home.outboxIds.length) home.warnings.push('Mindestens eine E-Mail wurde nicht sofort zugestellt.');
+      return queued;
+    }, { timeout: 30_000 });
+    const warnings = await deliverResetCancellations(queued);
 
-    return NextResponse.json({ success: true, message: "System reset successfully.", notificationWarning: home.warnings.length > 0, notificationWarnings: home.warnings.length ? home.warnings : undefined });
+    return NextResponse.json({ success: true, message: "System reset successfully.", notificationWarning: warnings.length > 0, notificationWarnings: warnings.length ? warnings : undefined });
   } catch {
     return NextResponse.json({ error: 'Failed to reset system' }, { status: 500 });
   }

@@ -2,6 +2,7 @@ import { deploymentSchoolName } from "@/lib/schoolLocations";
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
 import { isRequestWithoutTeachingDays } from '@/lib/requestDays';
@@ -83,7 +84,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : 'Ungültiger Zeitraum.' }, { status: 400 }); }
     const { lastDay, cancelAfter, action } = plan;
 
-    const committed = await prisma.$transaction(async (tx) => {
+    const committed = await runSerializable(async (tx) => {
       const performed = await tx.assignment.findFirst({
         where: { requestId: id, status: { in: ['PENDING', 'ACCEPTED'] }, OR: [{ actualHours: { gt: 0 } }, { actualAdditionalMinutes: { gt: 0 } }, { hourCorrections: { some: { status: 'PENDING', OR: [{ proposedHours: { gt: 0 } }, { additionalMinutes: { gt: 0 } }] } } }] },
         orderBy: { date: 'desc' }, select: { date: true },
@@ -181,7 +182,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         schulamtId,
         cancellationReason,
       };
-    }, { isolationLevel: 'Serializable' });
+    });
     const cancelled = committed.affected;
 
     // Nach Commit folgen ausschließlich die Outbox-Zustellung und Push-Nachrichten.

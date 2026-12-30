@@ -10,7 +10,7 @@ import { parseStoredTimetable } from '@/lib/timetable'
 import { leaveEndDateKey } from '@/lib/leave';
 import { qualificationTokens, requestedTeachingSchoolType, matchesTeachingSchoolType, teachingSuitability, suitabilityOrder, type MatchSuitability, type MatchingOptions } from '@/lib/matchingSuitability';
 import { hasAssignmentBookingConflict } from '@/lib/assignmentBooking';
-import { resolveAssignmentLessonHours } from '@/lib/assignmentTiming';
+import { assignmentLessonHours, resolveAssignmentLessonHours } from '@/lib/assignmentTiming';
 
 // Earth radius in kilometers
 const R = 6371
@@ -123,12 +123,15 @@ export function requiredLessonHoursForDay(request: RequestForDays, date: Date | 
   return Array.from({ length: request.hours }, (_, index) => (request.startHour ?? 1) + index);
 }
 
+/** Bereits vergebene Stunden desselben Bedarfs an diesem Tag, mit gespeicherten Stundennummern. */
+export type ExistingDayAssignment = { hours: number; lessonHours?: string | null };
+
 /** Verfügbare Unterrichtsstunden innerhalb des Bedarfs, auch bei Teilbesetzung. */
 export function availableRequestHoursForTeacher(
   teacher: { isPartTime: boolean; schedule?: string | null },
   request: RequestForDays,
   date: Date | string,
-  existingAssignmentHours = 0,
+  existing: ExistingDayAssignment[] = [],
 ): number {
   const required = requiredLessonHoursForDay(request, date);
   if (!teacher.isPartTime) return required.length;
@@ -137,11 +140,17 @@ export function availableRequestHoursForTeacher(
   const day = toLocalDayStart(date);
   const weekday = day.getUTCDay() === 0 ? 7 : day.getUTCDay();
   const available = new Set(schedule[String(weekday)] ?? []);
-  const overlappingHours = required.filter(hour => available.has(hour)).length;
-  // Assignments store counts, not lesson slots. After a partial assignment we cannot
-  // infer which slots remain, so an automatic top-up needs full timetable flexibility.
-  if (existingAssignmentHours > 0 && overlappingHours < required.length) return 0;
-  return overlappingHours;
+  const overlapping = required.filter(hour => available.has(hour));
+  if (existing.length === 0) return overlapping.length;
+  const occupied = new Set<number>();
+  for (const assignment of existing) {
+    const slots = assignmentLessonHours(assignment);
+    // Older assignments store only a count. The remaining lessons are then unknown,
+    // so an automatic top-up needs full timetable flexibility.
+    if (!slots) return overlapping.length < required.length ? 0 : overlapping.length;
+    for (const hour of slots) occupied.add(hour);
+  }
+  return overlapping.filter(hour => !occupied.has(hour)).length;
 }
 
 /** Eine Zuweisung darf das verfügbare Stundenkontingent nicht überschreiten. */
@@ -150,9 +159,9 @@ export function canTeacherCoverRequestHours(
   request: RequestForDays,
   date: Date | string,
   assignedHours: number,
-  existingAssignmentHours = 0,
+  existing: ExistingDayAssignment[] = [],
 ): boolean {
-  return assignedHours > 0 && assignedHours <= availableRequestHoursForTeacher(teacher, request, date, existingAssignmentHours);
+  return assignedHours > 0 && assignedHours <= availableRequestHoursForTeacher(teacher, request, date, existing);
 }
 
 /**
@@ -331,10 +340,12 @@ export function rankCandidates(
 
   const requestedDateKeys = [...new Set(candidateDateKeys ?? getRequestedDateKeys(request))].sort();
   const assignedRequestHours = new Map<string, number>();
+  const existingByDay = new Map<string, ContinuityAssignment[]>();
   for (const assignment of request.assignments ?? []) {
     if (!isActiveMatchingAssignment(assignment)) continue;
     const key = toLocalDateInputValue(new Date(assignment.date));
     assignedRequestHours.set(key, (assignedRequestHours.get(key) ?? 0) + assignment.hours + (assignment.cancelledHours ?? 0));
+    existingByDay.set(key, [...(existingByDay.get(key) ?? []), assignment]);
   }
   const openHoursByDay = new Map(requestedDateKeys.map(key => {
     const required = requiredLessonHoursForDay(request, key).length;
@@ -377,13 +388,12 @@ export function rankCandidates(
       // Even a smaller daily allowance is useful during a shortage. The actual
       // available hours accompany the candidate so assignment never overstates it.
       try {
-        const available = availableRequestHoursForTeacher(teacher, request, date, assignedRequestHours.get(key) ?? 0);
+        const available = availableRequestHoursForTeacher(teacher, request, date, existingByDay.get(key));
         const proposedHours = options.includeTimetableExceptions ? hours : Math.min(hours, available);
         if (proposedHours <= 0) return false;
         const lessonHours = resolveAssignmentLessonHours({
           request, teacher, date, hours: proposedHours,
-          existing: (request.assignments ?? []).filter(assignment => isActiveMatchingAssignment(assignment)
-            && toLocalDateInputValue(new Date(assignment.date)) === key),
+          existing: existingByDay.get(key) ?? [],
           allowTimetableOverride: options.includeTimetableExceptions,
         });
         return !hasAssignmentBookingConflict(activeAssignments, {
@@ -396,7 +406,7 @@ export function rankCandidates(
     });
     if (teacherDateKeys.length === 0) continue;
     const availableHoursByDate = Object.fromEntries(teacherDateKeys.map(key => [
-      key, Math.min(openHoursByDay.get(key) ?? 0, availableRequestHoursForTeacher(teacher, request, key, assignedRequestHours.get(key) ?? 0)),
+      key, Math.min(openHoursByDay.get(key) ?? 0, availableRequestHoursForTeacher(teacher, request, key, existingByDay.get(key))),
     ]));
 
     // Evaluate only weeks this candidate could actually cover, including all newly

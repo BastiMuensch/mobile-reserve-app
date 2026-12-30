@@ -13,7 +13,7 @@
  *   export DATABASE_URL="postgresql://postgres@127.0.0.1:55432/e2etest?schema=public"
  *   npx prisma migrate deploy
  *   npx tsx prisma/seed-musterstadt.ts
- *   npx tsx scratch-scripts/test-setup.ts
+ *   npx tsx scratch-scripts/manual-setup.ts
  */
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';

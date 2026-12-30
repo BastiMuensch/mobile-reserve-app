@@ -28,6 +28,8 @@ test('annual exports preserve cancelled evidence but exclude it from active hour
   assert.deepEqual([5, 6, 7].map(row => deployments.getCell(`F${row}`).value), [0, 0, 0]);
   assert.deepEqual([5, 6, 7].map(row => deployments.getCell(`D${row}`).value), [2, 3, 4], 'original hours remain available as evidence');
   assert.deepEqual([5, 6, 7].map(row => deployments.getCell(`E${row}`).value), Array(3).fill('Anforderung storniert'));
+  assert.deepEqual([2, 3, 4].map(row => deployments.getCell(`E${row}`).value), ['Bestätigt', 'Bestätigung offen', 'Storniert']);
+  assert.deepEqual([2, 3].map(row => requests.getCell(`G${row}`).value), ['Besetzt', 'Storniert'], 'exports use German status names');
 });
 
 test('annual exports retain structured demand and approved actuals separately from plan hours', async () => {

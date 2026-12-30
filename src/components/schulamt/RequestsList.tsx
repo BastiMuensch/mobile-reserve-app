@@ -722,7 +722,7 @@ export function RequestsList({
                   <span className="text-xs text-muted-foreground whitespace-nowrap ml-auto">
                     {decidedAt && `abgesagt am ${formatDateOnly(decidedAt)}`}
                   </span>
-                  <Button
+                  {req.status === 'ENDED' ? <Badge variant="secondary" className="text-xs">Bedarf beendet</Badge> : <Button
                     variant="outline"
                     size="sm"
                     disabled={unfillingId !== null}
@@ -731,7 +731,7 @@ export function RequestsList({
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     {unfillingId === req.id ? 'Wird geöffnet…' : 'Absage zurücknehmen'}
-                  </Button>
+                  </Button>}
                 </div>
               ))}
             </div>

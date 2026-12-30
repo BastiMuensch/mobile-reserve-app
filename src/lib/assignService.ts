@@ -298,10 +298,9 @@ export async function validateAndCreateAssignments(
     if (entry.canonicalDate < periodStart || (periodEnd && entry.canonicalDate > periodEnd)) {
       throw new OutsidePeriodError(entry.dateKey);
     }
-    const alreadyAssignedHours = request.assignments.reduce((sum, assignment) =>
-      ['PENDING', 'ACCEPTED'].includes(assignment.status) && toLocalDateKey(toCanonicalUtcDate(assignment.date)) === entry.dateKey
-        ? sum + assignment.hours : sum, 0);
-    if (!canTeacherCoverRequestHours(teacher, request, entry.canonicalDate, entry.hours, alreadyAssignedHours)) {
+    const existing = request.assignments.filter(assignment => ['PENDING', 'ACCEPTED'].includes(assignment.status)
+      && toLocalDateKey(toCanonicalUtcDate(assignment.date)) === entry.dateKey);
+    if (!canTeacherCoverRequestHours(teacher, request, entry.canonicalDate, entry.hours, existing)) {
       timetableConflictDates.push(entry.dateKey);
     }
   }
@@ -689,7 +688,7 @@ type NotifyCancelInput = {
   teacher: { name: string; email?: string | null; userId: string | null; user?: { email: string | null } | null };
   schoolName: string;
   entries: AssignmentEntry[];
-  schulamtId: string;
+  schulamtId?: string;
   /** Kurze Begründung für die Lehrkraft, z.B. "Die Lehrkraft ist zurück." */
   reason: string;
 };

@@ -184,10 +184,9 @@ function berlinDayStart(value: Date | string): Date {
   return toLocalDayStart(value);
 }
 
-function existingAssignmentHours(request: BatchRequest, dateKey: string): number {
-  return (request.assignments ?? []).reduce((sum, assignment) =>
-    isActiveMatchingAssignment(assignment) && toLocalDateInputValue(new Date(assignment.date)) === dateKey
-      ? sum + assignment.hours : sum, 0);
+function existingDayAssignments(request: BatchRequest, dateKey: string): ContinuityAssignment[] {
+  return (request.assignments ?? []).filter(assignment => isActiveMatchingAssignment(assignment)
+    && toLocalDateInputValue(new Date(assignment.date)) === dateKey);
 }
 
 /** Kann die Lehrkraft an diesem Tag die geforderten Stunden übernehmen? */
@@ -197,10 +196,23 @@ function proposedBooking(state: TeacherState, request: BatchRequest, day: OpenDa
     schoolId: request.schoolId, locationId: request.locationId,
     lessonHours: resolveAssignmentLessonHours({
       request, teacher: state.teacher, date: day.date, hours: day.hours,
-      existing: (request.assignments ?? []).filter(assignment => isActiveMatchingAssignment(assignment)
-        && toLocalDateInputValue(new Date(assignment.date)) === day.date),
+      existing: existingDayAssignments(request, day.date),
     }),
   };
+}
+
+/**
+ * Derselbe Bedarf einschließlich bereits vorgeschlagener Abschnitte. So sieht die
+ * Ergänzung eines teilbesetzten Tages, welche Unterrichtsstunden noch frei sind.
+ */
+function withSegments(request: BatchRequest, segments: ProposedSegment[]): BatchRequest {
+  if (segments.length === 0) return request;
+  return { ...request, assignments: [
+    ...(request.assignments ?? []),
+    ...segments.flatMap(segment => segment.entries.map(entry => ({
+      date: parseDateKeyStrict(entry.date), hours: entry.hours, lessonHours: entry.lessonHours, status: 'PENDING',
+    }))),
+  ] };
 }
 
 function canWorkOn(state: TeacherState, request: BatchRequest, day: OpenDay): boolean {
@@ -214,7 +226,7 @@ function canWorkOn(state: TeacherState, request: BatchRequest, day: OpenDay): bo
   const asDate = parseDateKeyStrict(day.date);
   if (state.leaves.some(l => leaveCoversDay(l, asDate))) return false;
 
-  const hours = Math.min(day.hours, availableRequestHoursForTeacher(state.teacher, request, day.date, existingAssignmentHours(request, day.date)));
+  const hours = Math.min(day.hours, availableRequestHoursForTeacher(state.teacher, request, day.date, existingDayAssignments(request, day.date)));
   return hours > 0 && (booked.length === 0 || !hasAssignmentBookingConflict(booked, proposedBooking(state, request, { ...day, hours })));
 }
 
@@ -224,7 +236,7 @@ function longestRun(state: TeacherState, request: BatchRequest, days: OpenDay[])
   let current: OpenDay[] = [];
   for (const day of days) {
     if (canWorkOn(state, request, day)) {
-      current.push({ ...day, hours: Math.min(day.hours, availableRequestHoursForTeacher(state.teacher, request, day.date, existingAssignmentHours(request, day.date))) });
+      current.push({ ...day, hours: Math.min(day.hours, availableRequestHoursForTeacher(state.teacher, request, day.date, existingDayAssignments(request, day.date))) });
       if (current.length > best.length) best = [...current];
     } else {
       current = [];
@@ -417,6 +429,19 @@ function addCandidate(candidate: Candidate, request: BatchRequest, proposal: Pro
   result.coverage.assignedHours += candidate.coveredHours;
 }
 
+/** Unterrichtsstunden je Abschnitt in der Reihenfolge festlegen, in der die Freigabe sie speichert. */
+function assignSegmentLessons(proposal: Proposal, request: BatchRequest, stateByTeacherId: Map<string, TeacherState>): void {
+  const earlier: ProposedSegment[] = [];
+  for (const segment of proposal.segments) {
+    const view = withSegments(request, earlier);
+    const state = stateByTeacherId.get(segment.teacherId)!;
+    segment.entries = segment.entries.map(entry => ({
+      ...entry, lessonHours: proposedBooking(state, view, { ...entry, lessonHours: [] }).lessonHours,
+    }));
+    earlier.push(segment);
+  }
+}
+
 export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
   const evaluate = (state: TeacherState, request: BatchRequest, school: BatchSchool, days: OpenDay[], allowDistanceFallback = false) =>
     evaluateWithOptions(state, request, school, days, input, allowDistanceFallback);
@@ -573,28 +598,33 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
   // teachers can silently replace the explicitly selected segments.
   const retainedStateByTeacherId = new Map(states.map(state => [state.teacher.id, state]));
   for (const item of retainedItems) {
-    const request = requestsById.get(item.requestId)!;
-    const school = schoolsById.get(request.schoolId)!;
+    const baseRequest = requestsById.get(item.requestId)!;
+    const school = schoolsById.get(baseRequest.schoolId)!;
     const openDays = openDaysByRequest.get(item.requestId)!;
-    const requestedDates = new Set<string>();
     const segments: ProposedSegment[] = [];
     for (const segment of item.segments) {
       const state = retainedStateByTeacherId.get(segment.teacherId);
       if (!state || state.teacher.status !== 'ACTIVE') {
         throw new RetainedBatchSelectionConflict('Eine ausgewählte Lehrkraft ist nicht mehr verfügbar oder gehört zu einem anderen Schuljahr.');
       }
+      // Ein Tag darf zwei Abschnitte haben, wenn sich beide Reserven die Stunden teilen.
+      // Im Modus „Reservemangel“ entfallen Reststunden, eine Ergänzung gibt es dort nicht.
+      const request = withSegments(baseRequest, segments);
+      const remainingHours = new Map(getOpenRequestDays(request, request.assignments ?? [], today).map(day => [day.date, day.hours]));
+      const usedDates = new Set(input.reserveShortageMode ? segments.flatMap(item => item.entries.map(entry => entry.date)) : []);
       const block = segment.entries.map(entry => {
-        const day = openDays.find(day => day.date === entry.date);
+        const planned = openDays.find(day => day.date === entry.date);
+        const day = planned && { ...planned, hours: Math.min(planned.hours, remainingHours.get(entry.date) ?? 0) };
+        if (usedDates.has(entry.date)) {
+          throw new RetainedBatchSelectionConflict('Ein ausgewählter Bedarf enthält denselben Tag mehrfach.');
+        }
+        usedDates.add(entry.date);
         if (!day || entry.hours > day.hours || !Number.isInteger(entry.hours) || entry.hours <= 0) {
           throw new RetainedBatchSelectionConflict('Eine ausgewählte Stundenzahl oder ein Einsatztag passt nicht mehr zum offenen Bedarf.');
         }
-        if (requestedDates.has(entry.date)) {
-          throw new RetainedBatchSelectionConflict('Ein ausgewählter Bedarf enthält denselben Tag mehrfach.');
-        }
-        requestedDates.add(entry.date);
         if (state.teacher.schoolYear !== getSchoolYearForDate(parseDateKeyStrict(entry.date))
           || !canWorkOn(state, request, { ...day, hours: entry.hours })
-          || !canTeacherCoverRequestHours(state.teacher, request, entry.date, entry.hours, existingAssignmentHours(request, entry.date))) {
+          || !canTeacherCoverRequestHours(state.teacher, request, entry.date, entry.hours, existingDayAssignments(request, entry.date))) {
           throw new RetainedBatchSelectionConflict(`${state.teacher.name} kann einen ausgewählten Einsatz wegen Belegung, Abwesenheit oder Einsatzplan nicht mehr übernehmen.`);
         }
         return { ...day, hours: entry.hours };
@@ -605,7 +635,9 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
       segments.push({
         teacherId: state.teacher.id,
         teacherName: state.teacher.name,
-        entries: segment.entries.map(entry => ({ ...entry })),
+        entries: block.map(({ date, hours, ...day }) => ({
+          date, hours, lessonHours: proposedBooking(state, request, { ...day, date, hours }).lessonHours,
+        })),
         score: Math.round(candidate.matchScore),
         reasons: candidate.reasons,
         ...(candidate.distanceFallback && { distanceFallback: true }),
@@ -613,10 +645,10 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
       });
       bookBlock(state, request, block);
     }
-    const result = results.get(request.schoolId)!;
+    const result = results.get(baseRequest.schoolId)!;
     const requiredHours = openDays.reduce((sum, day) => sum + day.hours, 0);
     const assignedHours = segments.reduce((sum, segment) => sum + segment.entries.reduce((count, entry) => count + entry.hours, 0), 0);
-    const proposal: Proposal = { requestId: item.requestId, segments, coverage: { assignedHours, requiredHours }, urgency: urgencyOf(request) };
+    const proposal: Proposal = { requestId: item.requestId, segments, coverage: { assignedHours, requiredHours }, urgency: urgencyOf(baseRequest) };
     if (input.reserveShortageMode) proposal.coverage.cancelledHours = cancelledHoursForProposal(proposal, openDays);
     result.proposals.push(proposal);
     result.coverage.requiredHours += requiredHours;
@@ -908,11 +940,44 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
     }
   }
 
+  // Bleiben an einem besetzten Tag Stunden offen, ergänzt eine weitere Reserve die noch
+  // freien Unterrichtsstunden. Das folgt zuletzt, damit kein anderer Bedarf leer ausgeht,
+  // und löst nie Mehrarbeit aus.
+  if (!input.reserveShortageMode) {
+    for (const result of results.values()) {
+      const school = schoolsById.get(result.schoolId)!;
+      for (const proposal of result.proposals) {
+        if (retainedRequestIds.has(proposal.requestId) || proposal.segments.length === 0) continue;
+        const request = requestsById.get(proposal.requestId)!;
+        assignSegmentLessons(proposal, request, stateByTeacherId);
+        const plannedDates = new Set(openDaysByRequest.get(request.id)!.map(day => day.date));
+        for (let round = 0; round < plannedDates.size * 3; round++) {
+          const view = withSegments(request, proposal.segments);
+          const coveredDates = new Set(proposal.segments.flatMap(segment => segment.entries.map(entry => entry.date)));
+          const partialDays = getOpenRequestDays(view, view.assignments ?? [], today)
+            .filter(day => plannedDates.has(day.date) && coveredDates.has(day.date));
+          if (partialDays.length === 0) break;
+          const chosen = states.map(state => evaluate(state, view, school, partialDays, input.generalMatchingEnabled))
+            .filter((candidate): candidate is Candidate => candidate !== null && !candidate.isOvertime)
+            .sort((a, b) => Number(a.distanceFallback) - Number(b.distanceFallback)
+              || (a.distanceFallback ? compareDistance(a, b) : compareCandidatePriority(a, b) || a.distance - b.distance
+                || a.state.teacher.name.localeCompare(b.state.teacher.name)))[0];
+          if (!chosen) break;
+          addCandidate(chosen, view, proposal, result);
+          assignSegmentLessons(proposal, request, stateByTeacherId);
+        }
+      }
+    }
+  }
+
   for (const unmet of unmetNeeds) {
     if (unmet.proposal.segments.length > 0) continue;
+    const destination = deploymentCoordinates(schoolsById.get(unmet.request.schoolId)!, unmet.request);
     unmet.result.unfillable.push({
       requestId: unmet.request.id,
-      reason: input.generalMatchingEnabled
+      reason: destination.latitude == null || destination.longitude == null
+        ? 'Für den Einsatzort ist kein Kartenpunkt hinterlegt. Bitte ergänzen Sie ihn in der Schulverwaltung oder besetzen Sie den Bedarf über die Einzelzuweisung.'
+        : input.generalMatchingEnabled
         ? 'Für die offenen Einsatztage konnte auch nach Entfernung keine verfügbare Mobile Reserve vorgeschlagen werden.'
         : 'Keine fachlich passende Lehrkraft verfügbar (Schulart, Fach, Stundenplan oder Abwesenheit). Fachliche Ausweichbesetzungen können in der Einzelzuweisung ausdrücklich geprüft werden.',
     });
@@ -925,18 +990,18 @@ export function buildBatchProposal(input: BatchInput): SchoolProposal[] {
     const school = schoolsById.get(result.schoolId)!;
     for (const proposal of result.proposals) {
       const request = requestsById.get(proposal.requestId)!;
+      assignSegmentLessons(proposal, request, stateByTeacherId);
       for (const segment of proposal.segments) {
         const block = segment.entries.map(entry => ({
           date: entry.date,
           hours: entry.hours,
           lessonHours: [],
         }));
-        segment.alternatives = findAlternatives(states, segment, request, school, block, input);
-        const state = states.find(item => item.teacher.id === segment.teacherId)!;
-        segment.entries = segment.entries.map(entry => ({
-          ...entry,
-          lessonHours: proposedBooking(state, request, { ...entry, lessonHours: [] }).lessonHours,
-        }));
+        const dates = new Set(segment.entries.map(entry => entry.date));
+        const others = proposal.segments.filter(other => other !== segment && other.entries.some(entry => dates.has(entry.date)));
+        segment.alternatives = findAlternatives(states, segment, withSegments(request, others), school, block, input)
+          .filter(alternative => !others.some(other => other.teacherId === alternative.teacherId));
+        const state = stateByTeacherId.get(segment.teacherId)!;
         const exceedsFinalWeek = segment.entries.some(entry =>
           (state.weekHours.get(weekKeyOf(entry.date)) ?? 0) > state.teacher.maxWeeklyHours
         );

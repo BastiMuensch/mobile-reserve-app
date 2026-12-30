@@ -2,6 +2,7 @@ import { deploymentSchoolName } from "@/lib/schoolLocations";
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
+import { assignmentStatusLabel } from '@/lib/statusLabels';
 import ExcelJS from 'exceljs';
 
 /**
@@ -71,8 +72,10 @@ export async function GET(
       { header: 'Datum', width: 12 },
       { header: 'Schule', width: 30 },
       { header: 'Fach/Klassen', width: 25 },
-      { header: 'Einsatzstunden', width: 15 },
-      { header: 'Status', width: 15 },
+      { header: 'Einsatzstunden (geplant)', width: 24 },
+      { header: 'Freigegebene Ist-Stunden (UStd.)', width: 32 },
+      { header: 'Zusätzliche Aufgaben (Minuten)', width: 32 },
+      { header: 'Status', width: 22 },
     ];
 
     for (const a of assignments) {
@@ -81,7 +84,9 @@ export async function GET(
         sanitizeCell(deploymentSchoolName(a.request)),
         sanitizeCell(a.request.qualifications),
         a.hours,
-        sanitizeCell(a.status),
+        a.actualHours ?? '–',
+        a.actualAdditionalMinutes ?? '–',
+        sanitizeCell(assignmentStatusLabel(a.status, a.request.status)),
       ]);
     }
 

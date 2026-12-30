@@ -1,5 +1,5 @@
 import { Prisma } from '@prisma/client';
-import { prisma } from './prisma';
+import { runSerializable } from './serializableTransaction';
 import { activeUnfilledDays } from './unfilledDays';
 import { parseRequestChanges, type RequestChangeInput } from './requestChanges';
 import { schoolFreeReason } from './schoolCalendar';
@@ -13,14 +13,14 @@ export class RequestChangeConflict extends Error {}
 export async function commitRequestChange(user: { id: string; role: string; schoolId?: string | null }, id: string, input: RequestChangeInput) {
   const review = input.action === 'APPROVE' || input.action === 'REJECT';
   if (user.role !== (review ? 'SCHULAMT' : 'SCHOOL')) throw new RequestChangeConflict('Kein Zugriff.');
-  return await prisma.$transaction(async tx => {
+  return await runSerializable(async tx => {
       const row = await tx.request.findFirst({ where: { id: id,
         ...(review ? { school: { schulamtId: user.id } } : { schoolId: user.schoolId || '' }),
       }, include: { school: { include: { schulamt: true, user: true } }, assignments: { include: { teacher: true } } } });
       if (!row) throw new RequestChangeConflict('Anforderung nicht gefunden oder kein Zugriff.');
       const today = toLocalDateInputValue();
       const end = row.endDate ? toLocalDateInputValue(row.endDate) : row.isOpenEnded ? null : toLocalDateInputValue(row.date);
-      if (input.action !== 'REJECT' && (['CANCELLED','ENDED'].includes(row.status) || row.endedAt || (end && end < today))) throw new RequestChangeConflict('Dieser Bedarf ist bereits abgeschlossen.');
+      if (input.action !== 'REJECT' && (['CANCELLED','ENDED'].includes(row.status) || (end && end < today))) throw new RequestChangeConflict('Dieser Bedarf ist bereits abgeschlossen.');
       const changes = parseRequestChanges(row.lessonChanges);
       let data: Prisma.RequestUpdateInput = {};
       let body: string;
@@ -70,5 +70,5 @@ export async function commitRequestChange(user: { id: string; role: string; scho
         if (queued.warning) warnings.push(queued.warning);
       }
       return { ids, warnings };
-    }, { isolationLevel: 'Serializable' });
+    });
 }

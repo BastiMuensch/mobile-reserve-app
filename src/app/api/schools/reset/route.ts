@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
-import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
-import { deliverOutboxIds } from '@/lib/emailOutbox';
-import { toCanonicalUtcDate } from '@/lib/dateKey';
+import { runSerializable } from '@/lib/serializableTransaction';
+import { deleteSchoolRequests } from '@/lib/schoolReset';
+import { deliverResetCancellations, enqueueResetCancellations } from '@/lib/resetNotifications';
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
@@ -20,28 +21,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Bestätigungsname stimmt nicht überein.' }, { status: 400 });
     }
 
-    // Delete assignments for these requests first (foreign key constraints)
-    const requests = await prisma.request.findMany({ where: { schoolId: school.id } });
-    const requestIds = requests.map(r => r.id);
+    const queued = await runSerializable(async tx => {
+      const queued = await enqueueResetCancellations(tx, {
+        schoolIds: [school.id], schulamtId: school.schulamtId, reason: 'Die Schule hat ihre Bedarfsmeldungen gelöscht.',
+      });
+      const result = await deleteSchoolRequests(tx, { schoolId: school.id, actorId: userSession.id });
+      return { ...queued, ...result };
+    }, { timeout: 30_000 });
+    const warnings = await deliverResetCancellations(queued);
 
-    const home = await prisma.$transaction(async tx => {
-      const home = await enqueueHomeSchoolNotifications(tx, {
-        where: { requestId: { in: requestIds }, status: { not: 'REJECTED' }, date: { gte: toCanonicalUtcDate(new Date()) } },
-        event: 'CANCELLED', schulamtId: school.schulamtId,
-      });
-      await tx.assignment.deleteMany({
-        where: { requestId: { in: requestIds } }
-      });
-      await tx.request.deleteMany({
-        where: { schoolId: school.id }
-      });
-      return home;
-    }, { isolationLevel: 'Serializable' });
-    const delivery = await deliverOutboxIds(home.outboxIds);
-    if (delivery.delivered < home.outboxIds.length) home.warnings.push('Mindestens eine E-Mail wurde nicht sofort zugestellt.');
-
-    return NextResponse.json({ success: true, notificationWarning: home.warnings.length > 0, notificationWarnings: home.warnings.length ? home.warnings : undefined });
+    return NextResponse.json({ success: true, deletedRequests: queued.deletedRequests, keptRequests: queued.keptRequests, notificationWarning: warnings.length > 0, notificationWarnings: warnings.length ? warnings : undefined });
   } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      return NextResponse.json({ error: 'Wegen gleichzeitiger Änderungen wurde nichts gelöscht. Bitte versuchen Sie es erneut.' }, { status: 409 });
+    }
     console.error('Reset error:', error);
     return NextResponse.json({ error: 'Ein Fehler ist aufgetreten' }, { status: 500 });
   }

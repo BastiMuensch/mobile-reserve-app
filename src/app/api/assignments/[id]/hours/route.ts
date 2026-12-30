@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { canCorrectAssignmentHours, hourCorrectionSchema } from '@/lib/assignmentHours';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
@@ -13,7 +13,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const parsed = hourCorrectionSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     const { id } = await params;
-    const result = await prisma.$transaction(async tx => {
+    const result = await runSerializable(async tx => {
       const assignment = await tx.assignment.findFirst({ where: { id, request: { schoolId: user.schoolId! } }, include: {
         teacher: { select: { name: true } }, request: { include: { school: { include: { schulamt: true } } } },
       } });
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         body: `${assignment.request.school.name} hat für ${assignment.teacher.name} am ${assignment.date.toLocaleDateString('de-DE', { timeZone: 'UTC' })} eine Stundenkorrektur gemeldet.\nGeplant: ${assignment.hours} UStd.\nGemeldet: ${parsed.data.proposedHours} UStd. und ${parsed.data.additionalMinutes} Minuten zusätzliche Aufgaben.\nBitte prüfen Sie die Meldung beim Bedarf im Portal.`,
       }) : null;
       return { correction, outboxId: queued?.outboxId };
-    }, { isolationLevel: 'Serializable' });
+    });
     if (!result) return NextResponse.json({ error: 'Einsatz nicht gefunden.' }, { status: 404 });
     if (result.outboxId) await deliverOutboxIds([result.outboxId]).catch(() => undefined);
     return NextResponse.json(result.correction, { status: 201 });

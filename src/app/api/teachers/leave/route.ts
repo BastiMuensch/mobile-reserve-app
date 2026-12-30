@@ -1,7 +1,9 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { unperformedAssignmentWhere } from '@/lib/assignmentHours';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
@@ -126,7 +128,7 @@ export async function POST(request: Request) {
 
     const reportedBy = userSession.role === 'TEACHER' ? 'TEACHER' : 'SCHULAMT';
 
-    const { leave, cancelled, outboxIds, notificationWarning } = await prisma.$transaction(async (tx) => {
+    const { leave, cancelled, outboxIds, notificationWarning } = await runSerializable(async (tx) => {
       const overlap = await findOverlappingLeave(tx, teacher.id, start, end, undefined, teacher.userId);
       if (overlap) {
         throw new OverlapError(formatLeaveRange(overlap.startDate, overlap.endDate));
@@ -172,7 +174,7 @@ export async function POST(request: Request) {
         outboxIds: [...home.outboxIds, ...(queued?.outboxId ? [queued.outboxId] : [])],
         notificationWarning: [...home.warnings, ...(queued?.warning ? [queued.warning] : [])].join(' ') || undefined,
       };
-    }, { isolationLevel: 'Serializable' });
+    });
 
     const notificationWarnings = await notifyAboutLeave(teacher, leave, cancelled, reportedBy, outboxIds);
     if (notificationWarning) notificationWarnings.unshift(notificationWarning);
@@ -191,6 +193,9 @@ export async function POST(request: Request) {
     }
     if (error instanceof PreviewChangedError) {
       return NextResponse.json({ error: 'Die betroffenen Einsätze haben sich geändert. Bitte prüfen Sie die Vorschau erneut.' }, { status: 409 });
+    }
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034') {
+      return NextResponse.json({ error: 'Die Abwesenheit konnte wegen gleichzeitiger Änderungen nicht gespeichert werden. Bitte versuchen Sie es erneut.' }, { status: 409 });
     }
     console.error('Leave period creation failed:', error);
     return NextResponse.json({ error: 'Der Abwesenheitszeitraum konnte nicht gespeichert werden.' }, { status: 500 });

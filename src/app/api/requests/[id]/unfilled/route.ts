@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
 import { recalculateRequestStatus } from '@/lib/leaveService';
@@ -76,7 +76,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const parsed = await readPayload(request);
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
 
-    const committed = await prisma.$transaction(async tx => {
+    const committed = await runSerializable(async tx => {
       const loaded = await loadOwnedRequest(tx, id, user.id);
       if (loaded.error) return { error: loaded.error };
       const req = loaded.req;
@@ -113,7 +113,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           schulamtId: user.id,
         }) : null;
       return { updated, notification };
-    }, { isolationLevel: 'Serializable' });
+    });
     if (committed.error) return committed.error;
     return await decisionResponse(committed);
   } catch (error) {
@@ -131,7 +131,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     if (parsed.data.dates) return NextResponse.json({ error: 'Bitte nehmen Sie Absagen für einzelne Einsatztage zurück.' }, { status: 400 });
 
-    const committed = await prisma.$transaction(async tx => {
+    const committed = await runSerializable(async tx => {
       const loaded = await loadOwnedRequest(tx, id, user.id);
       if (loaded.error) return { error: loaded.error };
       const req = loaded.req;
@@ -142,6 +142,8 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         return { error: NextResponse.json({ error: 'Für den gewählten Tag liegt keine aktive Absage vor.' }, { status: 409 }) };
       }
       if (req.status === 'CANCELLED') return { error: NextResponse.json({ error: 'Diese Anforderung wurde storniert.' }, { status: 409 }) };
+      // Ein beendeter Bedarf würde sonst über die Neuberechnung wieder offen.
+      if (req.status === 'ENDED') return { error: NextResponse.json({ error: 'Diese Anforderung ist bereits beendet. Die Absage bleibt als Verlauf erhalten.' }, { status: 409 }) };
       const history = parseUnfilledDays(req.unfilledDays).map(day => day.date === date && !day.revertedAt
         ? { ...day, revertedAt: new Date().toISOString() } : day);
       await tx.request.update({ where: { id }, data: {
@@ -157,7 +159,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
           schulamtId: user.id,
         }) : null;
       return { updated, notification };
-    }, { isolationLevel: 'Serializable' });
+    });
     if (committed.error) return committed.error;
     return await decisionResponse(committed);
   } catch (error) {

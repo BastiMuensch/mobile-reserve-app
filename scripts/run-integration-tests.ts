@@ -66,6 +66,7 @@ async function main() {
     'tests/requestUrgencyNote.integration.test.ts',
     'tests/specialistDistricts.integration.test.ts',
     'tests/unfilledDays.integration.test.ts',
+    'tests/functionalFindings.integration.test.ts',
     'tests/transactionalOutbox.integration.test.ts',
     'tests/exportAndTeacherProfile.integration.test.ts',
     'tests/governmentReport.integration.test.ts',

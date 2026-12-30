@@ -149,7 +149,13 @@ export default function SchulprofilPage() {
       if (res.ok) {
         setIsResetDataOpen(false);
         setResetConfirmation("");
-        toast({ variant: "success", title: "Alle Anfragen und Zuweisungen wurden erfolgreich gelöscht." });
+        const result = await res.json().catch(() => ({})) as { keptRequests?: number; notificationWarnings?: string[] };
+        const kept = result.keptRequests ? "Bedarfe mit geleisteten Einsätzen bleiben als Nachweis erhalten." : "";
+        toast({
+          variant: result.notificationWarnings?.length ? "info" : "success",
+          title: "Die offenen und künftigen Bedarfe wurden gelöscht.",
+          description: [kept, ...(result.notificationWarnings ?? [])].filter(Boolean).join(" ") || undefined,
+        });
       } else {
         const err = await res.json();
         toast({ variant: "error", title: err.error || "Fehler beim Löschen der Daten." });
@@ -315,13 +321,13 @@ export default function SchulprofilPage() {
             <AlertTriangle className="h-5 w-5" /> Gefahrenzone
           </CardTitle>
           <CardDescription>
-            Löschen Sie hier nur bei einem bewussten Datenbereinigungsbedarf alle Anfragen und Zuweisungen unwiderruflich.
-            Das Schulprofil bleibt erhalten.
+            Löscht alle offenen und künftigen Bedarfe Ihrer Schule unwiderruflich. Eingeplante Mobile Reserven erhalten eine Absage.
+            Geleistete Einsätze mit gemeldeten Stunden und das Schulprofil bleiben erhalten.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="destructive" onClick={() => setIsResetDataOpen(true)}>
-            Alle Daten (Anfragen) löschen
+            Alle offenen und künftigen Bedarfe löschen
           </Button>
         </CardContent>
       </Card>

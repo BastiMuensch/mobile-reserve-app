@@ -59,6 +59,18 @@ test('part-time availability permits the available part of a larger lesson block
   assert.equal(canTeacherCoverRequestHours(teacher, request, '2026-05-04', 0), false);
 });
 
+test('a second part-time reserve can take the lessons which are still free', () => {
+  const request = { date: '2026-05-04', hours: 6, startHour: 1 };
+  const teacher = { isPartTime: true, schedule: JSON.stringify({ '1': [4, 5, 6] }) };
+  const first = { hours: 3, lessonHours: '[1,2,3]' };
+
+  assert.equal(availableRequestHoursForTeacher(teacher, request, '2026-05-04', [first]), 3);
+  assert.equal(canTeacherCoverRequestHours(teacher, request, '2026-05-04', 3, [first]), true);
+  assert.equal(availableRequestHoursForTeacher(teacher, request, '2026-05-04', [{ hours: 4, lessonHours: '[1,2,3,4]' }]), 2, 'occupied lessons are not offered twice');
+  assert.equal(availableRequestHoursForTeacher(teacher, request, '2026-05-04', [{ hours: 3, lessonHours: null }]), 0, 'unknown legacy lessons are never guessed');
+  assert.equal(availableRequestHoursForTeacher({ isPartTime: false }, request, '2026-05-04', [{ hours: 3, lessonHours: null }]), 6);
+});
+
 test('teacher notification recipient prefers login email and falls back to contact email', () => {
   assert.equal(resolveTeacherNotificationRecipient({ user: { email: 'login@example.test' }, email: 'contact@example.test' }), 'login@example.test');
   assert.equal(resolveTeacherNotificationRecipient({ user: null, email: 'contact@example.test' }), 'contact@example.test');

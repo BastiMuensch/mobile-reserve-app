@@ -1,6 +1,7 @@
 import { deploymentSchoolName } from "@/lib/schoolLocations";
 import ExcelJS from 'exceljs';
 import { requestPriorityLabel } from './requestPriority';
+import { assignmentStatusLabel, requestStatusLabel } from './statusLabels';
 
 export interface YearExportAssignment {
   date: Date | string;
@@ -50,7 +51,6 @@ export async function createYearExportWorkbook(input: { requests: YearExportRequ
     { header: 'Freigegebene Ist-Stunden (UStd.)', width: 32 },
     { header: 'Zusätzliche Aufgaben (Minuten)', width: 32 },
   ];
-  const statusLabels: Record<string, string> = { REJECTED: 'Storniert', ACCEPTED: 'Bestätigt', PENDING: 'Bestätigung offen' };
   worksheet.columns = [
     { header: 'Datum', width: 12 }, { header: 'Bis Datum', width: 12 }, { header: 'Schule', width: 30 },
     { header: 'Schulart', width: 14 }, { header: 'Bedarf pro Woche / Einzeltag', width: 28 }, { header: 'Vertretungsgrund', width: 45 },
@@ -67,7 +67,7 @@ export async function createYearExportWorkbook(input: { requests: YearExportRequ
     worksheet.addRow([
       formatDate(req.date), req.endDate ? formatDate(req.endDate) : '–', sanitizeExportCell(deploymentSchoolName(req)),
       sanitizeExportCell(req.schoolType), req.weeklyHours || req.hours, sanitizeExportCell(requestPriorityLabel(req.priority)),
-      sanitizeExportCell(req.status), sanitizeExportCell(req.substitutedTeacher || '–'), sanitizeExportCell(req.comments || '–'),
+      sanitizeExportCell(requestStatusLabel(req.status)), sanitizeExportCell(req.substitutedTeacher || '–'), sanitizeExportCell(req.comments || '–'),
       sanitizeExportCell([...new Set(active.map(a => a.teacher.name))].join(', ') || '–'),
       sanitizeExportCell(active.map(a => `${formatDate(a.date)}: ${a.hours}h`).join(', ') || '–'),
       sanitizeExportCell(req.className || '–'),
@@ -75,7 +75,7 @@ export async function createYearExportWorkbook(input: { requests: YearExportRequ
     ]);
     for (const assignment of req.assignments) assignmentsSheet.addRow([
       formatDate(assignment.date), sanitizeExportCell(deploymentSchoolName(req)), sanitizeExportCell(assignment.teacher.name), assignment.hours,
-      req.status === 'CANCELLED' ? 'Anforderung storniert' : statusLabels[assignment.status] || assignment.status,
+      assignmentStatusLabel(assignment.status, req.status),
       isActive(assignment) ? assignment.hours : 0,
       sanitizeExportCell(req.className || '–'),
       assignment.actualHours ?? '–', assignment.actualAdditionalMinutes ?? '–',

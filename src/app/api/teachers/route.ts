@@ -173,7 +173,7 @@ export async function POST(request: Request) {
       homeLat: z.coerce.number().min(-90).max(90),
       homeLng: z.coerce.number().min(-180).max(180),
       preferredType: z.enum(['GRUNDSCHULE', 'MITTELSCHULE', 'BOTH']),
-      schoolYear: z.string().optional().nullable(),
+      schoolYear: schoolYearSchema.or(z.literal('')).optional().nullable(),
       password: z.string().min(12, 'Passwort muss mindestens 12 Zeichen lang sein').optional().nullable(),
     }).superRefine((value, ctx) => {
       if (value.password && !value.email) {
@@ -245,7 +245,12 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(teacher, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: 'Failed to create teacher' }, { status: 500 });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      return NextResponse.json({ error: 'Diese E-Mail-Adresse wird bereits von einem anderen Benutzer verwendet.' }, { status: 409 });
+    }
+    if (error instanceof SyntaxError) return NextResponse.json({ error: 'Ungültige Eingabe.' }, { status: 400 });
+    console.error('Failed to create teacher:', error);
+    return NextResponse.json({ error: 'Die Mobile Reserve konnte nicht angelegt werden. Bitte versuchen Sie es erneut.' }, { status: 500 });
   }
 }

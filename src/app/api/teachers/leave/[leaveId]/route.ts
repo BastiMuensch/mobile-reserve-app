@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { Prisma } from '@prisma/client';
 import { getSessionUser } from '@/lib/auth';
 import { unperformedAssignmentWhere } from '@/lib/assignmentHours';
@@ -85,7 +86,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ le
       return NextResponse.json({ error: 'Das Ende darf nicht vor dem Beginn liegen.' }, { status: 400 });
     }
 
-    const { updated, cancelled, outboxIds, notificationWarning } = await prisma.$transaction(async (tx) => {
+    const { updated, cancelled, outboxIds, notificationWarning } = await runSerializable(async (tx) => {
       // Ältere Versionen haben denselben personenbezogenen Zeitraum in jede
       // Schuljahreszeile kopiert und beim Jahreswechsel teilweise gekürzt. Alle
       // überlappenden Peer-Zeiträume sind deshalb Duplikate: Regulär konnten
@@ -163,7 +164,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ le
         outboxIds: [...home.outboxIds, ...(queued?.outboxId ? [queued.outboxId] : [])],
         notificationWarning: [...home.warnings, ...(queued?.warning ? [queued.warning] : [])].join(' ') || undefined,
       };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
 
     const notificationWarnings: string[] = [];
     if (notificationWarning) notificationWarnings.push(notificationWarning);

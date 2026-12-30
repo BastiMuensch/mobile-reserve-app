@@ -21,7 +21,8 @@ test('equally suitable reserves maximize available lesson coverage before distan
 test('greater coverage does not silently replace an eligible home-school reserve or add overtime', () => {
   const home = plan([{ ...nearby, stammschuleId: school.id }, farther]);
   assert.equal(home.segments[0].teacherId, nearby.id);
-  assert.equal(home.coverage.assignedHours, 1);
+  assert.deepEqual(home.segments.map(segment => [segment.teacherId, segment.entries.map(entry => entry.hours)]),
+    [[nearby.id, [1]], [farther.id, [5]]], 'the home-school reserve keeps its lesson; the other reserve only tops up');
   const overtime = plan([nearby, { ...farther, maxWeeklyHours: 5 }]);
   assert.equal(overtime.segments[0].teacherId, nearby.id);
   assert.equal(overtime.segments[0].warnings, undefined);

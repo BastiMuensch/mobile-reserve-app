@@ -259,7 +259,6 @@ export async function GET(
     // ist inakzeptabel - siehe Wartungshinweis in src/lib/holidays.ts.
     let tableEndY = (doc as any).lastAutoTable.finalY || 200;
     if (ferienDataIncomplete) {
-      const noteY = tableEndY + 6;
       doc.setFont('Helvetica', 'italic');
       doc.setFontSize(8);
       doc.setTextColor(150, 30, 30);
@@ -267,14 +266,24 @@ export async function GET(
         'Hinweis: Ferientermine für diesen Zeitraum sind im System noch nicht hinterlegt. Tage, die tatsächlich in den Schulferien liegen, können in dieser Übersicht fälschlich als Arbeitstage erscheinen.',
         160
       );
+      let noteY = tableEndY + 6;
+      if (noteY + noteLines.length * 4 > doc.internal.pageSize.getHeight() - 15) {
+        doc.addPage();
+        noteY = 25;
+      }
       doc.text(noteLines, 25, noteY);
       tableEndY = noteY + (noteLines.length * 4);
     }
 
-    // 7. Signature Area
-    const finalY = tableEndY;
-
-    let currentY = finalY + 20;
+    // 7. Signature Area. Der Block bleibt zusammen und rutscht auf eine neue Seite, wenn
+    // er unter der Tabelle nicht mehr vollständig auf das Blatt passt.
+    const placeSignature = (height: number) => {
+      const top = tableEndY + 20;
+      if (top + height + 10 <= doc.internal.pageSize.getHeight() - 15) return top;
+      doc.addPage();
+      return 25;
+    };
+    let nameY: number | null = null;
 
     if (profile?.signatureUrl) {
       const sigPath = safeMediaPath(profile.signatureUrl);
@@ -286,17 +295,15 @@ export async function GET(
           const format = await getPdfImageFormat(sigPath);
           const sigWidth = 45;
           const sigHeight = sigWidth / ratio;
-          doc.addImage(`data:image/${format === 'PNG' ? 'png' : 'jpeg'};base64,${sigData}`, format, 25, currentY, sigWidth, sigHeight);
-          currentY += sigHeight + 5;
-        } catch {
-          currentY += 20;
+          const top = placeSignature(sigHeight + 5);
+          doc.addImage(`data:image/${format === 'PNG' ? 'png' : 'jpeg'};base64,${sigData}`, format, 25, top, sigWidth, sigHeight);
+          nameY = top + sigHeight + 5;
+        } catch (error) {
+          console.error('Failed to add signature to monthly PDF:', error);
         }
-      } else {
-        currentY += 20;
       }
-    } else {
-      currentY += 20;
     }
+    const currentY = nameY ?? placeSignature(20) + 20;
 
     doc.setFontSize(11);
     doc.setFont('Helvetica', 'normal');

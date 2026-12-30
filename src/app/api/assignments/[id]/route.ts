@@ -2,7 +2,7 @@ import { deploymentSchoolName } from "@/lib/schoolLocations";
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { unperformedAssignmentWhere } from '@/lib/assignmentHours';
-import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
 import { recalculateRequestStatus } from '@/lib/leaveService';
@@ -22,7 +22,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
   }
 
   try {
-    const { outboxIds, notificationWarnings } = await prisma.$transaction(async (tx) => {
+    const { outboxIds, notificationWarnings } = await runSerializable(async (tx) => {
       const assignment = await tx.assignment.findUnique({
         where: { id: params.id },
         include: {
@@ -68,7 +68,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
         if (queued.warning) notificationWarnings.push(queued.warning);
       }
       return { outboxIds, notificationWarnings };
-    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    });
 
     const delivery = await deliverOutboxIds(outboxIds);
     if (delivery.delivered < outboxIds.length) {

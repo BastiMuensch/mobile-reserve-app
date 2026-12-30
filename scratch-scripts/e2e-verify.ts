@@ -9,7 +9,7 @@
  *   → längere Abwesenheit nimmt die Lehrkraft aus der Planung
  *
  * Voraussetzung: Testdatenbank mit prisma/seed-musterstadt.ts und
- * scratch-scripts/test-setup.ts befüllt.
+ * scratch-scripts/manual-setup.ts befüllt.
  *
  * Aufruf gegen eine WEGWERFBARE Testdatenbank:
  *   APP_URL=http://localhost:3100 \

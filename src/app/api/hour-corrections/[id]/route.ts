@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
-import { prisma } from '@/lib/prisma';
+import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { canCorrectAssignmentHours, hourReviewSchema } from '@/lib/assignmentHours';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
@@ -17,7 +17,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const parsed = hourReviewSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
     const { id } = await params;
-    const result = await prisma.$transaction(async tx => {
+    const result = await runSerializable(async tx => {
       const correction = await tx.assignmentHourCorrection.findFirst({ where: {
         id, assignment: { request: { school: { schulamtId: user.id } } },
       }, include: { assignment: { include: { teacher: { select: { name: true, email: true, userId: true, user: { select: { email: true } } } }, request: { include: { location: { select: { name: true } }, school: { include: { user: true } } } } } } } });
@@ -52,7 +52,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         body: `Das Schulamt hat die Stundenkorrektur für ${assignment.teacher.name} am ${assignment.date.toLocaleDateString('de-DE', { timeZone: 'UTC' })} ${parsed.data.decision === 'APPROVED' ? 'bestätigt' : 'abgelehnt'}.\nDen geprüften Stand und die Rückmeldung finden Sie im Portal beim Bedarf.`,
       }) : null;
       return { cancellation, outboxIds: [...(queued?.outboxId ? [queued.outboxId] : []), ...(teacherNotification?.outboxIds ?? []), ...(home?.outboxIds ?? [])] };
-    }, { isolationLevel: 'Serializable' });
+    });
     if (!result) return NextResponse.json({ error: 'Korrektur nicht gefunden.' }, { status: 404 });
     if (result.outboxIds.length) await deliverOutboxIds(result.outboxIds).catch(() => undefined);
     if (result.cancellation) await notifyAssignmentsCancelled(result.cancellation).catch(() => undefined);

@@ -64,14 +64,15 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '0.2.0',
     changes: {
       SCHULAMT: [
-        'Das Schulamt wird nach 7 Tagen ohne Nutzung automatisch abgemeldet. Bei regelmäßiger Nutzung bleiben Sie angemeldet.',
-        'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
-        'Einsatztage stehen mit Wochentag und Datum in den Listen. Farben und Hinweise sind besser lesbar.',
-        'Lange E-Mail-Adressen im Briefkopf der Nachweise werden nicht mehr mitten im Wort getrennt.',
+        'Zwei Teilzeitreserven können sich einen Tag teilen, etwa die 1.–3. und die 4.–6. Stunde. Einzelsuche und Idealbesetzung schlagen dafür die noch freien Stunden vor.',
+        'In der Monatsübersicht rücken Unterschrift und Name bei langen Tabellen auf eine neue Seite. Excel-Exporte zeigen den Status auf Deutsch, der Export einer Reserve zusätzlich die freigegebenen Ist-Stunden.',
+        'Abwesenheiten und Stornierungen werden auch bei gleichzeitiger Bearbeitung zuverlässig gespeichert. Beim Zurücksetzen aller Bedarfe erhalten eingeplante Reserven eine Absage.',
+        'Nach 7 Tagen ohne Nutzung wird das Schulamt automatisch abgemeldet. Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
       ],
       SCHOOL: [
-        'Die Einsatzdetails zeigen bei längeren Ausfällen zuerst, wer als Nächstes kommt, und fassen mehrere Mobile Reserven übersichtlich zusammen.',
-        'Lassen sich Ihre Bedarfe gerade nicht laden, erscheint ein deutlicher Hinweis statt einer leeren Liste.',
+        'Die Einsatzdetails zeigen bei längeren Ausfällen zuerst, wer als Nächstes kommt. Lassen sich Ihre Bedarfe gerade nicht laden, erscheint ein deutlicher Hinweis statt einer leeren Liste.',
+        'Löschen Sie im Schulprofil Ihre Bedarfe, betrifft das nur noch offene und künftige. Geleistete Einsätze mit gemeldeten Stunden bleiben als Nachweis erhalten, eingeplante Reserven erhalten eine Absage.',
+        'Nach einer gemeldeten Rückkehr können Sie Vermerk und Stunden der verbleibenden Einsatztage weiterhin ändern.',
         'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab.',
       ],
       TEACHER: [
