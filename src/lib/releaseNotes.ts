@@ -71,7 +71,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       ],
       SCHOOL: [
         'Die Einsatzdetails zeigen bei längeren Ausfällen zuerst, wer als Nächstes kommt. Lassen sich Ihre Bedarfe gerade nicht laden, erscheint ein deutlicher Hinweis statt einer leeren Liste.',
-        'Löschen Sie im Schulprofil Ihre Bedarfe, betrifft das nur noch offene und künftige. Geleistete Einsätze mit gemeldeten Stunden bleiben als Nachweis erhalten, eingeplante Reserven erhalten eine Absage.',
+        'Löschen Sie im Schulprofil Ihre Bedarfe, betrifft das nur noch offene und künftige. Geleistete Einsätze und gemeldete Stunden bleiben als Nachweis erhalten, eingeplante Reserven erhalten eine Absage.',
         'Nach einer gemeldeten Rückkehr können Sie Vermerk und Stunden der verbleibenden Einsatztage weiterhin ändern.',
         'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab.',
       ],

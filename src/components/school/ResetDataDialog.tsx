@@ -29,13 +29,13 @@ export function ResetDataDialog({
             <AlertTriangle className="h-5 w-5" /> Wirklich alle Bedarfe löschen?
           </DialogTitle>
           <DialogDescription>
-            Diese Aktion kann <strong className="text-foreground">nicht rückgängig</strong> gemacht werden. Alle Bedarfe ohne geleistete Einsätze werden gelöscht. Laufende Bedarfe enden, künftige Einsätze werden storniert und die betroffenen Mobilen Reserven erhalten eine Absage. Geleistete Einsätze mit gemeldeten Stunden bleiben als Nachweis erhalten.
+            Diese Aktion kann <strong className="text-foreground">nicht rückgängig</strong> gemacht werden. Alle Bedarfe ohne geleistete Einsätze werden gelöscht. Laufende Bedarfe enden, künftige Einsätze werden storniert und die betroffenen Mobilen Reserven erhalten eine Absage. Geleistete Einsätze und gemeldete Stunden bleiben als Nachweis erhalten.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="reset-confirmation">
-              Zur Bestätigung tippen Sie bitte den Namen Ihrer Schule ein: <br/>
+            <Label htmlFor="reset-confirmation" className="flex-col items-start leading-normal">
+              Zur Bestätigung tippen Sie bitte den Namen Ihrer Schule ein:
               <span className="font-mono text-sm text-muted-foreground">{schoolName}</span>
             </Label>
             <Input

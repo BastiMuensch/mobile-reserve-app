@@ -281,7 +281,12 @@ export async function GET(
       const top = tableEndY + 20;
       if (top + height + 10 <= doc.internal.pageSize.getHeight() - 15) return top;
       doc.addPage();
-      return 25;
+      // Allein stehend braucht die Unterschrift einen Bezug zum Dokument.
+      doc.setFont('Helvetica', 'normal');
+      doc.setFontSize(9);
+      doc.setTextColor(0, 0, 0);
+      doc.text(`Monatsübersicht ${monthStr}/${yearStr} · ${teacher.name}`, 25, 20);
+      return 35;
     };
     let nameY: number | null = null;
 

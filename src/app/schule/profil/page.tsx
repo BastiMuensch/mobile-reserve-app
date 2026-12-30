@@ -322,7 +322,7 @@ export default function SchulprofilPage() {
           </CardTitle>
           <CardDescription>
             Löscht alle offenen und künftigen Bedarfe Ihrer Schule unwiderruflich. Eingeplante Mobile Reserven erhalten eine Absage.
-            Geleistete Einsätze mit gemeldeten Stunden und das Schulprofil bleiben erhalten.
+            Geleistete Einsätze, gemeldete Stunden und das Schulprofil bleiben erhalten.
           </CardDescription>
         </CardHeader>
         <CardContent>

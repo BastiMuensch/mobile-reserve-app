@@ -178,7 +178,7 @@ function summarizeApproval(proposals: Proposal[], swaps: SwapState): ApprovalSum
       dateRanges.push(formatSegmentDays(segment.entries));
     }
   }
-  return { requests: proposals.length, teachers: teachers.size, days: dateKeys.size, hours, dateRanges };
+  return { requests: proposals.length, teachers: teachers.size, days: dateKeys.size, hours, dateRanges: [...new Set(dateRanges)] };
 }
 
 /** Farbgebung der Dringlichkeits-Fähnchen, analog zu RequestsList.tsx. */
