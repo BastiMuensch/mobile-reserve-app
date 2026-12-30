@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { ReserveSchoolInfo } from '../ReserveSchoolInfo';
 import { formatQualificationList } from '@/lib/teacherQualifications';
 import { canTeacherWorkAtSchool } from '@/lib/teacherSchoolEligibility';
@@ -54,7 +55,7 @@ export function ManualAssignModal({
         {activeRequest && <div className="shrink-0 rounded-lg bg-muted p-3">
           <p className="text-xs font-medium text-primary">Ausgewählter Bedarf</p>
           <p className="mt-1 break-words font-semibold">{deploymentSchoolName(activeRequest)}{activeRequest.className ? ` · Klasse ${activeRequest.className}` : ''}</p>
-          <p className="mt-1 text-sm text-muted-foreground">Ab {new Date(activeRequest.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} · {activeRequest.substitutedTeacher || 'Vertretene Lehrkraft nicht angegeben'}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Ab {formatDay(activeRequest.date)} · {activeRequest.substitutedTeacher || 'Vertretene Lehrkraft nicht angegeben'}</p>
         </div>}
 
         <div className="relative shrink-0">

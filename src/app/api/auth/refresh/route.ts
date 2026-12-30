@@ -10,7 +10,7 @@ export async function POST() {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: 'Nicht angemeldet.' }, { status: 401, headers });
 
-    await setSessionCookie({ id: user.id, sessionVersion: user.sessionVersion });
+    await setSessionCookie({ id: user.id, sessionVersion: user.sessionVersion }, user.role);
     return new NextResponse(null, { status: 204, headers });
   } catch {
     console.error('Session refresh failed.');

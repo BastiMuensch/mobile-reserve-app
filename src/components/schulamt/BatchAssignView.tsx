@@ -1,4 +1,5 @@
 "use client";
+import { formatDay } from "@/lib/displayDate";
 import { formatQualificationList } from '@/lib/teacherQualifications';
 import { requestedDeploymentLabel } from "@/lib/specialistFields";
 
@@ -151,10 +152,10 @@ function formatSegmentDays(entries: { date: string; hours: number }[]): string {
 
 /** Datum oder Zeitraum einer Anforderung, wie im Rest der Schulamt-Oberfläche. */
 function formatRequestRange(row: RequestRow): string {
-  const start = new Date(row.date).toLocaleDateString("de-DE");
+  const start = formatDay(row.date);
   if (row.isOpenEnded && !row.endDate) return `Ab ${start} · Ende offen`;
   if (!row.endDate) return start;
-  const end = new Date(row.endDate).toLocaleDateString("de-DE");
+  const end = formatDay(row.endDate);
   return start === end ? start : `${start} – ${end}`;
 }
 
@@ -944,7 +945,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
     try {
       const confirmed = await confirm({
         title: `Bedarf für ${row.substitutedTeacher || "die angegebene Lehrkraft"} absagen?`,
-        description: `${school.schoolName}: ${days.length} Tag(e), ${days.reduce((sum, day) => sum + day.hours, 0)} offene Stunden. Termine: ${days.map(day => `${new Date(`${day.date}T12:00:00`).toLocaleDateString("de-DE")} (${day.hours} Std.)`).join(", ")}. Die Absage gilt ausschließlich für diese Tage; bestehende Einsätze und weitere Tage bleiben erhalten. Die Schule wird per E-Mail informiert.${reason ? ` Begründung: ${reason}` : ""}`,
+        description: `${school.schoolName}: ${days.length} Tag(e), ${days.reduce((sum, day) => sum + day.hours, 0)} offene Stunden. Termine: ${days.map(day => `${formatDay(`${day.date}T12:00:00`)} (${day.hours} Std.)`).join(", ")}. Die Absage gilt ausschließlich für diese Tage; bestehende Einsätze und weitere Tage bleiben erhalten. Die Schule wird per E-Mail informiert.${reason ? ` Begründung: ${reason}` : ""}`,
         confirmLabel: "Verbindlich absagen",
         variant: "destructive",
       });
@@ -1051,7 +1052,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
       {data && (
         <p className="text-xs text-muted-foreground" role="status">
           {data.reserveShortageMode && <span className="block mb-2 font-medium text-amber-800 dark:text-amber-300">Mangel an Reserven ist in den Schulamt-Einstellungen aktiviert: Besetzte Tage werden abgeschlossen; ihre Reststunden werden bei Freigabe abgesagt und der Schule mitgeteilt.</span>}
-          Vorschlagszeitraum: {new Date(`${data.from}T12:00:00`).toLocaleDateString("de-DE")} bis {new Date(`${data.until}T12:00:00`).toLocaleDateString("de-DE")} · Schuljahr {data.schoolYear} · Modus {data.generalMatchingEnabled ? 'Allgemein' : 'Fachgenau'}
+          Vorschlagszeitraum: {formatDay(`${data.from}T12:00:00`)} bis {formatDay(`${data.until}T12:00:00`)} · Schuljahr {data.schoolYear} · Modus {data.generalMatchingEnabled ? 'Allgemein' : 'Fachgenau'}
           {data.retainedRequestIds.length > 0 && <span className="block mt-1 text-primary">{data.retainedRequestIds.length} {data.retainedRequestIds.length === 1 ? "ausgewählte Anforderung unverändert übernommen" : "ausgewählte Anforderungen unverändert übernommen"}.</span>}
         </p>
       )}
@@ -1102,7 +1103,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
       <Dialog open={pendingOvertime !== null} onOpenChange={(open) => { if (!open) setPendingOvertime(null); }}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-amber-600" /> Mehrarbeit bestätigen</DialogTitle>
+            <DialogTitle className="flex items-center gap-2"><AlertTriangle className="w-5 h-5 text-amber-700 dark:text-amber-400" /> Mehrarbeit bestätigen</DialogTitle>
             <DialogDescription>Diese Freigabe würde Mehrarbeit auslösen. Es wurde noch nichts gespeichert.</DialogDescription>
           </DialogHeader>
           <ul className="list-disc space-y-1 pl-5 text-sm text-foreground" aria-label="Warnungen zur Mehrarbeit">

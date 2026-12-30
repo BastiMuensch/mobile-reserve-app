@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { ReserveSchoolInfo } from './ReserveSchoolInfo';
 import { TeacherQualificationDetails } from "@/components/teacher/TeacherQualificationDetails";
 import { isCurrentQualificationType } from "@/lib/teacherQualifications";
@@ -184,7 +185,7 @@ export function TeachersList({
                   <ul className="mt-3 space-y-3">
                     {teacher.absences.map(absence => (
                       <li key={absence.id}>
-                        <p className="font-medium">{new Date(absence.date).toLocaleDateString('de-DE', { timeZone: 'UTC' })}</p>
+                        <p className="font-medium">{formatDay(absence.date, 'UTC')}</p>
                         <p className="whitespace-pre-wrap break-words text-muted-foreground">{absence.reason || 'Keine Begründung mehr gespeichert.'}</p>
                       </li>
                     ))}

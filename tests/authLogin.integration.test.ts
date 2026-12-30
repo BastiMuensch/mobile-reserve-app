@@ -65,7 +65,7 @@ if (!testDbUrl) {
       assert.match(sessionCookie, /HttpOnly/i);
       assert.match(sessionCookie, /SameSite=Strict/i);
       assert.match(sessionCookie, /Secure/i);
-      assert.match(sessionCookie, /Max-Age=7776000/i, 'login cookie lasts 90 days');
+      assert.match(sessionCookie, /Max-Age=604800;/i, 'Schulamt login cookie lasts 7 days');
 
       const token = /^session_token=([^;]+)/.exec(sessionCookie)?.[1];
       assert.ok(token, 'login must issue a readable session-token value');

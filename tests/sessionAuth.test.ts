@@ -6,7 +6,7 @@ import { prisma } from '../src/lib/prisma';
 
 if (!globalThis.AsyncLocalStorage) globalThis.AsyncLocalStorage = AsyncLocalStorage;
 
-test('session renewal extends valid legacy sessions by 90 days and rejects expired or revoked access', async t => {
+test('session renewal keeps 90 days for schools and reserves, 7 days for the Schulamt, and rejects expired or revoked access', async t => {
   const originalSecret = process.env.JWT_SECRET;
   const originalEnv = process.env.NODE_ENV;
   process.env.JWT_SECRET = 'session-renewal-test-secret';
@@ -27,7 +27,7 @@ test('session renewal extends valid legacy sessions by 90 days and rejects expir
   const day = 24 * 60 * 60;
   const now = Math.floor(Date.now() / 1000);
   const identity = { id: 'session-user', sessionVersion: 3 };
-  const baseUser = { ...identity, role: 'SCHULAMT', isActive: true, mustChangePassword: false, teachers: [] as { status: string }[] };
+  const baseUser = { ...identity, role: 'SCHOOL', isActive: true, mustChangePassword: false, teachers: [] as { status: string }[] };
   let user: typeof baseUser | null = baseUser;
   const originalLookup = prisma.user.findUnique;
   const lookup = t.mock.fn(async () => user as never);
@@ -47,9 +47,9 @@ test('session renewal extends valid legacy sessions by 90 days and rejects expir
     return { response: response as Response, emittedCookies };
   }
 
-  async function assertNinetyDays(cookies: string[]) {
+  async function assertLifetime(cookies: string[], days: number) {
     const cookie = cookies.find(value => value.startsWith('session_token=')) || '';
-    assert.match(cookie, /Max-Age=7776000/i);
+    assert.match(cookie, new RegExp(`Max-Age=${days * day};`, 'i'));
     assert.match(cookie, /HttpOnly/i);
     assert.match(cookie, /Secure/i);
     assert.match(cookie, /SameSite=Strict/i);
@@ -57,12 +57,12 @@ test('session renewal extends valid legacy sessions by 90 days and rejects expir
     const token = /^session_token=([^;]+)/.exec(cookie)?.[1];
     assert.ok(token);
     const { payload } = await jwtVerify(token, key);
-    assert.equal(payload.exp! - payload.iat!, 90 * day);
-    assert.ok(payload.exp! >= now + 90 * day);
+    assert.equal(payload.exp! - payload.iat!, days * day);
+    assert.ok(payload.exp! >= now + days * day);
     assert.deepEqual(await verifyToken(token), identity);
   }
 
-  await assertNinetyDays((await invoke(null, () => setSessionCookie(identity))).emittedCookies);
+  await assertLifetime((await invoke(null, () => setSessionCookie(identity, 'SCHOOL'))).emittedCookies, 90);
   const fresh = await signToken(identity);
   const { payload } = await jwtVerify(fresh, key);
   assert.equal(payload.exp! - payload.iat!, 90 * day);
@@ -72,13 +72,23 @@ test('session renewal extends valid legacy sessions by 90 days and rejects expir
   const renewed = await invoke(legacy);
   assert.equal(renewed.response.status, 204);
   assert.equal(renewed.response.headers.get('cache-control'), 'no-store');
-  await assertNinetyDays(renewed.emittedCookies);
+  await assertLifetime(renewed.emittedCookies, 90);
   for (const role of ['SCHOOL', 'TEACHER']) {
     user = { ...baseUser, role };
     const result = await invoke(fresh);
     assert.equal(result.response.status, 204);
-    await assertNinetyDays(result.emittedCookies);
+    await assertLifetime(result.emittedCookies, 90);
   }
+
+  user = { ...baseUser, role: 'SCHULAMT' };
+  const authority = await invoke(fresh);
+  assert.equal(authority.response.status, 204);
+  await assertLifetime(authority.emittedCookies, 7);
+  const outdated = await new SignJWT(identity).setProtectedHeader({ alg: 'HS256' })
+    .setIssuedAt(now - 8 * day).setExpirationTime(now + 82 * day).sign(key);
+  const rejected = await invoke(outdated);
+  assert.equal(rejected.response.status, 401, 'older 90-day tokens end for the Schulamt after 7 days');
+  assert.deepEqual(rejected.emittedCookies, []);
 
   const expired = await new SignJWT(identity).setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt(now - 91 * day).setExpirationTime(now - 1).sign(key);

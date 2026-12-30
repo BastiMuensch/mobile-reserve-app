@@ -405,7 +405,7 @@ export function SchoolManager({
                         </div>
                       </div>
                     ) : (
-                      <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-600"><MapPin className="h-3.5 w-3.5" /> Standort hinterlegt{school.geocodingStatus === 'MANUAL' ? ' (manuell)' : ''}</p>
+                      <p className="mt-2 flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400"><MapPin className="h-3.5 w-3.5" /> Standort hinterlegt{school.geocodingStatus === 'MANUAL' ? ' (manuell)' : ''}</p>
                     )}
                     {editingTypeId === school.id && <div className="mt-3 space-y-1.5">
                       <Label htmlFor={`school-type-${school.id}`}>Schulart</Label>

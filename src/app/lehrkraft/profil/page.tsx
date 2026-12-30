@@ -7,7 +7,7 @@ import type { TeacherQualificationForm } from "@/lib/teacherQualifications";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Save } from "lucide-react";
+import { ArrowLeft, KeyRound, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
 import { TravelLogSettingsCard } from "@/components/teacher/TravelLogSettingsCard";
 import { PostalCodeLocationPicker } from "@/components/teacher/PostalCodeLocationPicker";
@@ -107,9 +107,12 @@ export default function LehrkraftProfilPage() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 animate-in fade-in slide-in-from-bottom-3 duration-300">
-      <Button type="button" variant="ghost" className="w-fit" onClick={() => { if (confirmDiscard()) router.push("/"); }}><ArrowLeft className="mr-2 h-4 w-4" />Zum Einsatzplan</Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Button type="button" variant="ghost" className="w-fit" onClick={() => { if (confirmDiscard()) router.push("/"); }}><ArrowLeft className="mr-2 h-4 w-4" />Zum Einsatzplan</Button>
+        <Button type="button" variant="outline" className="w-fit" onClick={() => { if (confirmDiscard()) router.push("/konto/passwort"); }}><KeyRound className="size-4" />Passwort &amp; Geräte</Button>
+      </div>
       <Card>
-        <CardHeader><CardTitle>Mein Profil</CardTitle><CardDescription>Aktualisieren Sie Ihre Qualifikationsangaben, Kontakt- und Standortdaten. Die vollständige Anschrift bleibt intern; für die Standortsuche wird ausschließlich die Postleitzahl verwendet.</CardDescription></CardHeader>
+        <CardHeader><CardTitle><h1>Mein Profil</h1></CardTitle><CardDescription>Aktualisieren Sie Ihre Qualifikationsangaben, Kontakt- und Standortdaten. Die vollständige Anschrift bleibt intern; für die Standortsuche wird ausschließlich die Postleitzahl verwendet.</CardDescription></CardHeader>
         <CardContent>
           <form className="space-y-6" onSubmit={save}>
             {qualificationCompletionPrompt(profile, specialistFieldOptions) && <p role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">{qualificationCompletionPrompt(profile, specialistFieldOptions)}</p>}

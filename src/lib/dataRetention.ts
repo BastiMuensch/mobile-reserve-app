@@ -266,9 +266,9 @@ export async function runGdprCleanup(): Promise<GdprCleanupResult> {
         where: { endDate: { not: null, lt: fourHundredDaysAgo } },
       });
 
-      // 400 Tage: verwaiste Push-Abos aufräumen.
+      // 400 Tage ohne Bestätigung durch das Gerät: verwaiste Push-Abos aufräumen.
       const deletedPushSubscriptions = await tx.pushSubscription.deleteMany({
-        where: { createdAt: { lt: fourHundredDaysAgo } },
+        where: { lastSeenAt: { lt: fourHundredDaysAgo } },
       });
 
       // Unusable links need no indefinite history; retain 30 days for support.

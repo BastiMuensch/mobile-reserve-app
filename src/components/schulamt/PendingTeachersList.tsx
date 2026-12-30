@@ -53,7 +53,7 @@ export function PendingTeachersList({
                   <Button variant="outline" className="w-full md:w-auto border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10" onClick={() => onReject(teacher.id)}>
                     <XCircle className="h-4 w-4 mr-2" /> Ablehnen
                   </Button>
-                  <Button className="w-full md:w-auto bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 text-white" onClick={() => onApprove(teacher.id)}>
+                  <Button className="w-full md:w-auto bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white" onClick={() => onApprove(teacher.id)}>
                     <CheckCircle2 className="h-4 w-4 mr-2" /> Freigeben
                   </Button>
                 </div>

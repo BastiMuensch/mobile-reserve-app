@@ -1,3 +1,4 @@
+import './fixtures/fixedSchoolDay.mjs';
 import { schoolFreeReason } from '../src/lib/schoolCalendar';
 import test from 'node:test';
 import assert from 'node:assert/strict';

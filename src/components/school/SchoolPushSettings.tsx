@@ -91,7 +91,7 @@ export function SchoolPushSettings({ userId }: { userId: string }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="flex items-center gap-2 font-semibold"><Bell className="h-4 w-4 text-primary" /> Neue Zuweisungen direkt erfahren</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Erhalten Sie eine Push-Nachricht, sobald Ihrer Schule eine Lehrkraft zugewiesen wird. Details sehen Sie in der App.</p>
+          <p className="mt-1 hidden text-sm text-muted-foreground sm:block">Erhalten Sie eine Push-Nachricht, sobald Ihrer Schule eine Lehrkraft zugewiesen wird. Details sehen Sie in der App.</p>
         </div>
         {supported && (
           <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -103,8 +103,8 @@ export function SchoolPushSettings({ userId }: { userId: string }) {
         )}
       </div>
       {error && <p role="alert" className="mt-3 text-sm text-amber-700 dark:text-amber-400">{error}</p>}
-      {isIOS && !standalone && <p className="mt-3 text-sm text-muted-foreground">Öffnen Sie diese Seite in Safari und wählen Sie „Teilen“ → „Zum Home-Bildschirm“. Starten Sie die installierte App, melden Sie sich an und tippen Sie auf „Push aktivieren“. Dafür benötigen Sie mindestens iOS/iPadOS 16.4.</p>}
-      {mounted && !supported && (!isIOS || standalone) && <p role="status" className="mt-3 text-sm text-muted-foreground">Push ist in diesem Browser nicht verfügbar. Verwenden Sie einen Browser mit Push-Unterstützung und eine sichere HTTPS-Verbindung. Auf iPhone und iPad benötigen Sie die installierte App und mindestens iOS/iPadOS 16.4.</p>}
+      {isIOS && !standalone && <details className="mt-2 text-sm text-muted-foreground"><summary className="min-h-6 cursor-pointer font-medium">So aktivieren Sie Push auf iPhone und iPad</summary><p className="mt-2">Öffnen Sie diese Seite in Safari und wählen Sie „Teilen“ → „Zum Home-Bildschirm“. Starten Sie die installierte App, melden Sie sich an und tippen Sie auf „Push aktivieren“. Dafür benötigen Sie mindestens iOS/iPadOS 16.4.</p></details>}
+      {mounted && !supported && (!isIOS || standalone) && <details className="mt-2 text-sm text-muted-foreground"><summary className="min-h-6 cursor-pointer font-medium">Push ist in diesem Browser nicht verfügbar</summary><p className="mt-2">Verwenden Sie einen Browser mit Push-Unterstützung und eine sichere HTTPS-Verbindung. Auf iPhone und iPad benötigen Sie die installierte App und mindestens iOS/iPadOS 16.4.</p></details>}
     </section>
   );
 }

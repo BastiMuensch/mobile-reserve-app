@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateOnly } from "@/lib/displayDate";
 import { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { previousTeachersFromHistory, shortHistoryDay, type AssignmentHistoryEntry } from '@/lib/requestAssignmentHistory';
@@ -55,7 +56,7 @@ export function RequestAssignmentHistory({ requestId, before, initialEntries, cl
     <details className="mt-2 text-xs">
       <summary className="min-h-9 cursor-pointer py-1.5 font-medium text-primary">Alle Einsätze ansehen ({loaded.entries.length})</summary>
       <div className="max-h-72 overflow-y-auto border-t border-primary/20 py-2">
-        <p className="mb-2 text-muted-foreground">Eingetragene Einsätze vor dem {new Date(`${before}T12:00:00Z`).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} im selben Schuljahr.</p>
+        <p className="mb-2 text-muted-foreground">Eingetragene Einsätze vor dem {formatDateOnly(`${before}T12:00:00Z`)} im selben Schuljahr.</p>
         <ol className="space-y-2">{loaded.entries.map(entry => <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <span><time dateTime={entry.date}>{shortHistoryDay(entry.date)}</time> · <strong className="font-medium">{entry.teacherName}</strong>{!entry.sameRequest && <span className="text-muted-foreground"> · gleiche Klasse, anderer Bedarf</span>}</span>
           <span className="text-muted-foreground">{entry.hours} UStd. · {entry.status === 'ACCEPTED' ? 'Bestätigt' : 'Bestätigung offen'}</span>

@@ -190,8 +190,8 @@ test('office assignment rows retain the German calendar day on a western device 
     process.env.TZ = 'America/Los_Angeles';
     const request = { ...openRequest, date: '2026-11-09', isOpenEnded: false, schedule: undefined, assignments: [{ id: 'november-day', teacherId: teacher.id, requestId: openRequest.id, teacher, date: '2026-11-09T00:00:00.000Z', hours: 2, status: 'ACCEPTED' }] };
     const html = render([request], request);
-    assert.match(html, /Mo\.?, 9\.11\.2026 - 2h/);
-    assert.doesNotMatch(html, /8\.11\.2026 - 2h/);
+    assert.match(html, /Mo\., 09\.11\.2026 - 2h/);
+    assert.doesNotMatch(html, /0?8\.11\.2026 - 2h/);
   } finally {
     if (previousTimezone === undefined) delete process.env.TZ;
     else process.env.TZ = previousTimezone;

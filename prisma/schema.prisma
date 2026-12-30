@@ -69,6 +69,8 @@ model PushSubscription {
   p256dh    String
   auth      String
   createdAt DateTime @default(now())
+  // Renewed when the device confirms the subscription; the retention period starts here.
+  lastSeenAt DateTime @default(now())
 
   @@index([userId])
 }

@@ -79,7 +79,7 @@ export function EmailOutboxPanel() {
     switch (status) {
       case "SENT":
         return (
-          <Badge variant="outline" className="text-green-600 border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/40">
+          <Badge variant="outline" className="text-green-700 dark:text-green-400 border-green-300 dark:border-green-800 bg-green-50 dark:bg-green-950/40">
             <CheckCircle2 className="h-3 w-3 mr-1" /> Gesendet
           </Badge>
         );
@@ -91,7 +91,7 @@ export function EmailOutboxPanel() {
         );
       case "PENDING":
         return (
-          <Badge variant="outline" className="text-amber-600 border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40">
+          <Badge variant="outline" className="text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40">
             <Clock className="h-3 w-3 mr-1" /> Ausstehend
           </Badge>
         );

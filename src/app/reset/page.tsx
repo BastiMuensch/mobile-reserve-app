@@ -74,7 +74,7 @@ function ResetPasswordForm() {
       <Card className="shadow-2xl border-white/40 dark:border-white/5 glass-panel rounded-2xl overflow-hidden">
         {success ? (
           <CardContent className="py-10 flex flex-col items-center text-center gap-3">
-            <CheckCircle2 className="h-12 w-12 text-green-500" />
+            <CheckCircle2 className="h-12 w-12 text-green-700 dark:text-green-400" />
             <p className="text-foreground font-medium">
               Ihr Passwort wurde erfolgreich geändert.
             </p>

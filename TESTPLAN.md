@@ -16,6 +16,7 @@ Nur die passende Strategie und betroffene Rollenabläufe lesen. Die datierten Pr
 
 - `npm run check` bündelt Lint, TypeScript, `npm test` und Produktionsbuild. Ein erfolgreicher Lauf ist kein Nachweis ausgeführter Datenbanktests: Ohne Testdatenbank können diese übersprungen werden.
 - Integrationstests über [scripts/run-integration-tests.ts](scripts/run-integration-tests.ts) starten. Der Runner prüft den Testdatenbanknamen, wendet Migrationen an und serialisiert Dateien mit gemeinsamem Zustand. Neue Integrationstestdateien dort ebenfalls aufnehmen.
+- Integrationstests, die Bedarfe relativ zu „heute“ anlegen, importieren zuerst [fixedSchoolDay.mjs](tests/fixtures/fixedSchoolDay.mjs). Damit laufen sie auch in Ferien und am Wochenende.
 - Testdatenbanknamen müssen `test` als eigenen Bestandteil enthalten, etwa `mobile_reserve_test`. Niemals Produktivzugänge verwenden oder Geheimnisse in Berichte kopieren. Fehlt die Testumgebung, die Prüfung als offen benennen.
 - Für eine gezielte lokale Prüfung beispielsweise `npx tsx --test tests/dateKey.test.ts` verwenden. Nach erfolgreicher Abschlussprüfung nur bei neuen Änderungen oder konkreten Zweifeln erneut testen.
 - Im Chat Befehl und Ergebnis knapp berichten; bei Fehlern gezielt relevante Ausgaben lesen. Vollständige Logs gehören nicht in dauerhaft geladene Projektanweisungen.
@@ -352,8 +353,9 @@ Testdatenbank stimmt mit `prisma/schema.prisma` überein.
   - Sofortige Hard-Navigation zur Anmeldeseite (`/`).
   - Zurück-Button zeigt keine geschützten Daten aus dem Cache.
   - 401-Antworten leiten einmalig zur Anmeldung weiter ohne Refresh-Loop.
-  - Login, Passwortwechsel und E-Mail-Änderung setzen Cookie und Token mit jeweils 90 Tagen Laufzeit.
-  - Beim Öffnen und bei aktiver Nutzung wird eine gültige Sitzung auf weitere 90 Tage verlängert (höchstens einmal pro Stunde je geöffneter Ansicht); eine noch gültige alte 30-Tage-Sitzung wird ebenfalls verlängert.
+  - Login, Passwortwechsel und E-Mail-Änderung setzen Cookie und Token mit jeweils 90 Tagen Laufzeit, beim Schulamt mit 7 Tagen.
+  - Beim Öffnen und bei aktiver Nutzung wird eine gültige Sitzung um die Laufzeit der Rolle verlängert (höchstens einmal pro Stunde je geöffneter Ansicht); ältere Schulamtssitzungen enden spätestens 7 Tage nach der letzten Verlängerung.
+  - „Alle anderen Geräte abmelden“ unter `/konto/passwort` beendet fremde Sitzungen aller Rollen und löscht deren Push-Abos; das eigene Gerät bleibt angemeldet.
   - Auch nach längerer Pause im Hintergrund löst die Rückkehr in die PWA eine fällige Verlängerung aus. Reine Hintergrundaktualisierungen und Pushnachrichten verlängern nicht.
   - Abgelaufene, manipulierte oder widerrufene Sitzungen sowie gesperrte bzw. noch nicht freigegebene Konten erhalten kein neues Cookie.
   - Ein Verbindungsfehler beim Verlängern meldet nicht ab; nach Wiederherstellung der Verbindung wird bei weiterer Nutzung erneut versucht. Nach Abmeldung werden keine weiteren Verlängerungen gestartet.

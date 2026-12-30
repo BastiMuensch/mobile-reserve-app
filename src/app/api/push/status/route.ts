@@ -16,8 +16,12 @@ export async function POST(req: Request) {
     if (await isDemoMode()) return NextResponse.json({ registered: false });
     const { endpoint, keys: { p256dh, auth } } = parsed.data;
     const subscription = await prisma.pushSubscription.findFirst({
-      where: { endpoint, userId: user.id, p256dh, auth }, select: { id: true },
+      where: { endpoint, userId: user.id, p256dh, auth }, select: { id: true, lastSeenAt: true },
     });
+    // The dashboard checks on every visit; one write per day is precise enough for the 400-day retention.
+    if (subscription && Date.now() - subscription.lastSeenAt.getTime() > 24 * 60 * 60 * 1000) {
+      await prisma.pushSubscription.updateMany({ where: { id: subscription.id }, data: { lastSeenAt: new Date() } });
+    }
     const { publicKey } = await getVapidKeys();
     return NextResponse.json({ registered: !!subscription, publicKey }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {

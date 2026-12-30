@@ -168,12 +168,12 @@ async function checkSchoolInteractions() {
   await withApiFailure('^/api/requests$', async () => {
     await page.evaluate(() => window.dispatchEvent(new Event('app-refresh')));
     await page.getByRole('alert').filter({ hasText: 'Die Bedarfe konnten gerade nicht geladen werden.' }).waitFor();
-    assert.ok(await page.getByRole('button', { name: 'Bedarf ändern / beenden', exact: true }).filter({ visible: true }).first().isVisible(), 'A refresh outage preserves the current school requests');
+    assert.ok(await page.getByRole('button', { name: 'Bedarf beenden / stornieren', exact: true }).filter({ visible: true }).first().isVisible(), 'A refresh outage preserves the current school requests');
   });
   await page.getByRole('button', { name: 'Erneut laden', exact: true }).click();
   await page.getByRole('alert').filter({ hasText: 'Die Bedarfe konnten gerade nicht geladen werden.' }).waitFor({ state: 'hidden' });
 
-  await page.getByRole('button', { name: 'Bedarf ändern / beenden', exact: true }).filter({ visible: true }).first().click();
+  await page.getByRole('button', { name: 'Bedarf beenden / stornieren', exact: true }).filter({ visible: true }).first().click();
   const lifecycle = page.getByRole('dialog', { name: 'Bedarf ändern / beenden', exact: true });
   await lifecycle.getByLabel('Letzter benötigter Einsatztag (einschließlich)', { exact: true }).waitFor();
   await lifecycle.getByRole('radio', { name: /^Verbleibenden Bedarf stornieren/ }).check();
@@ -206,12 +206,12 @@ async function checkSchoolInteractions() {
   await discard.getByRole('button', { name: 'Entwurf verwerfen', exact: true }).click();
   await request.waitFor({ state: 'hidden' });
 
-  await page.getByRole('link', { name: 'Schulprofil bearbeiten', exact: true }).click();
+  await page.getByRole('link', { name: 'Schulprofil', exact: true }).click();
   await page.getByRole('heading', { name: 'Schulprofil', exact: true }).waitFor();
   await page.getByLabel('Allgemeine Informationen (z.B. Anmeldung im Sekretariat)', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Zurück zum Dashboard', exact: true }).click();
   await page.getByRole('heading', { name: 'Unsere Bedarfe', exact: true }).waitFor();
-  await page.locator('#main-content').getByRole('link', { name: 'Unsere Mobilen Reserven', exact: true }).click();
+  await page.getByRole('link', { name: 'Unsere Mobilen Reserven', exact: true }).click();
   await page.getByRole('heading', { name: 'Unsere Mobilen Reserven', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Aktualisieren', exact: true }).click();
   await page.getByRole('heading', { name: 'Anna Beispiel', exact: true }).waitFor();
@@ -331,7 +331,7 @@ try {
   await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
   await page.getByRole('button', { name: 'Anmelden', exact: true }).waitFor();
   await login('schule1@ui-test.local');
-  await page.getByRole('link', { name: 'Schulprofil bearbeiten' }).waitFor();
+  await page.getByRole('link', { name: 'Schulprofil', exact: true }).waitFor();
   await screenshot('schule-mobile');
   await checkSchoolInteractions();
   assert.deepEqual(pageErrors, [], 'Browser runtime errors');

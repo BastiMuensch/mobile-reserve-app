@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDay } from "@/lib/displayDate";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AssignmentHoursPanel } from './AssignmentHoursPanel';
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ export function HourCorrectionInbox({ onSaved }: { onSaved?: () => void }) {
     <summary className="cursor-pointer font-medium">Stundenmeldungen zur Prüfung · {total} {total === 1 ? 'Bedarf' : 'Bedarfe'}</summary>
     <p className="mt-2 text-xs text-muted-foreground">Auch Meldungen zu bereits beendeten oder stornierten Bedarfen bleiben hier bis zur Prüfung sichtbar.</p>
     <div className="mt-3 max-h-96 space-y-3 overflow-y-auto">{requests.map(request => <div key={request.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3">
-      <div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{request.school.name}</p><p className="mt-1 text-xs text-muted-foreground">Vertretung für {request.substitutedTeacher}</p><p className="mt-1 break-words text-xs">{request.assignments.map(assignment => `${assignment.teacher.name} (${new Date(assignment.date).toLocaleDateString('de-DE', { timeZone: 'UTC' })})`).join(' · ')}</p></div>
+      <div className="min-w-0 flex-1"><p className="break-words text-sm font-medium">{request.school.name}</p><p className="mt-1 text-xs text-muted-foreground">Vertretung für {request.substitutedTeacher}</p><p className="mt-1 break-words text-xs">{request.assignments.map(assignment => `${assignment.teacher.name} (${formatDay(assignment.date, 'UTC')})`).join(' · ')}</p></div>
       <AssignmentHoursPanel requestId={request.id} role="SCHULAMT" onSaved={() => { void load(); onSaved?.(); }} />
     </div>)}</div>
     {total > requests.length && <p className="mt-2 text-xs text-muted-foreground">Die ersten {requests.length} von {total} Bedarfen sind sichtbar. Nach der Prüfung rücken weitere nach.</p>}

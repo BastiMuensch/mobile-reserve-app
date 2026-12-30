@@ -4,6 +4,9 @@ import type { NextConfig } from "next";
 // Content-Security-Policy (CSP) wird dynamisch in src/proxy.ts mit Nonce generiert
 // und verzichtet in Produktion vollständig auf 'unsafe-inline' in script-src.
 const nextConfig: NextConfig = {
+  // Nicht bündeln: exceljs lädt über unzipper ein optionales AWS-Paket, das hier weder
+  // installiert ist noch benutzt wird. Zur Laufzeit kommt exceljs aus node_modules.
+  serverExternalPackages: ['exceljs'],
   async headers() {
     return [
       {

@@ -1,3 +1,4 @@
+import { formatDateOnly, formatDay } from "@/lib/displayDate";
 import { assignmentCalendarWarning } from '@/lib/schoolCalendar';
 import { RequestChangeEditor } from '@/components/requests/RequestChangeEditor';
 import { parseRequestChanges } from '@/lib/requestChanges';
@@ -167,11 +168,10 @@ function AssignmentRows({ assignments, isDeleting, setIsDeleting, loadData, show
     <div className="space-y-1">
       {[...assignments].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)).map((assign) => {
         const d = new Date(assign.date);
-        const dayName = d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
         return (
           <div key={assign.id} className="text-xs font-medium text-emerald-700 dark:text-emerald-400 flex items-center justify-between gap-1 w-full bg-emerald-50 dark:bg-emerald-900/20 p-1.5 rounded">
             <div className="flex-1 min-w-0">
-              👤 <span className="font-semibold">{assign.teacher?.name}</span> ({dayName}, {d.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} - {assign.hours}h)
+              👤 <span className="font-semibold">{assign.teacher?.name}</span> ({formatDay(d)} - {assign.hours}h)
               {assign.status !== 'REJECTED' && !!assign.cancelledHours && <span className="block text-amber-800 dark:text-amber-300">Tagesbedarf abgeschlossen · {assign.cancelledHours} Reststunden wegen Reservemangels abgesagt</span>}
               <span className={`ml-2 px-1.5 py-0.5 rounded text-xs uppercase ${assignmentStatusBadgeClass(assign.status)}`}>{assignmentStatusLabel(assign.status)}</span>
             </div>
@@ -374,7 +374,7 @@ export function RequestsList({
     try {
       const ok = await confirm({
         title: 'Keine Reserve verfügbar?',
-        description: `Die Schule ${deploymentSchoolName(req)} wird per E-Mail informiert, dass für ${req.substitutedTeacher || 'die angefragte Vertretung'}${req.className ? ` (Klasse ${req.className})` : ''} am ${new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} keine Mobile Reserve gestellt werden kann. Die Absage gilt nur für diesen Tag; weitere Tage bleiben offen. Sie lässt sich später zurücknehmen.`,
+        description: `Die Schule ${deploymentSchoolName(req)} wird per E-Mail informiert, dass für ${req.substitutedTeacher || 'die angefragte Vertretung'}${req.className ? ` (Klasse ${req.className})` : ''} am ${formatDay(date)} keine Mobile Reserve gestellt werden kann. Die Absage gilt nur für diesen Tag; weitere Tage bleiben offen. Sie lässt sich später zurücknehmen.`,
         confirmLabel: 'Absagen',
         variant: 'destructive',
       });
@@ -480,7 +480,7 @@ export function RequestsList({
           disabled={unfillingId !== null || !selectedUnfilledDate(req)}
           className="min-h-11 w-full min-w-[9rem] rounded-lg border border-border bg-card px-2 text-sm text-foreground"
         >
-          {getOpenRequestDays(req, req.assignments).map(day => <option key={day.date} value={day.date}>{new Date(day.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric' })} · {day.hours} Std. offen</option>)}
+          {getOpenRequestDays(req, req.assignments).map(day => <option key={day.date} value={day.date}>{formatDay(day.date)} · {day.hours} Std. offen</option>)}
           {!selectedUnfilledDate(req) && <option value="">Kein offener Tag</option>}
         </select>
       </label>
@@ -505,8 +505,8 @@ export function RequestsList({
       </p>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
         {isSingleDay(req)
-          ? new Date(nextOpenDate(req)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })
-          : `Ab ${new Date(nextOpenDate(req)).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}`} · {requestPriorityLabel(req.priority)}
+          ? formatDay(nextOpenDate(req))
+          : `Ab ${formatDay(nextOpenDate(req))}`} · {requestPriorityLabel(req.priority)}
       </p>
     </header>
     <div className="space-y-4 p-4">
@@ -532,7 +532,7 @@ export function RequestsList({
           <div key={req.id} className="space-y-2 rounded-lg border border-amber-300 p-3 text-sm">
             <p>Bestehende Zuweisungen an unterrichtsfreien Tagen · {deploymentSchoolName(req)}</p>
             <p className="text-xs">{[...warningDays].sort().map(([date, reason]) =>
-              `${new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} (${reason})`).join(' · ')}</p>
+              `${formatDay(date)} (${reason})`).join(' · ')}</p>
             {history.recent.assigned.some(request => request.id === req.id) ? (
               <Button type="button" variant="outline" className="min-h-11" onClick={() => {
                 setHistoryView('recent');
@@ -553,7 +553,7 @@ export function RequestsList({
         <summary className="cursor-pointer font-semibold">Bedarfe ohne Unterrichtstage prüfen ({requestsWithoutTeachingDays.length})</summary>
         <p className="text-sm text-muted-foreground">Sie können diese Meldungen beenden oder stornieren.</p>
         {requestsWithoutTeachingDays.map(req => <div key={req.id} className="flex flex-wrap items-center justify-between gap-2 border-t pt-2 text-sm">
-          <span className="min-w-0 break-words">{deploymentSchoolName(req)} · {req.substitutedTeacher || 'Vertretung'} · {new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'UTC' })}</span>
+          <span className="min-w-0 break-words">{deploymentSchoolName(req)} · {req.substitutedTeacher || 'Vertretung'} · {formatDay(req.date, 'UTC')}</span>
           <Button variant="outline" size="sm" onClick={() => setLifecycleRequest(req)}>Bedarf beenden / stornieren</Button>
         </div>)}
       </details>}
@@ -599,7 +599,7 @@ export function RequestsList({
                             role="button"
                             tabIndex={0}
                             aria-expanded={isActive}
-                            aria-label={`Bedarf für ${req.substitutedTeacher || 'nicht angegebene Lehrkraft'}${req.className ? `, Klasse ${req.className}` : ""} an ${deploymentSchoolName(req)} am ${new Date(nextDate).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}${req.urgencyNote ? ' – Schulnachricht vorhanden' : ''} – passende Lehrkräfte suchen`}
+                            aria-label={`Bedarf für ${req.substitutedTeacher || 'nicht angegebene Lehrkraft'}${req.className ? `, Klasse ${req.className}` : ""} an ${deploymentSchoolName(req)} am ${formatDay(nextDate)}${req.urgencyNote ? ' – Schulnachricht vorhanden' : ''} – passende Lehrkräfte suchen`}
                             onClick={() => handleMatch(req)}
                             onKeyDown={handleCardKeyDown(() => handleMatch(req))}
                             className={`px-3 py-4 cursor-pointer transition-colors grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
@@ -677,7 +677,7 @@ export function RequestsList({
         <p className="text-xs text-muted-foreground">
           {historyView === 'recent'
             ? 'Heute und die sechs vorherigen Tage. Laufende und kommende Einsätze bleiben sichtbar. Ältere Einträge finden Sie im Archiv.'
-            : `Ältere Einträge vor dem ${new Date(`${history.cutoff}T12:00:00`).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}. Zugewiesene Einsätze, Bestätigungen und Absagen bleiben beim Wechsel ins Archiv erhalten.`}
+            : `Ältere Einträge vor dem ${formatDateOnly(`${history.cutoff}T12:00:00`)}. Zugewiesene Einsätze, Bestätigungen und Absagen bleiben beim Wechsel ins Archiv erhalten.`}
         </p>
 
       {/* ABGESAGTE BEDARFE (UNFILLED) – rücknehmbar, solange sich die Lage ändern kann */}
@@ -720,7 +720,7 @@ export function RequestsList({
                   )}
                   {req.urgencyNote && <div className="w-full"><RequestUrgencyNote note={req.urgencyNote} /></div>}
                   <span className="text-xs text-muted-foreground whitespace-nowrap ml-auto">
-                    {decidedAt && `abgesagt am ${new Date(decidedAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}`}
+                    {decidedAt && `abgesagt am ${formatDateOnly(decidedAt)}`}
                   </span>
                   <Button
                     variant="outline"
@@ -767,7 +767,7 @@ export function RequestsList({
                       role="button"
                       tabIndex={0}
                       aria-expanded={isActive}
-                      aria-label={`Besetzter Bedarf ${deploymentSchoolName(req)} am ${new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}${req.urgencyNote ? ' – Schulnachricht vorhanden' : ''} – Zuweisungen verwalten`}
+                      aria-label={`Besetzter Bedarf ${deploymentSchoolName(req)} am ${formatDay(req.date)}${req.urgencyNote ? ' – Schulnachricht vorhanden' : ''} – Zuweisungen verwalten`}
                       onClick={() => handleMatch(req)}
                       onKeyDown={handleCardKeyDown(() => handleMatch(req))}
                       className={`scroll-mt-24 px-3 py-2 rounded-xl border cursor-pointer transition-all flex flex-wrap items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 ${
@@ -776,7 +776,7 @@ export function RequestsList({
                           : 'border-border hover:border-emerald-300 bg-card shadow-sm'
                       }`}
                     >
-                      {isActive ? <ChevronDown className="w-4 h-4 text-emerald-600 shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
+                      {isActive ? <ChevronDown className="w-4 h-4 text-emerald-700 dark:text-emerald-400 shrink-0" /> : <ChevronRight className="w-4 h-4 text-muted-foreground shrink-0" />}
                       <span className="font-semibold text-sm text-foreground truncate">{deploymentSchoolName(req)}</span>
                       <RequestUrgencyBadge note={req.urgencyNote} />
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
@@ -809,9 +809,9 @@ export function RequestsList({
                         {hasReportableAssignmentDay(req.assignments) && <AssignmentHoursPanel requestId={req.id} role="SCHULAMT" onSaved={loadData} />}
                         <div className="flex flex-wrap gap-2 items-center text-xs text-muted-foreground">
                           <span className="px-2 py-1 bg-muted rounded-md font-medium flex items-center gap-1">
-                            <Calendar className="w-3 h-3 text-emerald-500" />
-                            {new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
-                            {req.endDate && ` – ${new Date(req.endDate).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}`}
+                            <Calendar className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
+                            {formatDay(req.date)}
+                            {req.endDate && ` – ${formatDay(req.endDate)}`}
                           </span>
                           <span className="px-2 py-1 bg-muted rounded-md font-medium">Für: {req.substitutedTeacher || '-'}</span>
                           {req.className && <span className="px-2 py-1 bg-muted rounded-md">Klasse: {req.className}</span>}

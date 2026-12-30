@@ -20,7 +20,7 @@ test('specialist next assignment names the requested field, year and subject', (
   });
   const html = renderToStaticMarkup(createElement(ToastProvider, null,
     createElement(TeacherNextAssignment, { nextAssignment: item, assignments: [item] })));
-  assert.equal((html.match(/Fachlehrkraft M\/T/g) ?? []).length, 2, 'Summary and block use the actual deployment requirement');
+  assert.equal((html.match(/Fachlehrkraft M\/T/g) ?? []).length, 1, 'The summary names the deployment requirement; the single block does not repeat it');
   assert.match(html, /Jahrgangsstufe<\/dt><dd[^>]*>8<\/dd>/);
   assert.match(html, /Fach<\/dt><dd[^>]*>Technik<\/dd>/);
 });

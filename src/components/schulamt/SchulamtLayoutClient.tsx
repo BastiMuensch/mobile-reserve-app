@@ -3,7 +3,7 @@
 import { ReactNode, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, ClipboardList, Users, BarChart3, Settings, Wand2, School, FolderArchive, Menu, LogOut, Moon, RefreshCw, UserPlus, Plus, Copy, Download } from "lucide-react";
+import { CalendarDays, ClipboardList, Users, BarChart3, Settings, Wand2, School, FolderArchive, Menu, KeyRound, LogOut, Moon, RefreshCw, UserPlus, Plus, Copy, Download } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/components/AuthProvider";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -137,6 +137,7 @@ function SchulamtLayoutInner({ children }: SchulamtLayoutClientProps) {
         {navigation}
         <div className="mt-auto border-t border-border pt-4 space-y-3">
           <p className="px-3 text-sm font-medium break-words">{user?.name || 'Schulamt'}</p>
+          <Link href="/konto/passwort" className={buttonVariants({ variant: "ghost", className: "w-full justify-start" })}><KeyRound className="size-4" />Passwort &amp; Geräte</Link>
           <Button variant="ghost" className="w-full justify-start" disabled={loggingOut}
             onClick={() => { if (!confirmUnsavedNavigation()) return; setLoggingOut(true); void logout(); }}><LogOut className="size-4" />{loggingOut ? 'Abmelden …' : 'Abmelden'}</Button>
         </div>
@@ -159,6 +160,7 @@ function SchulamtLayoutInner({ children }: SchulamtLayoutClientProps) {
               const dark = document.documentElement.classList.toggle('dark');
               try { localStorage.theme = dark ? 'dark' : 'light'; } catch { /* Storage is optional. */ }
             }}><Moon className="size-4" /></Button>
+            <Link href="/konto/passwort" aria-label="Passwort und Geräte" title="Passwort und Geräte" className={buttonVariants({ variant: "ghost", size: "icon", className: "lg:hidden" })}><KeyRound className="size-4" /></Link>
             <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Abmelden" disabled={loggingOut}
               onClick={() => { if (!confirmUnsavedNavigation()) return; setLoggingOut(true); void logout(); }}><LogOut className="size-4" /></Button>
           </div>

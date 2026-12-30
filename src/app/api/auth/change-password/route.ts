@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     // This is the sole endpoint that intentionally accepts a session whose
     // temporary password still has to be changed.
     const session = await getSessionUser({ allowPasswordChangeRequired: true });
-    if (!session || session.role !== 'SCHOOL') {
+    if (!session) {
       return NextResponse.json({ error: 'Nicht angemeldet.' }, { status: 401 });
     }
     if (!accountLimiter.check(session.id).success) {
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
     }
 
     accountLimiter.reset(session.id);
-    await setSessionCookie({ id: session.id, sessionVersion: changed });
+    await setSessionCookie({ id: session.id, sessionVersion: changed }, session.role);
     return NextResponse.json({ success: true, mustChangePassword: false });
   } catch {
     console.error('Password change failed.');

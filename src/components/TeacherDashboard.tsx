@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDay } from "@/lib/displayDate";
 import { deploymentSchoolName } from "@/lib/schoolLocations";
 import { qualificationCompletionPrompt } from "@/lib/teacherQualifications";
 
@@ -273,7 +274,7 @@ export function TeacherDashboard() {
       <div className="flex justify-center items-center h-[60vh]">
         <Card className="max-w-md w-full border border-border bg-card">
           <CardHeader className="text-center">
-            <div className="mx-auto bg-amber-100 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-full p-4 w-16 h-16 flex items-center justify-center mb-4">
+            <div className="mx-auto bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-400 rounded-full p-4 w-16 h-16 flex items-center justify-center mb-4">
               <AlertTriangle className="h-8 w-8" />
             </div>
             <CardTitle className="text-2xl font-bold">Warten auf Freischaltung</CardTitle>
@@ -302,9 +303,9 @@ export function TeacherDashboard() {
   }
 
   const qualificationPrompt = qualificationCompletionPrompt(teacher);
-  // Shown in the header on larger screens and below the next assignment on phones,
-  // so confirming the next deployment is the first thing a reserve sees.
-  const actionButtons = <>
+  // Shown in the header on larger screens. On phones, reports follow the next assignment
+  // (before school details and the map); confirming it stays the first thing a reserve sees.
+  const deviceButtons = <>
           {pushSupported && !pushEnabled && (
             <Button
               variant="outline"
@@ -318,7 +319,7 @@ export function TeacherDashboard() {
           )}
           {pushSupported && pushEnabled && (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="flex min-h-10 items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm font-medium text-green-600 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-500">
+              <span className="flex min-h-10 items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-4 py-2 text-sm font-medium text-green-700 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-500">
                 <BellRing className="h-4 w-4" /> Push aktiv
               </span>
               <Button variant="outline" onClick={handlePushSubscribe} disabled={pushLoading || pushChecking}>Testnachricht senden</Button>
@@ -333,6 +334,8 @@ export function TeacherDashboard() {
               <Download className="h-4 w-4" /> App installieren
             </Button>
           )}
+  </>;
+  const reportButtons = <>
           <Button
             variant="outline"
             onClick={() => setIsLeaveOpen(true)}
@@ -348,6 +351,10 @@ export function TeacherDashboard() {
             <AlertTriangle className="h-4 w-4" /> Ungeplanten Ausfall melden
           </Button>
   </>;
+  const mobileReportActions = <div className="flex flex-col gap-2 md:hidden">
+    <p className="text-sm font-semibold text-foreground">Änderung melden</p>
+    {reportButtons}
+  </div>;
   return (
     <div className="space-y-6">
       {qualificationPrompt && (
@@ -362,7 +369,7 @@ export function TeacherDashboard() {
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Hallo, {teacher.name}</h1>
           <p className="mt-1 hidden text-sm text-muted-foreground md:block">Bestätigen Sie zuerst Ihren nächsten Einsatz oder melden Sie eine Änderung.</p>
         </div>
-        <div className="hidden md:flex md:w-auto md:flex-row md:flex-wrap md:justify-end gap-2">{actionButtons}</div>
+        <div className="hidden md:flex md:w-auto md:flex-row md:flex-wrap md:justify-end gap-2">{deviceButtons}{reportButtons}</div>
       </div>
 
       {pushStatusError && <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{pushStatusError}</p>}
@@ -398,20 +405,19 @@ export function TeacherDashboard() {
             </CardHeader>
             <CardContent className="p-6">
               {nextAssignment ? (
-                <TeacherNextAssignment nextAssignment={nextAssignment} assignments={upcoming} />
+                <TeacherNextAssignment nextAssignment={nextAssignment} assignments={upcoming} reportActions={mobileReportActions} />
               ) : (
-                <div className="text-center py-12 text-muted-foreground">
-                  Kein bevorstehender Einsatz geplant.
+                <div className="space-y-6">
+                  <p className="py-6 text-center text-muted-foreground md:py-12">
+                    {assignmentsError ? "Ihre Einsätze sind gerade nicht abrufbar. Bitte laden Sie sie erneut." : "Kein bevorstehender Einsatz geplant."}
+                  </p>
+                  {mobileReportActions}
                 </div>
               )}
             </CardContent>
           </Card>
 
-          {/* Phones: report changes right after the next deployment. */}
-          <div className="flex flex-col gap-2 md:hidden">
-            <p className="text-sm font-semibold text-foreground">Änderung melden</p>
-            {actionButtons}
-          </div>
+          <div className="flex flex-col gap-2 empty:hidden md:hidden">{deviceButtons}</div>
 
           {/* OTHER UPCOMING */}
           {otherUpcoming.length > 0 && (
@@ -428,7 +434,7 @@ export function TeacherDashboard() {
                       <div className="min-w-0">
                         <div className="font-bold">{first.request ? deploymentSchoolName(first.request) : ""}</div>
                         <div className="text-sm text-muted-foreground">
-                          {new Date(first.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} • {dayPlan.reduce((sum, item) => sum + item.hours, 0)} Stunden insgesamt
+                          {formatDay(first.date)} • {dayPlan.reduce((sum, item) => sum + item.hours, 0)} Stunden insgesamt
                         </div>
                       </div>
                       <AssignmentDayBlocks assignments={dayPlan} />

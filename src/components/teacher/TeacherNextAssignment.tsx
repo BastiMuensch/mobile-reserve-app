@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { deploymentSchool } from "@/lib/schoolLocations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -5,16 +6,16 @@ import { BookOpen, CheckCircle2, Clock, FileText, Loader2, MapPin } from "lucide
 import Image from "next/image";
 import { AssignmentMapWrapper } from "../AssignmentMapWrapper";
 import { AssignmentData, SchoolData } from "@/types/models";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useToast } from "@/components/ui/toast";
-import { formatConfirmationDate, getPendingAssignmentConfirmations, getAssignmentDayPlan, isValidDayConfirmation } from "@/lib/assignmentConfirmation";
+import { getPendingAssignmentConfirmations, getAssignmentDayPlan, isValidDayConfirmation } from "@/lib/assignmentConfirmation";
 import { assignmentStartLabel, assignmentLessonHours } from "@/lib/assignmentTiming";
 import { requestedDeploymentLabel } from "@/lib/specialistFields";
 import { requestedTeachingSchoolType } from "@/lib/matchingSuitability";
 import { schoolTypeLabel } from "@/lib/schoolTypes";
 import { handleUnauthorized } from "@/lib/authClient";
 
-export function TeacherNextAssignment({ nextAssignment, assignments }: { nextAssignment: AssignmentData; assignments: AssignmentData[] }) {
+export function TeacherNextAssignment({ nextAssignment, assignments, reportActions }: { nextAssignment: AssignmentData; assignments: AssignmentData[]; reportActions?: ReactNode }) {
   const dayPlan = getAssignmentDayPlan(nextAssignment, assignments);
   const pendingAssignment = dayPlan.find(item => item.status === 'PENDING');
   const totalHours = dayPlan.reduce((sum, item) => sum + item.hours, 0);
@@ -30,14 +31,14 @@ export function TeacherNextAssignment({ nextAssignment, assignments }: { nextAss
           </p>
         </div>
         <Badge className="w-fit border border-amber-200 bg-amber-50 px-2.5 py-1 text-sm text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300 dark:hover:bg-amber-500/25">
-          {new Date(nextAssignment.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+          {formatDay(nextAssignment.date)}
         </Badge>
       </div>
 
       {pendingAssignment && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-800/30 dark:bg-amber-900/20">
           <h3 className="text-amber-800 dark:text-amber-400 font-bold mb-1">{combined ? 'Bitte bestätigen Sie die offenen Vertretungsblöcke' : 'Bitte bestätigen Sie diesen Einsatz'}</h3>
-          <p className="text-sm text-amber-800/80 dark:text-amber-300/80 mb-3">
+          <p className="text-sm text-amber-800 dark:text-amber-300 mb-3">
             Mit der Bestätigung weiß das Schulamt, dass Sie den Einsatz zur Kenntnis genommen haben.
             Sollten Sie ihn nicht wahrnehmen können, melden Sie sich bitte über &bdquo;Ausfall melden&ldquo;.
           </p>
@@ -47,7 +48,7 @@ export function TeacherNextAssignment({ nextAssignment, assignments }: { nextAss
 
       {!pendingAssignment && dayPlan.every(item => item.status === 'ACCEPTED') && (
         <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-800/30 dark:bg-emerald-900/20">
-          <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+          <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400 shrink-0" />
           <span className="text-emerald-800 dark:text-emerald-300 font-medium">
             {combined ? 'Sie haben alle Vertretungsblöcke dieses Tages bestätigt.' : 'Sie haben diesen Einsatz bestätigt.'}
           </span>
@@ -57,19 +58,22 @@ export function TeacherNextAssignment({ nextAssignment, assignments }: { nextAss
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         <div className="rounded-xl border border-border bg-muted/40 p-3">
           <div className="text-muted-foreground text-xs font-medium mb-1">{combined ? 'Stunden insgesamt' : 'Stunden'}</div>
-          <div className="font-bold text-lg flex items-center gap-2"><Clock className="h-4 w-4 text-orange-500"/> {totalHours} Std.</div>
+          <div className="font-bold text-lg flex items-center gap-2"><Clock className="h-4 w-4 text-orange-700 dark:text-orange-400"/> {totalHours} Std.</div>
         </div>
         <div className="rounded-xl border border-border bg-muted/40 p-3">
           <div className="text-muted-foreground text-xs font-medium mb-1">Einsatzbeginn</div>
-          <div className="font-bold text-lg flex items-center gap-2"><Clock className="h-4 w-4 shrink-0 text-orange-500"/> {assignmentStartLabel(dayPlan[0] ?? nextAssignment)}</div>
+          <div className="font-bold text-lg flex items-center gap-2"><Clock className="h-4 w-4 shrink-0 text-orange-700 dark:text-orange-400"/> {assignmentStartLabel(dayPlan[0] ?? nextAssignment)}</div>
         </div>
         <div className="rounded-xl border border-border bg-muted/40 p-3">
           <div className="text-muted-foreground text-xs font-medium mb-1">{combined ? 'Vertretungen' : nextAssignment.request?.className ? 'Klasse / Einsatzart' : 'Einsatzart'}</div>
-          <div className="font-bold text-lg flex items-center gap-2"><BookOpen className="h-4 w-4 shrink-0 text-orange-500"/><span className="break-words min-w-0">{combined ? `${dayPlan.length} Bedarfe` : <>{nextAssignment.request?.className && `${nextAssignment.request.className} · `}{deploymentLabel(nextAssignment)}</>}</span></div>
+          <div className="font-bold text-lg flex items-center gap-2"><BookOpen className="h-4 w-4 shrink-0 text-orange-700 dark:text-orange-400"/><span className="break-words min-w-0">{combined ? `${dayPlan.length} Bedarfe` : <>{nextAssignment.request?.className && `${nextAssignment.request.className} · `}{deploymentLabel(nextAssignment)}</>}</span></div>
         </div>
       </div>
 
-      <AssignmentDayBlocks assignments={dayPlan} />
+      <AssignmentDayBlocks assignments={dayPlan} summarized={!combined} />
+
+      {/* Am Handy vor Schulinfos und Karte, damit ein Ausfall ohne langes Scrollen gemeldet werden kann. */}
+      {reportActions}
 
       {/* School Info & Comments */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border">
@@ -121,20 +125,21 @@ export function TeacherNextAssignment({ nextAssignment, assignments }: { nextAss
   );
 }
 
-/** Shows the separate requests so a day confirmation is always reviewable. */
-export function AssignmentDayBlocks({ assignments }: { assignments: AssignmentData[] }) {
+/** Shows the separate requests so a day confirmation is always reviewable.
+ *  `summarized`: hours and deployment type already appear directly above. */
+export function AssignmentDayBlocks({ assignments, summarized = false }: { assignments: AssignmentData[]; summarized?: boolean }) {
   return <div className="space-y-2" aria-label="Vertretungsblöcke">
     {assignments.map(item => <div key={item.id} className="rounded-lg border border-border bg-muted/30 p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <strong>{lessonLabel(item)} · {item.hours} Std.</strong>
+        <strong>{!summarized ? `${lessonLabel(item)} · ${item.hours} Std.` : assignmentLessonHours(item) ? lessonLabel(item) : `Vertretung für ${item.request?.substitutedTeacher || 'nicht angegeben'}`}</strong>
         <span className={item.status === 'ACCEPTED' ? 'text-emerald-700 dark:text-emerald-300' : 'text-amber-700 dark:text-amber-300'}>{item.status === 'ACCEPTED' ? 'Bestätigt' : 'Bestätigung offen'}</span>
       </div>
-      <p>Vertretung für {item.request?.substitutedTeacher || 'nicht angegeben'}{item.request?.className && ` · Klasse ${item.request.className}`}</p>
-      <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-3">
-        <div className="min-w-0"><dt className="text-xs text-muted-foreground">Einsatzart</dt><dd className="break-words font-medium">{deploymentLabel(item)}</dd></div>
+      {(!summarized || assignmentLessonHours(item)) && <p>Vertretung für {item.request?.substitutedTeacher || 'nicht angegeben'}{!summarized && item.request?.className && ` · Klasse ${item.request.className}`}</p>}
+      {(!summarized || item.request?.gradeLevel != null || item.request?.requiredSubject) && <dl className="mt-2 grid gap-x-4 gap-y-2 sm:grid-cols-3">
+        {!summarized && <div className="min-w-0"><dt className="text-xs text-muted-foreground">Einsatzart</dt><dd className="break-words font-medium">{deploymentLabel(item)}</dd></div>}
         {item.request?.gradeLevel != null && <div><dt className="text-xs text-muted-foreground">Jahrgangsstufe</dt><dd className="font-medium">{item.request.gradeLevel}</dd></div>}
         {item.request?.requiredSubject && <div className="min-w-0"><dt className="text-xs text-muted-foreground">Fach</dt><dd className="break-words font-medium">{item.request.requiredSubject}</dd></div>}
-      </dl>
+      </dl>}
       {assignments.length > 1 && item.request?.comments && <p className="mt-1 whitespace-pre-wrap text-muted-foreground">{item.request.comments}</p>}
     </div>)}
   </div>;
@@ -220,11 +225,11 @@ export function AssignmentConfirmation({ assignment, assignments, dayAssignments
 
   return <div className="space-y-2">
     {hasDayGroup && <p className="text-sm text-muted-foreground">
-      {dayPending.length} {dayPending.length === 1 ? 'offener Vertretungsblock' : 'offene Vertretungsblöcke'} am {formatConfirmationDate(assignment.date)} mit {dayPending.reduce((sum, item) => sum + item.hours, 0)} Std. werden bestätigt.
+      {dayPending.length} {dayPending.length === 1 ? 'offener Vertretungsblock' : 'offene Vertretungsblöcke'} am {formatDay(assignment.date)} mit {dayPending.reduce((sum, item) => sum + item.hours, 0)} Std. werden bestätigt.
     </p>}
     {hasSeries && <p className="text-sm text-muted-foreground">
       Vertretung für {seriesTeacher}{assignment.request?.className && ` · Klasse ${assignment.request.className}`}:
-      {' '}{pending.length} offene Einsatztage mit insgesamt {pending.reduce((sum, item) => sum + item.hours, 0)} Std., {formatConfirmationDate(pending[0].date)} bis {formatConfirmationDate(pending[pending.length - 1].date)}.
+      {' '}{pending.length} offene Einsatztage mit insgesamt {pending.reduce((sum, item) => sum + item.hours, 0)} Std., {formatDay(pending[0].date)} bis {formatDay(pending[pending.length - 1].date)}.
       {!compact && " Sie können alle bereits zugewiesenen Tage gemeinsam bestätigen."}
     </p>}
     {confirmationError && <p role="alert" className="text-sm text-destructive">{confirmationError}</p>}
@@ -237,7 +242,7 @@ export function AssignmentConfirmation({ assignment, assignments, dayAssignments
         Alle {pending.length} Tage für {seriesTeacher} bestätigen
       </Button>}
       {!hasDayGroup && hasSeries && <Button type="button" variant="outline" className="h-auto min-h-9 whitespace-normal" disabled={isUpdatingStatus} onClick={() => void confirm([assignment])}>
-        Nur {formatConfirmationDate(assignment.date)} bestätigen
+        Nur {formatDay(assignment.date)} bestätigen
       </Button>}
     </div>
   </div>;

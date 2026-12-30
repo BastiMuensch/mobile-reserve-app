@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -43,7 +44,7 @@ export function AssignModal({
   const selectedCount = selectedAssignments.length;
   const suitability = assignData?.suitability ?? teacher?.suitability;
   const needsSuitabilityConsent = Boolean(suitability && suitability.level !== 'MATCH');
-  const formatDate = (date: string) => new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  const formatDate = (date: string) => formatDay(date);
 
   function selectPeriod(selected: boolean) {
     if (!assignData || isAssigning) return;
@@ -100,8 +101,6 @@ export function AssignModal({
           </div>
           <div className="space-y-3">
             {assignData?.assignments.map((assignment, index) => {
-               const d = new Date(assignment.date);
-               const dayName = d.toLocaleDateString('de-DE', { weekday: 'short', timeZone: 'Europe/Berlin' });
                return (
                 <div key={index} className="flex flex-wrap items-center gap-3 p-3 border border-border rounded-lg bg-muted/50 transition-colors hover:bg-muted">
                   <input
@@ -116,10 +115,10 @@ export function AssignModal({
                       );
                       setAssignData({...assignData, assignments: newAssignments, allowTimetableOverride: false});
                     }}
-                    aria-label={`${dayName}, ${formatDate(assignment.date)} zuweisen`}
+                    aria-label={`${formatDate(assignment.date)} zuweisen`}
                   />
                   <div className={`min-w-0 flex-1 basis-32 font-medium ${!assignment.selected ? 'text-muted-foreground line-through' : ''}`}>
-                    {dayName}, {formatDate(assignment.date)}
+                    {formatDate(assignment.date)}
                     {assignment.timetableConflict && <p className="text-xs font-normal text-amber-700 dark:text-amber-300">Abweichender Einsatztag oder Stundenplan</p>}
                   </div>
                   <div className="flex items-center gap-2">
@@ -132,7 +131,7 @@ export function AssignModal({
                       className="w-20"
                       value={assignment.hours}
                       disabled={!assignment.selected || isAssigning}
-                      aria-label={`Stunden für ${dayName}, ${formatDate(assignment.date)}`}
+                      aria-label={`Stunden für ${formatDate(assignment.date)}`}
                       onChange={(e) => {
                         const newAssignments = assignData.assignments.map((a, i) =>
                         i === index ? { ...a, hours: e.target.value, timetableConflict: a.availableHours === undefined ? a.timetableConflict : Number(e.target.value) > a.availableHours } : a

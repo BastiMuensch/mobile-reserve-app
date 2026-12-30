@@ -60,7 +60,7 @@ export async function PATCH(request: Request) {
     if (!changed) {
       return NextResponse.json({ error: 'Das Konto wurde inzwischen geändert. Bitte melden Sie sich erneut an.' }, { status: 409 });
     }
-    await setSessionCookie({ id: session.id, sessionVersion: session.sessionVersion + 1 });
+    await setSessionCookie({ id: session.id, sessionVersion: session.sessionVersion + 1 }, session.role);
     accountLimiter.reset(session.id);
     return NextResponse.json({ success: true, email });
   } catch (error) {

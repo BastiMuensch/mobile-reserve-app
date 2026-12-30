@@ -169,7 +169,7 @@ function RegisterTeacherForm() {
     return (
       <Card className="max-w-2xl mx-auto shadow-xl border-t-8 border-t-emerald-500">
         <CardHeader className="text-center pb-8">
-          <div className="mx-auto bg-emerald-100 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-6">
+          <div className="mx-auto bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-6">
             <CheckCircle2 className="h-10 w-10" />
           </div>
           <CardTitle className="text-3xl font-bold text-foreground">Registrierung erfolgreich!</CardTitle>

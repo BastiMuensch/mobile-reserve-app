@@ -1,4 +1,5 @@
 'use client';
+import { formatDay } from "@/lib/displayDate";
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -48,7 +49,7 @@ export function RequestChangeEditor({ request, office = false, onSaved }: { requ
           <p className="text-xs text-muted-foreground">Dieser Vermerk ist im Portal für beteiligte Reserven sichtbar. Beim Speichern werden das Schulamt und künftig eingesetzte Reserven per E-Mail auf die Änderung hingewiesen.</p>
           <Button variant="outline" className="h-auto min-h-11 max-w-full whitespace-normal" disabled={busy || comments.trim() === (request.comments || '')} onClick={() => void save({action:'COMMENT', comments, previous:request.comments ?? null})}>Vermerk speichern und informieren</Button>
         </div>}
-        <div className="space-y-3">{[...history].reverse().map(c => <div key={c.id} className="rounded border p-3 text-sm"><p>{new Date(c.date).toLocaleDateString('de-DE', {timeZone:'UTC'})}: {c.lessons.map(h => `${h}.`).join(', ')} Stunde</p><p>{c.state === 'PENDING' ? 'Beim Schulamt in Prüfung' : c.state === 'APPROVED' ? 'Freigegeben' : 'Abgelehnt'}</p>{office && c.state === 'PENDING' && <div className="mt-2 flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void save({action:'APPROVE',changeId:c.id})}>Freigeben</Button><Button variant="outline" disabled={busy} onClick={() => void save({action:'REJECT',changeId:c.id})}>Ablehnen</Button></div>}</div>)}</div>
+        <div className="space-y-3">{[...history].reverse().map(c => <div key={c.id} className="rounded border p-3 text-sm"><p>{formatDay(c.date, 'UTC')}: {c.lessons.map(h => `${h}.`).join(', ')} Stunde</p><p>{c.state === 'PENDING' ? 'Beim Schulamt in Prüfung' : c.state === 'APPROVED' ? 'Freigegeben' : 'Abgelehnt'}</p>{office && c.state === 'PENDING' && <div className="mt-2 flex flex-wrap gap-2"><Button disabled={busy} onClick={() => void save({action:'APPROVE',changeId:c.id})}>Freigeben</Button><Button variant="outline" disabled={busy} onClick={() => void save({action:'REJECT',changeId:c.id})}>Ablehnen</Button></div>}</div>)}</div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       </DialogContent>
     </Dialog>

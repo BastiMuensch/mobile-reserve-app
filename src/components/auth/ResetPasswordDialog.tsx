@@ -59,7 +59,7 @@ export function ResetPasswordDialog({
               className={`mt-3 text-sm font-medium p-3 rounded-lg ${
                 message.includes("Fehler")
                   ? "bg-red-50 text-red-600 dark:bg-red-950/30"
-                  : "bg-green-50 text-green-600 dark:bg-green-950/30"
+                  : "bg-green-50 text-green-700 dark:text-green-400 dark:bg-green-950/30"
               }`}
             >
               {message}

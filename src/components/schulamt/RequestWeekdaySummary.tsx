@@ -27,7 +27,7 @@ export function RequestWeekdaySummary({ request }: { request: RequestData }) {
             }`}
           >
             <span className="text-[11px] font-medium">{label}</span>
-            <span className="text-sm font-semibold tabular-nums">{requiredHours > 0 ? <>{openHours}<span className="font-normal opacity-65">/{requiredHours}</span></> : '–'}</span>
+            <span className="text-sm font-semibold tabular-nums">{requiredHours > 0 ? <>{openHours}<span className="font-normal">/{requiredHours}</span></> : '–'}</span>
           </span>
         ))}
       </span>

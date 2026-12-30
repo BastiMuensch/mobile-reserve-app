@@ -1,3 +1,4 @@
+import { formatDateOnly, formatDay } from "@/lib/displayDate";
 import { isRequestWithoutTeachingDays } from '@/lib/requestDays';
 import { RequestChangeEditor } from '@/components/requests/RequestChangeEditor';
 import { formatQualificationList } from '@/lib/teacherQualifications';
@@ -195,7 +196,7 @@ function AssignmentSummary({ assignments }: { assignments: AssignmentData[] }) {
         >
           <Users className="w-3 h-3 shrink-0" />
           <span className="min-w-0 truncate max-w-[8rem]">{label}</span>
-          <span className="text-emerald-600/80 dark:text-emerald-500/80 whitespace-nowrap shrink-0">
+          <span className="text-emerald-700 dark:text-emerald-400 whitespace-nowrap shrink-0">
             · {active.length} {active.length === 1 ? 'Tag' : 'Tage'}
           </span>
           <ChevronRight className="w-3 h-3 shrink-0" />
@@ -241,7 +242,7 @@ function UnfilledReason({ req }: { req: RequestData }) {
   const days = activeUnfilledDays(req.unfilledDays);
   if (days.length > 0) {
     return <div className="mt-1 space-y-1 text-xs text-red-700 dark:text-red-400">
-      {days.map(day => <p key={day.date}>Keine Reserve am {new Date(day.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}{day.reason ? `: ${day.reason}` : ''}</p>)}
+      {days.map(day => <p key={day.date}>Keine Reserve am {formatDay(day.date)}{day.reason ? `: ${day.reason}` : ''}</p>)}
     </div>;
   }
   if (!req.unfilledReason) {
@@ -263,7 +264,7 @@ function UnfilledReason({ req }: { req: RequestData }) {
         <p className="text-foreground leading-relaxed">{req.unfilledReason}</p>
         {req.unfilledAt && (
           <p className="text-[11px] text-muted-foreground mt-2">
-            Entschieden am {new Date(req.unfilledAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+            Entschieden am {formatDateOnly(req.unfilledAt)}
           </p>
         )}
       </PopoverContent>
@@ -342,15 +343,15 @@ function RequestNotes({ comments }: { comments?: string }) {
 
 function RequestMobileCard({ req, handleCancel, handleEndRequest, isArchive, showPriority }: RequestPresentationProps) {
   const dateLabel = req.isOpenEnded && !req.endDate
-    ? `ab ${new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })} · läuft`
-    : `${new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}${req.endDate ? ` – ${new Date(req.endDate).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}` : ''}`;
+    ? `ab ${formatDay(req.date)} · läuft`
+    : `${formatDay(req.date)}${req.endDate ? ` – ${formatDay(req.endDate)}` : ''}`;
   return (
     <article className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1 basis-48">
           <p className="font-semibold text-foreground">{dateLabel}</p>
           {showPriority && <p className="mt-1 text-xs text-muted-foreground">{requestPriorityLabel(req.priority)}</p>}
-          {req.endedAt && <p className="mt-0.5 text-xs text-muted-foreground">Bedarf beendet am {new Date(req.endedAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}</p>}
+          {req.endedAt && <p className="mt-0.5 text-xs text-muted-foreground">Bedarf beendet am {formatDateOnly(req.endedAt)}</p>}
           <RequestLocation req={req} className="mt-1 text-sm font-medium" />
           <p className="mt-1 text-sm text-muted-foreground">Vertretung für: {req.substitutedTeacher || '–'}{req.className && ` · Klasse ${req.className}`}</p>
         </div>
@@ -405,16 +406,16 @@ function RequestsTable({ rows, handleCancel, handleEndRequest, isArchive = false
                     // Als eigene Zeile statt in Klammern dahinter – sonst wird die
                     // Datumsspalte so breit, dass die Aktion-Spalte aus der Karte fällt.
                     <>
-                      ab {new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+                      ab {formatDay(req.date)}
                       <span className="block text-xs font-normal text-sky-700 dark:text-sky-400">läuft</span>
                     </>
                   ) : (
                     <>
-                      {new Date(req.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
-                      {req.endDate && ` - ${new Date(req.endDate).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}`}
+                      {formatDay(req.date)}
+                      {req.endDate && ` - ${formatDay(req.endDate)}`}
                       {req.endedAt && (
                         <div className="text-xs font-normal text-muted-foreground mt-0.5">
-                          Bedarf beendet am {new Date(req.endedAt).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })}
+                          Bedarf beendet am {formatDateOnly(req.endedAt)}
                         </div>
                       )}
                     </>
@@ -455,6 +456,8 @@ function RequestsTable({ rows, handleCancel, handleEndRequest, isArchive = false
 export function SchoolRequestsList(props: {
   requests: RequestData[];
   loading: boolean;
+  /** Der letzte Abruf ist fehlgeschlagen; eine leere Liste belegt dann keine fehlenden Bedarfe. */
+  loadFailed?: boolean;
   handleCancel: (id: string) => void;
   handleEndRequest: (req: RequestData) => void;
   schoolOfficeMessagesEnabled?: boolean;
@@ -469,11 +472,14 @@ export function SchoolRequestsList(props: {
 function SchoolRequestsListContent({
   requests,
   loading,
+  loadFailed = false,
   handleCancel,
   handleEndRequest
 }: {
   requests: RequestData[];
   loading: boolean;
+  /** Der letzte Abruf ist fehlgeschlagen; eine leere Liste belegt dann keine fehlenden Bedarfe. */
+  loadFailed?: boolean;
   handleCancel: (id: string) => void;
   handleEndRequest: (req: RequestData) => void;
 }) {
@@ -584,6 +590,11 @@ function SchoolRequestsListContent({
       <CardContent>
         {loading ? (
           <div className="text-center py-12 text-muted-foreground animate-pulse">Lade Anfragen...</div>
+        ) : requests.length === 0 && loadFailed ? (
+          <div className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-12 text-center">
+            <p className="text-lg font-medium text-foreground">Ihre Bedarfe sind gerade nicht abrufbar.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Bereits übermittelte Bedarfe bleiben gespeichert. Bitte melden Sie nichts doppelt, sondern laden Sie die Liste zuerst erneut.</p>
+          </div>
         ) : requests.length === 0 ? (
           <div className="rounded-xl border border-dashed border-border bg-muted/30 py-16 text-center text-muted-foreground">
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">

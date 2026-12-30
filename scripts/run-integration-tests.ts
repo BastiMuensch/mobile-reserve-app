@@ -45,6 +45,7 @@ async function main() {
     // global fixtures. Concurrency inside the assignment tests stays intentional.
     'tsx', '--test', '--test-concurrency=1',
     'tests/authLogin.integration.test.ts',
+    'tests/logoutOthers.integration.test.ts',
     'tests/releaseNotes.integration.test.ts',
     'tests/assignmentConcurrency.integration.test.ts',
     'tests/sameSiteAssignments.integration.test.ts',

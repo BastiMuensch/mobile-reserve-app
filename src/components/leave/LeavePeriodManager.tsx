@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDay } from "@/lib/displayDate";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -88,7 +89,7 @@ export function LeavePeriodManager({ teacherId, onChanged }: LeavePeriodManagerP
       if (preview.cancelledAssignments > 0) {
         const listedAssignments = preview.assignments
           .map((assignment: { date: string; schoolName: string }) =>
-            `${new Date(assignment.date).toLocaleDateString("de-DE")} – ${assignment.schoolName}`,
+            `${formatDay(assignment.date)} – ${assignment.schoolName}`,
           )
           .join(" · ");
         const additional = preview.cancelledAssignments > preview.assignments.length

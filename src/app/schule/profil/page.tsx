@@ -280,7 +280,7 @@ export default function SchulprofilPage() {
               <div className="border-t border-slate-100 pt-7 dark:border-slate-800">
                 {profileData.entranceLat != null && profileData.entranceLng != null ? (
                   <ArrivalPointEditor
-                    icon={<ParkingCircle className="h-5 w-5 text-emerald-600" />}
+                    icon={<ParkingCircle className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />}
                     title="Parkplatz (optional)"
                     description="Separater Treffpunkt für das Abstellen des Fahrzeugs."
                     lat={profileData.parkingLat}
@@ -311,7 +311,7 @@ export default function SchulprofilPage() {
       {/* Gefahrenzone: bewusst getrennt vom Profil; keine Schuljahres-Aktion. */}
       <Card className="border-rose-200 dark:border-rose-900 bg-rose-50/40 dark:bg-rose-950/10">
         <CardHeader>
-          <CardTitle className="text-rose-600 dark:text-rose-400 flex items-center gap-2 text-lg">
+          <CardTitle className="text-rose-700 dark:text-rose-400 flex items-center gap-2 text-lg">
             <AlertTriangle className="h-5 w-5" /> Gefahrenzone
           </CardTitle>
           <CardDescription>

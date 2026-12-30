@@ -41,16 +41,20 @@ test('schools can activate, check and revoke their own device push; other roles 
     { id: 'office', role: 'SCHULAMT', isActive: true },
     { id: 'inactive-school', role: 'SCHOOL', isActive: false },
   ].map(user => ({ ...user, sessionVersion: 0, mustChangePassword: false, teachers: [] }));
-  type SavedSubscription = { id: string; userId: string; endpoint: string; p256dh: string; auth: string };
+  type SavedSubscription = { id: string; userId: string; endpoint: string; p256dh: string; auth: string; lastSeenAt: Date };
   let saved: SavedSubscription | null = null;
   const matches = (where: Record<string, unknown>) => saved !== null && Object.entries(where).every(([key, value]) => saved![key as keyof SavedSubscription] === value);
   mockMethod(prisma.user, 'findUnique', async ({ where }) => users.find(user => user.id === where.id));
   mockMethod(prisma.systemSetting, 'findUnique', async () => null);
   mockMethod(prisma.pushSubscription, 'upsert', async ({ create, update }) => {
-    saved = saved ? { ...saved, ...update } : { id: 'subscription', ...create };
+    saved = saved ? { ...saved, ...update } : { id: 'subscription', lastSeenAt: new Date(), ...create };
     return saved;
   });
   mockMethod(prisma.pushSubscription, 'findFirst', async ({ where }) => matches(where) ? saved : null);
+  mockMethod(prisma.pushSubscription, 'updateMany', async ({ where, data }) => {
+    if (saved && saved.id === where.id) saved = { ...saved, ...data };
+    return { count: 1 };
+  });
   mockMethod(prisma.pushSubscription, 'findMany', async ({ where }) => matches(where) ? [saved] : []);
   mockMethod(prisma.pushSubscription, 'deleteMany', async ({ where }) => {
     const count = matches(where) ? 1 : 0;
@@ -83,6 +87,12 @@ test('schools can activate, check and revoke their own device push; other roles 
   assert.equal((await registered.json()).registered, true);
   assert.equal(send.mock.callCount(), 1, 'activation sends a welcome push to the school device');
   assert.equal((await (await invoke('status', 'school')).json()).registered, true);
+  const outdated = new Date(Date.now() - 399 * 86400000);
+  saved!.lastSeenAt = outdated;
+  await invoke('status', 'other-school');
+  assert.equal(saved!.lastSeenAt, outdated, 'other accounts cannot renew the retention period');
+  await invoke('status', 'school');
+  assert.ok(Date.now() - saved!.lastSeenAt.getTime() < 60_000, 'a device in use renews its retention period');
   assert.equal((await (await invoke('status', 'other-school')).json()).registered, false);
   assert.equal((await (await invoke('status', 'school', { ...subscription, keys: { ...subscription.keys, auth: 'wrong-key' } })).json()).registered, false);
   await invoke('unsubscribe', 'other-school', { endpoint: subscription.endpoint });

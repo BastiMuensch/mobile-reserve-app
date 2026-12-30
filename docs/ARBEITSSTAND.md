@@ -4,6 +4,16 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 
 ## Aktueller Stand
 
+### UI, Fehler und Sicherheit aus der Bestandsaufnahme · 29.12.2026 · Branch `fahrtennachweis`, nicht veröffentlicht
+
+- **Ziel:** Befunde der Bestandsaufnahme beheben: zuerst UI, dann Fehler, dann Sicherheit; Zwei-Faktor-Anmeldung vorerst ausgenommen (Basti, 29.12.).
+- **UI:** Ladefehler nicht mehr als leere Liste, Kontraste, einheitliches Datum über [displayDate.ts](../src/lib/displayDate.ts), kompaktere Schulansicht, „Änderung melden“ am Handy vor Schulinfos und Karte.
+- **Fehler:** Push-Abos laufen nach `lastSeenAt` ab (Migration `20261229120000_push_last_seen`); Abhängigkeiten aktualisiert, `unzipper` 0.12.5 per Override, deshalb `exceljs` in `serverExternalPackages`; acht Integrationstests mit festem Schultag.
+- **Sicherheit:** Schulamtssitzung 7 Tage, `/api/auth/logout-others`, Passwortänderung für alle Rollen, Sperre je E-Mail und Herkunft, gleiche Antwortzeit bei unbekannter E-Mail.
+- **Prüfung:** Lint, Typen, Build, 698 allgemeine Tests (43 ohne DB übersprungen), 124 Integrationstests inkl. Backup, `scripts/check-ui.mjs` in Chromium. Nicht geprüft: echte Mails/Push, Docker-Image, laufende Installation.
+- **Lokal nötig:** `npm install`, `npx prisma generate`, `npx prisma migrate deploy`.
+- **Offen:** Release; persönliche Schulamtskonten, Zwei-Faktor-Anmeldung, Änderungsprotokoll, Backup-Zeitplan, Datenschutzunterlagen.
+
 ### Briefkopf: rechte Spalte ohne Wortumbruch · 15.12.2026 · main, uncommitted
 
 - **Ziel:** Lange E-Mail-Adressen in „Adresse“/„Kontaktkanäle“ (rechter Seitenrand, 42 mm) nicht mehr mitten im Wort trennen (Wunsiedel: `…wunsiedel.d` / `e`).

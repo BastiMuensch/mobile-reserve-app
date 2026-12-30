@@ -14,6 +14,12 @@ function getKey() {
 type SessionPayload = { id: string; sessionVersion: number };
 
 export const SESSION_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
+/** The Schulamt account sees all personal data and can create full backups. */
+export const AUTHORITY_SESSION_MAX_AGE_SECONDS = 7 * 24 * 60 * 60;
+
+export function sessionMaxAgeSeconds(role: string): number {
+  return role === 'SCHULAMT' ? AUTHORITY_SESSION_MAX_AGE_SECONDS : SESSION_MAX_AGE_SECONDS;
+}
 
 export type SessionUserOptions = {
   /**
@@ -23,36 +29,47 @@ export type SessionUserOptions = {
   allowPasswordChangeRequired?: boolean;
 };
 
-export async function signToken(payload: SessionPayload) {
+export async function signToken(payload: SessionPayload, maxAgeSeconds = SESSION_MAX_AGE_SECONDS) {
   return await new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
+    .setExpirationTime(`${maxAgeSeconds}s`)
     .sign(getKey());
 }
 
 /** Issue a matching token and cookie from a Route Handler or Server Action. */
-export async function setSessionCookie(payload: SessionPayload) {
-  const token = await signToken(payload);
+export async function setSessionCookie(payload: SessionPayload, role: string) {
+  const maxAge = sessionMaxAgeSeconds(role);
+  const token = await signToken(payload, maxAge);
   (await cookies()).set('session_token', token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
-    maxAge: SESSION_MAX_AGE_SECONDS,
+    maxAge,
   });
 }
 
 export async function verifyToken(token: string): Promise<SessionPayload | null> {
+  const session = await readToken(token);
+  return session && { id: session.id, sessionVersion: session.sessionVersion };
+}
+
+async function readToken(token: string): Promise<(SessionPayload & { issuedAt: number }) | null> {
   try {
     const { payload } = await jwtVerify(token, getKey());
     if (typeof payload.id !== 'string' || typeof payload.sessionVersion !== 'number') {
       return null;
     }
-    return { id: payload.id, sessionVersion: payload.sessionVersion };
+    return { id: payload.id, sessionVersion: payload.sessionVersion, issuedAt: payload.iat ?? 0 };
   } catch {
     return null;
   }
+}
+
+/** Also ends tokens issued with a longer lifetime before the role's limit was shortened. */
+function isSessionTooOld(issuedAt: number, role: string): boolean {
+  return Date.now() / 1000 - issuedAt > sessionMaxAgeSeconds(role);
 }
 
 /**
@@ -64,7 +81,7 @@ export async function getSessionUser(options: SessionUserOptions = {}) {
   const token = cookieStore.get('session_token')?.value;
   if (!token) return null;
 
-  const payload = await verifyToken(token);
+  const payload = await readToken(token);
   if (!payload || !payload.id) return null;
 
   const user = await prisma.user.findUnique({
@@ -82,6 +99,7 @@ export async function getSessionUser(options: SessionUserOptions = {}) {
   // records stay in the database for compatibility, but must not retain a
   // browser session after the technical web-admin was retired.
   if (!user || !isWebRole(user.role) || !user.isActive || user.sessionVersion !== payload.sessionVersion) return null;
+  if (isSessionTooOld(payload.issuedAt, user.role)) return null;
   if (user.role === 'TEACHER' && user.teachers.some(teacher => teacher.status === 'PENDING')) return null;
   if (user.mustChangePassword && !options.allowPasswordChangeRequired) return null;
   return user;
@@ -96,7 +114,7 @@ export async function getFullSessionUser() {
   const token = cookieStore.get('session_token')?.value;
   if (!token) return null;
 
-  const payload = await verifyToken(token);
+  const payload = await readToken(token);
   if (!payload || !payload.id) return null;
 
   const user = await prisma.user.findUnique({
@@ -108,6 +126,7 @@ export async function getFullSessionUser() {
   });
 
   if (!user || !isWebRole(user.role) || !user.isActive || user.sessionVersion !== payload.sessionVersion) return null;
+  if (isSessionTooOld(payload.issuedAt, user.role)) return null;
   if (user.role === 'TEACHER' && user.teachers.some(teacher => teacher.status === 'PENDING')) return null;
   return user;
 }

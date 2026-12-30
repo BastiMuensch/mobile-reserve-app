@@ -6,8 +6,7 @@ import Link from "next/link";
 import { RequestData } from "@/types/models";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Building, Info, Plus, UsersRound } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Info, Plus } from "lucide-react";
 import { SchoolRequestForm } from "./school/SchoolRequestForm";
 import { SchoolRequestsList } from "./school/SchoolRequestsList";
 import { RequestLifecycleDialog } from "./requests/RequestLifecycleDialog";
@@ -124,12 +123,6 @@ export function SchoolDashboard() {
         </div>
         <div className="flex w-full flex-wrap gap-2 md:w-auto">
         <Button className="w-full sm:w-auto" onClick={() => setRequestFormOpen(true)}><Plus className="size-4" />Bedarf melden</Button>
-        <Link href="/schule/reserven" className={cn(buttonVariants({ variant: "outline" }), "min-h-11 gap-2")}>
-          <UsersRound className="h-4 w-4" /> Unsere Mobilen Reserven
-        </Link>
-        <Link href="/schule/profil" className={cn(buttonVariants({ variant: "outline" }), "min-h-11 gap-2")}>
-          <Building className="h-4 w-4" /> Schulprofil bearbeiten
-        </Link>
         </div>
       </div>
 
@@ -155,7 +148,7 @@ export function SchoolDashboard() {
         </div>
       )}
 
-      <SchoolRequestsList requests={requests} loading={loading} handleCancel={handleCancel} handleEndRequest={handleEndRequest} schoolOfficeMessagesEnabled={requestOptions?.schoolId === schoolId && requestOptions?.requestUrgencyNoteEnabled === true} onRequestsChanged={fetchRequests} hasSchoolLocations={(user?.school?.locations?.length ?? 0) > 0} />
+      <SchoolRequestsList requests={requests} loading={loading} loadFailed={!!requestsError} handleCancel={handleCancel} handleEndRequest={handleEndRequest} schoolOfficeMessagesEnabled={requestOptions?.schoolId === schoolId && requestOptions?.requestUrgencyNoteEnabled === true} onRequestsChanged={fetchRequests} hasSchoolLocations={(user?.school?.locations?.length ?? 0) > 0} />
 
       <Dialog open={requestFormOpen} onOpenChange={async open => {
         if (!open && requestFormSubmitting) return;

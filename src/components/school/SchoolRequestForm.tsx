@@ -247,7 +247,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
           </fieldset>}
 
           <div className="space-y-2">
-            <Label htmlFor="priority" className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 text-rose-500"/> Vertretungsgrund (Priorität)</Label>
+            <Label htmlFor="priority" className="flex items-center gap-2 font-medium"><AlertCircle className="h-4 w-4 text-rose-700 dark:text-rose-400"/> Vertretungsgrund (Priorität)</Label>
             <Select value={priority} onValueChange={(val) => { if (val) { setPriority(val); setIsOpenEnded(false); } }}>
             <SelectTrigger id="priority" className="min-h-11 h-auto w-full [&_[data-slot=select-value]]:whitespace-normal [&_[data-slot=select-value]]:text-left">
                 <SelectValue placeholder="Bitte wählen...">
@@ -271,12 +271,12 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="date" className="flex items-center gap-2 font-medium"><Calendar className="h-4 w-4 text-blue-500"/> {isLongTerm ? "Startdatum" : "Datum"}</Label>
+              <Label htmlFor="date" className="flex items-center gap-2 font-medium"><Calendar className="h-4 w-4 text-blue-700 dark:text-blue-400"/> {isLongTerm ? "Startdatum" : "Datum"}</Label>
               <Input id="date" type="date" required value={date} onChange={e => setDate(e.target.value)} className="min-h-11 border-border focus:ring-primary" />
             </div>
             {isLongTerm && (
               <div className="space-y-2">
-                <Label htmlFor="endDate" className="flex items-center gap-2 font-medium"><Calendar className="h-4 w-4 text-blue-500"/> Enddatum</Label>
+                <Label htmlFor="endDate" className="flex items-center gap-2 font-medium"><Calendar className="h-4 w-4 text-blue-700 dark:text-blue-400"/> Enddatum</Label>
                 <Input
                   id="endDate"
                   type="date"
@@ -432,7 +432,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
           <p className="text-xs text-muted-foreground">Ohne Fachangabe wird eine Klassenvertretung gesucht. Ein Fachbedarf berücksichtigt auch entsprechend qualifizierte Fachlehrkräfte.</p>
 
           <div className="space-y-2 pt-2">
-            <Label htmlFor="comments" className="flex items-center gap-2 font-medium"><MessageSquare className="h-4 w-4 text-rose-500"/> Wichtig: Hier Besonderheiten eintragen...</Label>
+            <Label htmlFor="comments" className="flex items-center gap-2 font-medium"><MessageSquare className="h-4 w-4 text-rose-700 dark:text-rose-400"/> Wichtig: Hier Besonderheiten eintragen...</Label>
             <p className="text-xs text-muted-foreground">Das Schulprofil wird automatisch mitübermittelt. Hier können Sie zusätzliche Hinweise für die Mobile Reserve eintragen.</p>
             <Textarea
               id="comments"

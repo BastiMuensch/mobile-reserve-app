@@ -16,7 +16,7 @@ export function Navbar() {
 
   let roleColorClass = "text-primary";
   if (user.role === "TEACHER") {
-    roleColorClass = "text-orange-500";
+    roleColorClass = "text-orange-700 dark:text-orange-400";
   } else if (user.role === "SCHOOL") {
     roleColorClass = "text-blue-600 dark:text-blue-500";
   }
@@ -67,8 +67,8 @@ export function Navbar() {
                     <UserRound className="size-4" />
                   </Link>
                 )}
-                {user.role === "SCHOOL" && (
-                  <Link href="/konto/passwort" aria-label="Passwort ändern" title="Passwort ändern" className={buttonVariants({ variant: "ghost", size: "icon", className: "text-muted-foreground" })}>
+                {(user.role === "SCHOOL" || user.role === "TEACHER") && (
+                  <Link href="/konto/passwort" aria-label="Passwort ändern" title="Passwort ändern" className={buttonVariants({ variant: "ghost", size: "icon", className: `text-muted-foreground ${user.role === "TEACHER" ? "hidden sm:inline-flex" : ""}` })}>
                     <KeyRound className="size-4" />
                   </Link>
                 )}

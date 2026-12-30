@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { formatQualificationList } from '@/lib/teacherQualifications';
 import { requestPriorityLabel } from "@/lib/requestPriority";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -48,7 +49,7 @@ export function KpiDetailDialog({
             )}
             {activeKpiDetail === 'offene' && (
               <>
-                <div className="p-2 bg-amber-500/10 text-amber-500 rounded-xl">
+                <div className="p-2 bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-xl">
                   <AlertCircle className="h-6 w-6" />
                 </div>
                 Offene Bedarfe ({openRequestCount})
@@ -56,7 +57,7 @@ export function KpiDetailDialog({
             )}
             {activeKpiDetail === 'besetzte' && (
               <>
-                <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl">
+                <div className="p-2 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-xl">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 Besetzte Bedarfe ({filledRequestCount})
@@ -64,7 +65,7 @@ export function KpiDetailDialog({
             )}
             {activeKpiDetail === 'unavailable' && (
               <>
-                <div className="p-2 bg-rose-500/10 text-rose-500 rounded-xl">
+                <div className="p-2 bg-rose-500/10 text-rose-700 dark:text-rose-400 rounded-xl">
                   <Activity className="h-6 w-6" />
                 </div>
                 Ungeplante Ausfälle ({sickTeacherCount})
@@ -117,7 +118,7 @@ export function KpiDetailDialog({
                           <TableCell className="text-muted-foreground">{teacher.stammschule?.name || "Keine Stammschule"}</TableCell>
                           <TableCell>
                             <Badge className={
-                              teacher.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:bg-emerald-950/30' :
+                              teacher.status === 'ACTIVE' ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 dark:bg-emerald-950/30' :
                               teacher.status === 'UNAVAILABLE' ? 'bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:bg-rose-950/30' :
                               'bg-muted text-muted-foreground border border-border'
                             }>
@@ -158,8 +159,6 @@ export function KpiDetailDialog({
                       </TableRow>
                     ) : (
                       openRequests.map((req) => {
-                        const d = new Date(req.date);
-                        const dayName = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()];
                         return (
                           <TableRow
                             key={req.id}
@@ -169,7 +168,7 @@ export function KpiDetailDialog({
                           >
                             <TableCell className="font-bold text-foreground">{req.school?.name}</TableCell>
                             <TableCell className="text-muted-foreground">
-                              {dayName}, {d.toLocaleDateString('de-DE')} {req.endDate ? ` bis ${new Date(req.endDate).toLocaleDateString('de-DE')}` : ''}
+                              {formatDay(req.date)} {req.endDate ? ` bis ${formatDay(req.endDate)}` : ''}
                             </TableCell>
                             <TableCell className="font-medium text-foreground">
                               {req.weeklyHours > req.hours ? `${req.weeklyHours} Std. gesamt (${req.hours} Std./Tag)` : `${req.hours} Std.`}
@@ -177,7 +176,7 @@ export function KpiDetailDialog({
                             <TableCell>
                               <Badge className={
                                 req.priority === 'UNPLANNED_ABSENCE' ? 'bg-red-500/10 text-red-600 border border-red-500/20 dark:bg-red-950/30' :
-                                req.priority === 'FORTBILDUNG' ? 'bg-amber-500/10 text-amber-600 border border-amber-500/20 dark:bg-amber-950/30' :
+                                req.priority === 'FORTBILDUNG' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 dark:bg-amber-950/30' :
                                 'bg-muted text-muted-foreground border border-border'
                               }>
                                 {requestPriorityLabel(req.priority)}
@@ -187,7 +186,7 @@ export function KpiDetailDialog({
                             <TableCell className="text-right">
                               <Badge className={
                                 req.status === 'PARTIALLY_FILLED' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-950/30' :
-                                'bg-amber-500/10 text-amber-600 border border-amber-500/20 dark:bg-amber-950/30'
+                                'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 dark:bg-amber-950/30'
                               }>
                                 {req.status === 'PARTIALLY_FILLED' ? 'Teilweise besetzt' : 'Aktion nötig'}
                               </Badge>
@@ -223,8 +222,6 @@ export function KpiDetailDialog({
                       </TableRow>
                     ) : (
                       filledRequests.map((req) => {
-                        const d = new Date(req.date);
-                        const dayName = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][d.getDay()];
                         return (
                           <TableRow
                             key={req.id}
@@ -234,7 +231,7 @@ export function KpiDetailDialog({
                           >
                             <TableCell className="font-bold text-foreground">{req.school?.name}</TableCell>
                             <TableCell className="text-muted-foreground">
-                              {dayName}, {d.toLocaleDateString('de-DE')}
+                              {formatDay(req.date)}
                             </TableCell>
                             <TableCell className="font-medium text-foreground">
                               {req.weeklyHours > req.hours ? `${req.weeklyHours} Std.` : `${req.hours} Std.`}
@@ -244,7 +241,7 @@ export function KpiDetailDialog({
                                 {req.assignments && req.assignments.length > 0 ? (
                                   req.assignments.map(a => (
                                     <div key={a.id} className="flex items-center gap-1.5 justify-end">
-                                      <Badge className="bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:bg-emerald-950/30 flex items-center gap-1 w-fit">
+                                      <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 dark:bg-emerald-950/30 flex items-center gap-1 w-fit">
                                         <span>👤 {a.teacher?.name || 'Lehrkraft'} ({a.hours}h)</span>
                                       </Badge>
                                       <button
@@ -290,7 +287,7 @@ export function KpiDetailDialog({
                   <TableBody>
                     {sickTeachers.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-emerald-600 dark:text-emerald-400 font-bold py-8">
+                        <TableCell colSpan={4} className="text-center text-emerald-700 dark:text-emerald-400 font-bold py-8">
                           🎉 Aktuell gibt es keine ungeplanten Ausfälle!
                         </TableCell>
                       </TableRow>

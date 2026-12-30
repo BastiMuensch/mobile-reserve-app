@@ -26,7 +26,7 @@ test('office list exposes dated absence details as escaped text, including futur
     openLeavePeriods: noop, openDelete: noop,
   }));
   assert.match(html, /Ausfallmeldungen \(2\)/);
-  assert.match(html, /20\.9\.2099/);
+  assert.match(html, /So\., 20\.09\.2099/);
   assert.match(html, /&lt;script&gt;planning&lt;\/script&gt;/);
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /Keine Begründung mehr gespeichert/);

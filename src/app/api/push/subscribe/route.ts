@@ -40,7 +40,8 @@ export async function POST(req: Request) {
       update: {
         userId: userSession.id,
         p256dh,
-        auth
+        auth,
+        lastSeenAt: new Date(),
       },
       create: {
         userId: userSession.id,

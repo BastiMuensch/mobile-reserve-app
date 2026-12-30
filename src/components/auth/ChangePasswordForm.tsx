@@ -41,14 +41,17 @@ export function ChangePasswordForm({ required = false }: { required?: boolean })
     }
   };
 
+  // The forced variant replaces the whole app; otherwise the account page provides the landmark and heading.
+  const Wrapper = required ? 'main' : 'div';
+  const Heading = required ? 'h1' : 'h2';
   return (
-    <main className={required ? 'min-h-screen flex items-center justify-center bg-background p-4' : 'mx-auto w-full max-w-xl p-4 sm:p-8'}>
-      <Card className="w-full max-w-xl shadow-lg">
+    <Wrapper className={required ? 'min-h-screen flex items-center justify-center bg-background p-4' : 'w-full'}>
+      <Card className={required ? 'w-full max-w-xl shadow-lg' : 'w-full'}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><LockKeyhole className="size-5" />{required ? 'Passwort ändern' : 'Eigenes Passwort ändern'}</CardTitle>
+          <CardTitle className="flex items-center gap-2"><LockKeyhole className="size-5" /><Heading>{required ? 'Passwort ändern' : 'Eigenes Passwort ändern'}</Heading></CardTitle>
           <p className="text-sm text-muted-foreground">{required ? 'Bitte ersetzen Sie Ihr Initialpasswort, bevor Sie MobileReserve.digital nutzen.' : 'Nach dem Speichern bleiben Sie angemeldet; andere Sitzungen werden abgemeldet.'}</p>
         </CardHeader>
-        {success ? <CardContent className="text-sm text-green-700 dark:text-green-400">Ihr Passwort wurde geändert.</CardContent> : <form onSubmit={submit}>
+        {success ? <CardContent role="status" className="text-sm text-green-700 dark:text-green-400">Ihr Passwort wurde geändert.</CardContent> : <form onSubmit={submit}>
           <CardContent className="space-y-4 pb-6">
             <div className="space-y-2"><Label htmlFor="current-password">Aktuelles Passwort</Label><Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} required disabled={busy} maxLength={200} /></div>
             <div className="space-y-2"><Label htmlFor="new-password">Neues Passwort</Label><Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={event => setNewPassword(event.target.value)} required disabled={busy} minLength={12} maxLength={200} /><p className="text-xs text-muted-foreground">Mindestens 12 Zeichen, höchstens 72 UTF-8-Bytes.</p></div>
@@ -59,6 +62,6 @@ export function ChangePasswordForm({ required = false }: { required?: boolean })
         </form>}
         {required && <CardFooter className="justify-center"><Button variant="ghost" onClick={() => void logout()} disabled={busy}><LogOut />Abmelden</Button></CardFooter>}
       </Card>
-    </main>
+    </Wrapper>
   );
 }

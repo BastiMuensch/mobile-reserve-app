@@ -1,3 +1,4 @@
+import { formatDay } from "@/lib/displayDate";
 import { ReserveSchoolInfo } from './ReserveSchoolInfo';
 import { formatQualificationList } from '@/lib/teacherQualifications';
 import { Clock, History, Navigation, UsersRound } from 'lucide-react';
@@ -60,7 +61,7 @@ export function RequestCandidates({ request, candidates, matching, error, onAssi
             {otherReasons.length ? <p className="text-xs leading-relaxed text-muted-foreground">{otherReasons.join(' · ')}</p> : null}
             {/* Only real class history is worth a line; "none found" is the normal case. */}
             {candidate.classContinuity?.days ? <ClassContinuityNotice continuity={candidate.classContinuity} /> : null}
-            {candidate.hasConflict && <p className="text-sm text-amber-800 dark:text-amber-300">Terminkonflikt{candidate.conflictDates?.length ? `: ${candidate.conflictDates.map(date => new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' })).join(', ')}` : ''}</p>}
+            {candidate.hasConflict && <p className="text-sm text-amber-800 dark:text-amber-300">Terminkonflikt{candidate.conflictDates?.length ? `: ${candidate.conflictDates.map(date => formatDay(date)).join(', ')}` : ''}</p>}
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                 {hours !== null && <Badge variant="secondary" className={hours >= requiredHours ? 'bg-primary/10 text-primary' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'}>

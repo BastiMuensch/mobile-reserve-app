@@ -11,11 +11,20 @@ const LoginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-// Per-email rate limiter (tighter limit to slow down credential stuffing on a single account)
-const emailLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 5 });
+// Tight limit per account and origin. Keyed by email alone, anyone could lock a
+// known account from outside by sending a few wrong passwords.
+const accountOriginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 5 });
+
+// Backstop against guessing one account from many addresses. A single address
+// cannot reach it, because the IP limit below applies first.
+const accountLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 100 });
 
 // IP-based rate limiter (broader limit per IP)
 const ipLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 20 });
+
+// Valid bcrypt hash of a random value that was never stored. Comparing against it
+// keeps the response time for unknown accounts equal to that of known ones.
+const UNKNOWN_ACCOUNT_HASH = '$2b$12$0aas3FeYbVZ5L6PFQvX8eejgU5EqJXXVwlACTOcSxEME2WDkSVTAy';
 
 export async function POST(request: Request) {
   try {
@@ -40,8 +49,8 @@ export async function POST(request: Request) {
     const { password } = parsed.data;
     const normalizedEmail = parsed.data.email.toLowerCase();
 
-    const { success: emailAllowed } = emailLimiter.check(normalizedEmail);
-    if (!emailAllowed) {
+    const originKey = `${normalizedEmail}\n${ip}`;
+    if (!accountOriginLimiter.check(originKey).success || !accountLimiter.check(normalizedEmail).success) {
       return NextResponse.json(
         { error: 'Zu viele Anmeldeversuche. Bitte warten Sie 15 Minuten.' },
         { status: 429 }
@@ -56,15 +65,11 @@ export async function POST(request: Request) {
       select: { id: true, password: true, sessionVersion: true, isActive: true, role: true },
     });
 
-    if (!user) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
-    }
+    // No plaintext fallback – all passwords must be hashed.
+    const storedHash = user?.password.startsWith('$2') ? user.password : null;
+    const isMatch = await bcrypt.compare(password, storedHash ?? UNKNOWN_ACCOUNT_HASH) && storedHash !== null;
 
-    const isMatch = user.password.startsWith('$2')
-      ? await bcrypt.compare(password, user.password)
-      : false; // No plaintext fallback – all passwords must be hashed
-
-    if (!isMatch || !user.isActive) {
+    if (!user || !isMatch || !user.isActive) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
@@ -94,8 +99,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
-    await setSessionCookie({ id: user.id, sessionVersion: user.sessionVersion });
-    emailLimiter.reset(normalizedEmail);
+    await setSessionCookie({ id: user.id, sessionVersion: user.sessionVersion }, fullUser.role);
+    accountOriginLimiter.reset(originKey);
+    accountLimiter.reset(normalizedEmail);
 
     const { password: storedPassword, ...userWithoutPassword } = fullUser;
     // Password is intentionally stripped before the session payload is returned.

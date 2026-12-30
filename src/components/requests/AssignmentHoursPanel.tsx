@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateOnly, formatDay } from "@/lib/displayDate";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -9,7 +10,7 @@ import { canCorrectAssignmentHours, isAssignmentDayReached, type AssignmentHours
 
 function CorrectionHistory({ correction }: { correction: HourCorrectionData }) {
   return <div className="space-y-1 rounded-md bg-muted/50 p-3 text-xs">
-    <p className="font-medium">{correction.status === 'PENDING' ? 'Prüfung offen' : correction.status === 'APPROVED' ? 'Bestätigt' : 'Abgelehnt'} · {new Date(correction.createdAt).toLocaleDateString('de-DE')}</p>
+    <p className="font-medium">{correction.status === 'PENDING' ? 'Prüfung offen' : correction.status === 'APPROVED' ? 'Bestätigt' : 'Abgelehnt'} · {formatDateOnly(correction.createdAt)}</p>
     <p>{correction.proposedHours} UStd. · {correction.additionalMinutes} Min. zusätzliche Aufgaben</p>
     <p className="whitespace-pre-wrap break-words">Grund: {correction.reason}</p>
     {correction.additionalTasks && <p className="whitespace-pre-wrap break-words">Aufgaben: {correction.additionalTasks}</p>}
@@ -86,7 +87,7 @@ function AssignmentHoursPanelContent({ requestId, role, onSaved }: AssignmentHou
       <div className="space-y-4">{!loading && !loadFailed && assignments.map(assignment => {
         const pending = assignment.hourCorrections.find(correction => correction.status === 'PENDING');
         return <section key={assignment.id} className="space-y-3 rounded-lg border p-3">
-          <p className="font-semibold">{assignment.teacher.name} · {new Date(assignment.date).toLocaleDateString('de-DE', { timeZone: 'UTC' })}</p>
+          <p className="font-semibold">{assignment.teacher.name} · {formatDay(assignment.date, 'UTC')}</p>
           <p className="text-sm">Geplant: {assignment.hours} UStd. · Bestätigt geleistet: {assignment.actualHours === null ? 'noch nicht gemeldet' : `${assignment.actualHours} UStd. + ${assignment.actualAdditionalMinutes ?? 0} Min. zusätzliche Aufgaben`}</p>
           {role === 'SCHOOL' && !pending && canCorrectAssignmentHours(assignment) && editing !== assignment.id && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditing(assignment.id); setHours(String(assignment.actualHours ?? assignment.hours)); setMinutes(String(assignment.actualAdditionalMinutes ?? 0)); setReason(''); setTasks(''); setSuccess(''); }}>Stunden für diesen Tag melden</Button>}
           {role === 'SCHOOL' && !canCorrectAssignmentHours(assignment) && <p className="text-xs text-muted-foreground">Meldungen sind für bestätigte Einsätze bis einschließlich heute möglich.</p>}

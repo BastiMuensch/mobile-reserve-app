@@ -64,7 +64,7 @@ test('past requests stay in the collapsed archive; loading does not render actio
 
 test('an open request shows its day-specific refusal without hiding the remaining request', () => {
   const html = render({ ...openRequest, unfilledDays: JSON.stringify([{ date: '2099-10-05', reason: 'Keine Reserve verfügbar', decidedAt: '2099-10-05T06:00:00Z' }]) });
-  assert.match(html, /Keine Reserve am 5\.10\.2099/);
+  assert.match(html, /Keine Reserve am Mo\., 05\.10\.2099/);
   assert.match(html, /AUSSTEHEND/);
   assert.match(html, /Bedarf beenden \/ stornieren/);
 });
@@ -122,4 +122,13 @@ test('stored qualification lists are shown with spaces', () => {
   const html = render({ ...openRequest, qualifications: 'Deutsch,Mathematik' });
   assert.match(html, /Deutsch, Mathematik/);
   assert.doesNotMatch(html, /Deutsch,Mathematik/);
+});
+
+test('a failed first load is not presented as an empty list', () => {
+  const list = (loadFailed: boolean) => renderToStaticMarkup(createElement(SchoolRequestsList, {
+    requests: [], loading: false, loadFailed, handleCancel: () => {}, handleEndRequest: () => {},
+  }));
+  assert.match(list(true), /gerade nicht abrufbar/);
+  assert.doesNotMatch(list(true), /Keine aktiven Anfragen gefunden/);
+  assert.match(list(false), /Keine aktiven Anfragen gefunden/);
 });

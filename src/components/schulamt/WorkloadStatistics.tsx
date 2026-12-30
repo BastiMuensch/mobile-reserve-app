@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDay } from "@/lib/displayDate";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -12,7 +13,7 @@ import { emptyWorkload, workloadCsv, workloadFor, type WorkloadReport, type Work
 
 import { createWorkloadLoader, type WorkloadLoadState } from '@/lib/workloadClient';
 
-const formatDate = (key: string) => new Date(key).toLocaleDateString('de-DE', { timeZone: 'UTC' });
+const formatDate = (key: string) => formatDay(key, 'UTC');
 const formatHours = (hours: number) => hours.toLocaleString('de-DE');
 
 export function WorkloadOverview({ report, exportDisabled = false }: { report: WorkloadReport; exportDisabled?: boolean }) {

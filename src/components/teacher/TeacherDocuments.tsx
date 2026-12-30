@@ -33,9 +33,9 @@ export function TeacherDocuments({ teacherId, schoolYear, assignments, loadError
         </TabsList>
         <TabsContent value="assignment" className="space-y-4">
           <p className="text-sm text-muted-foreground">Einsatznachweise im Schuljahr {schoolYear}. Zusammenhängende Tage derselben Zuweisung werden in einem PDF zusammengefasst.</p>
-          {loadError && <p role="status" className="text-sm text-destructive">Die Nachweisliste konnte nicht aktualisiert werden. Angezeigt wird gegebenenfalls der zuletzt geladene Stand.</p>}
+          {loadError && <p role="status" className="text-sm text-destructive">Die Nachweisliste konnte nicht aktualisiert werden. {assignments.length > 0 && 'Angezeigt wird der zuletzt geladene Stand.'}</p>}
           <div className="max-h-[32rem] overflow-y-auto pr-1 custom-scrollbar">
-            <AssignmentProofList assignments={assignments} />
+            {!(loadError && assignments.length === 0) && <AssignmentProofList assignments={assignments} />}
           </div>
           {assignments.length > 0 && <a href={`/api/teachers/${encodeURIComponent(teacherId)}/export`} className={buttonVariants({ variant: 'outline', className: 'w-full' })}><FileDown className="size-4" />Zusätzlich als Excel exportieren</a>}
         </TabsContent>

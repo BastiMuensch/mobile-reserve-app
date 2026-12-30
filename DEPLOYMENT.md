@@ -395,12 +395,13 @@ Ab da prüft die App stündlich, ob die Bereinigung fällig ist, und führt sie 
 | **30 Tage** | Freitext-Begründung wird gelöscht (auf `null` gesetzt) – kann Gesundheitsangaben enthalten (Art. 9 DSGVO) | `Absence.reason` |
 | **30 Tage nach letzter Änderung** | Abgeschlossene bzw. endgültig fehlgeschlagene Maildatensätze löschen; offene Sendungen bleiben erhalten | `EmailOutbox` |
 | **7 Tage nach Anlage** | Nicht mehr referenzierte Uploads samt Metadaten löschen; noch verwendete Dateien bleiben erhalten | `UploadedAsset` und zugehörige Dateien |
-| **400 Tage** | Datensatz wird vollständig gelöscht | Assignments, Requests, Absences (der Rest des Datensatzes), Push-Abos (`PushSubscription`) |
+| **400 Tage** | Datensatz wird vollständig gelöscht | Assignments, Requests, Absences (der Rest des Datensatzes) |
+| **400 Tage nach letzter Bestätigung durch das Gerät** | Verwaistes Push-Abo wird gelöscht | `PushSubscription` |
 | **400 Tage nach Ende** | Beendeter Abwesenheitszeitraum wird gelöscht | `LeavePeriod` (laufende Zeiträume ohne Enddatum bleiben unberührt) |
 | **400 Tage nach Schuljahresende** | Gespeicherte Monatsmeldungen und nicht mehr referenzierte Schuljahresprofile einschließlich Meldeeinstellungen werden gelöscht | `GovernmentReport`, `Teacher`, `ReserveReportingPeriod` |
 | **30 Tage nach Ablauf, Nutzung oder Widerruf** | Nicht mehr nutzbare Zugangslinks werden gelöscht | `TeacherInvitation`, `PasswordResetToken` |
 
-Bei Anforderungen beginnt die Frist mit dem fachlichen Abschluss (Enddatum, vorzeitiges Abschlussdatum oder einzelner Einsatztag); offene Anforderungen ohne Abschluss bleiben erhalten. Bei Ausfällen zählt der Ausfalltag, bei Push-Abos das Anlagedatum. Fristen werden auf Tagesgrenzen normalisiert. Für Schuljahresbestände gilt der 31. August des jeweiligen Endjahres; gelöscht wird nach Ablauf der 400 vollen Kalendertage im nächsten Bereinigungslauf.
+Bei Anforderungen beginnt die Frist mit dem fachlichen Abschluss (Enddatum, vorzeitiges Abschlussdatum oder einzelner Einsatztag); offene Anforderungen ohne Abschluss bleiben erhalten. Bei Ausfällen zählt der Ausfalltag, bei Push-Abos die letzte Bestätigung durch das Gerät (`lastSeenAt`): Sie wird beim Aktivieren und beim Öffnen des Dashboards höchstens einmal täglich erneuert. Bestehende Abos beginnen mit der Migration `20261229120000_push_last_seen` neu. Fristen werden auf Tagesgrenzen normalisiert. Für Schuljahresbestände gilt der 31. August des jeweiligen Endjahres; gelöscht wird nach Ablauf der 400 vollen Kalendertage im nächsten Bereinigungslauf.
 
 Schuljahresprofile bleiben erhalten, solange noch Einsätze, Ausfallmeldungen oder Abwesenheitszeiträume daran hängen. Ein Lehrkraftzugang wird nur entfernt, wenn nach der Bereinigung kein weiteres Schuljahresprofil ihn benötigt. Ungültige Schuljahresangaben werden nicht automatisch gelöscht. Die fachlichen Daten werden in einer gemeinsamen serialisierbaren Transaktion bereinigt. Danach folgen Maildatensätze und verwaiste Uploads. Zeitplan und externer Aufruf führen dieselben Schritte aus. Der Erfolgszeitpunkt wird erst nach Abschluss aller Schritte aktualisiert. Dateisystemfehler sind nicht rückrollbar; die noch vorhandenen Upload-Metadaten ermöglichen einen erneuten Löschversuch. Ergebniszahlen umfassen auch Klassen-, Dringlichkeits- und Absagetexte, Maildatensätze und Uploads.
 
@@ -606,16 +607,24 @@ ungeprüft entfernt werden.
 
 ### Laufzeit der Anmeldung in Browser und PWA
 
-Anmeldetoken und Sitzungscookie gelten jeweils 90 Tage. Beim Öffnen und bei
-aktiver Nutzung verlängert die App eine noch gültige Sitzung auf weitere 90 Tage.
+Anmeldetoken und Sitzungscookie gelten für Schulen und Mobile Reserven 90 Tage,
+für das Schulamt 7 Tage. Beim Öffnen und bei aktiver Nutzung verlängert die App
+eine noch gültige Sitzung um dieselbe Dauer. Schulamtssitzungen, die vor dieser
+Version mit 90 Tagen ausgestellt wurden, enden ebenfalls nach 7 Tagen ohne Nutzung.
 Die Verlängerung erfolgt über `POST /api/auth/refresh`, nach erfolgreicher
 Kontoprüfung und höchstens einmal pro Stunde je geöffneter App-Ansicht.
 Hintergrundaktualisierungen und Pushnachrichten allein verlängern die Sitzung
 nicht. Abgelaufene Sitzungen, gesperrte Konten und durch Passwortzurücksetzung
-entwertete Sitzungen werden nicht verlängert.
+entwertete Sitzungen werden nicht verlängert. Unter „Passwort & Geräte“
+(`/konto/passwort`) kann jede Rolle ihr Passwort ändern und alle anderen Geräte
+abmelden; dabei werden auch deren Push-Abos gelöscht.
+
+Nach fünf Fehlversuchen innerhalb von 15 Minuten ist die Anmeldung für diese
+E-Mail-Adresse nur von derselben Herkunft aus gesperrt. Das setzt voraus, dass der
+Reverse Proxy `X-Forwarded-For` mit der echten Adresse überschreibt.
 
 Nach Bereitstellung dieser Version werden auch noch gültige 30-Tage-Sitzungen
-beim nächsten Öffnen mit dem aktualisierten App-Code auf 90 Tage verlängert.
+von Schulen und Mobilen Reserven beim nächsten Öffnen auf 90 Tage verlängert.
 Bereits abgelaufene Sitzungen erfordern eine neue Anmeldung. Eine
 Datenbankmigration ist für diese Änderung nicht erforderlich. Die Löschfristen
 für Betriebsdaten bleiben davon unabhängig.

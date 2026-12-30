@@ -7,6 +7,7 @@ Mit dem lokalen Code abgeglichen: 14.11.2026. Nur betroffene Abschnitte lesen; d
 - Eine Installation verwaltet genau ein Schulamt. `SCHULAMT`, `SCHOOL` und `TEACHER` sind Webrollen; `ADMIN` bleibt nur für Altbestände erhalten.
 - Rolle allein reicht nicht: Schule, Lehrkraft, Bedarf und Dateien müssen zur berechtigten Ressource gehören. IDs aus dem Client begründen keinen Zugriff.
 - Sitzungen prüfen den aktuellen Kontostand und `sessionVersion`. Deaktivierung, Passwortreset und erzwungener Passwortwechsel dürfen nicht durch alte Cookies umgangen werden.
+- Sitzungsdauer ohne Nutzung: 90 Tage für `SCHOOL` und `TEACHER`, 7 Tage für `SCHULAMT`. Anmeldesperren gelten je E-Mail-Adresse und Herkunft, damit Dritte kein Konto von außen sperren können.
 
 Quellen: [auth.ts](../src/lib/auth.ts), [webRoles.ts](../src/lib/webRoles.ts), jeweilige API-Route. Tests: [sessionAuth.test.ts](../tests/sessionAuth.test.ts), [webRoles.test.ts](../tests/webRoles.test.ts).
 
