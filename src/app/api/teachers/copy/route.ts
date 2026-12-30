@@ -54,7 +54,7 @@ async function availableSourceYears(schulamtId: string, targetYear: string): Pro
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== "SCHULAMT") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
   }
 
   const searchParams = new URL(request.url).searchParams;
@@ -127,7 +127,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== "SCHULAMT") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
   }
 
   const parsed = copySchema.safeParse(await request.json().catch(() => null));

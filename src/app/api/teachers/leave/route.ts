@@ -64,12 +64,12 @@ async function resolveTeacher(
     return { teacher };
   }
 
-  return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  return { error: NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 }) };
 }
 
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   const resolved = await resolveTeacher(userSession, searchParams.get('teacherId') ?? undefined);
@@ -98,7 +98,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const parsed = LeaveSchema.safeParse(await request.json());
@@ -165,7 +165,7 @@ export async function POST(request: Request) {
         : resolveTeacherNotificationRecipient(teacher);
       const subject = reportedBy === 'TEACHER' ? `Längere Abwesenheit gemeldet: ${teacher.name}` : 'Längere Abwesenheit eingetragen';
       const body = reportedBy === 'TEACHER'
-        ? `Die Lehrkraft ${teacher.name} hat eine längere Abwesenheit gemeldet.\n\nZeitraum: ${range}\n\nIn diesem Zeitraum lagen ${cancelled.length} Einsätze, die automatisch storniert wurden. Die betroffenen Anforderungen stehen wieder zur Besetzung bereit.`
+        ? `Die Lehrkraft ${teacher.name} hat eine längere Abwesenheit gemeldet.\n\nZeitraum: ${range}\n\nIn diesem Zeitraum lagen ${cancelled.length} Einsätze, die automatisch storniert wurden. Die betroffenen Bedarfe stehen wieder zur Besetzung bereit.`
         : `Für Sie wurde eine längere Abwesenheit hinterlegt.\n\nZeitraum: ${range}\n\nSie werden in diesem Zeitraum nicht für Einsätze eingeplant.`;
       const queued = recipient ? await enqueueEmailInTransaction(tx, { to: recipient, subject, body, schulamtId: teacher.stammschule?.schulamtId || undefined }) : null;
       return {

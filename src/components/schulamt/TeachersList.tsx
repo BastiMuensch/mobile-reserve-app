@@ -130,7 +130,7 @@ export function TeachersList({
         <div className="grid grid-cols-1 min-[1200px]:grid-cols-2 min-[1800px]:grid-cols-3 gap-5">
           {visibleTeachers.length === 0 && (
             <p className="col-span-full text-muted-foreground italic py-4">
-              Keine Lehrkraft entspricht der Auswahl.
+              {filteredTeachers.length === 0 && !searchTeacherQuery ? 'In diesem Schuljahr sind noch keine Mobilen Reserven angelegt.' : 'Keine Mobile Reserve entspricht der Auswahl.'}
             </p>
           )}
           {visibleTeachers.map(teacher => {

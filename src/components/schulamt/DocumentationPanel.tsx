@@ -43,7 +43,7 @@ export function DocumentationPanel({
           <FullBackupButton />
           <RestoreBackupButton busy={isRestoringBackup} onLegacyRestore={handleRestoreBackup} />
           </div>
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Datei und Backup-Passwort getrennt sicher aufbewahren. Beim Wiederherstellen erkennen wir das Format automatisch. Pangolin und DNS sichert der Serverbetreiber separat.</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Datei und Backup-Passwort getrennt sicher aufbewahren. Beim Wiederherstellen erkennen wir das Format automatisch. Netzwerk- und Adresseinstellungen des Servers sind nicht enthalten; darum kümmert sich die Serverbetreuung.</p>
         </CardContent>
       </Card>
 
@@ -100,7 +100,7 @@ export function DocumentationPanel({
             <AlertTriangle className="w-5 h-5" /> Alle Bedarfe und Einsätze löschen
           </CardTitle>
           <CardDescription>
-            Löscht <strong>alle</strong> Anfragen und Zuweisungen dieses Schulamts endgültig.
+            Löscht <strong>alle</strong> Bedarfe und Zuweisungen dieses Schulamts endgültig.
             Dies betrifft alle Schuljahre, nicht nur {selectedYear}. Für einen Schuljahreswechsel ist das nicht erforderlich.
             Lehrkräfte und Schulen bleiben erhalten. Ziehen Sie vorher unbedingt ein Backup –
             die Aktion lässt sich nicht rückgängig machen.

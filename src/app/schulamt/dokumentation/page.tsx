@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/errorMessage";
 
 /**
  * Nachweis- und Dokumentationsseite: tägliches Backup, CSV-Export für die Abrechnung und
@@ -71,7 +72,7 @@ export default function SchulamtDokumentationPage() {
       toast({ variant: "success", title: "Backup erfolgreich wiederhergestellt!" });
       refresh();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "Fehler beim Verarbeiten der Backup-Datei.";
+      const msg = errorMessage(e, "Fehler beim Verarbeiten der Backup-Datei.");
       toast({ variant: "error", title: msg });
     } finally {
       setIsRestoringBackup(false);
@@ -110,7 +111,7 @@ export default function SchulamtDokumentationPage() {
       refresh();
       toast({ variant: "success", title: "System wurde erfolgreich zurückgesetzt." });
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : "Fehler beim Zurücksetzen des Systems.";
+      const msg = errorMessage(error, "Fehler beim Zurücksetzen des Systems.");
       toast({ variant: "error", title: msg });
     } finally {
       setIsResetting(false);
@@ -134,7 +135,7 @@ export default function SchulamtDokumentationPage() {
                 ⚠️ Alle Bedarfe und Einsätze endgültig löschen?
               </DialogTitle>
               <DialogDescription>
-                ACHTUNG: Dies löscht ALLE Anfragen und Zuweisungen dieses Schulamts über sämtliche Schuljahre dauerhaft.
+                ACHTUNG: Dies löscht ALLE Bedarfe und Zuweisungen dieses Schulamts über sämtliche Schuljahre dauerhaft.
                 Diese Aktion kann nicht rückgängig gemacht werden. Bitte sichern Sie vorher ein Backup.
               </DialogDescription>
             </DialogHeader>

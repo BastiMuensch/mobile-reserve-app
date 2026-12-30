@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { handleUnauthorized } from '@/lib/authClient';
 import type { ReserveAssignmentGroup, SchoolReservesData } from '@/lib/schoolReserves';
+import { errorMessage } from '@/lib/errorMessage';
 
 const phaseLabels = { CURRENT: 'Heute im Einsatz', PLANNED: 'Geplant', ENDED: 'Beendet', CANCELLED: 'Entfallen' };
 const dateFormatter = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
@@ -62,7 +63,7 @@ export default function SchoolReservesPage() {
       if (!controller.signal.aborted) setData(result);
     } catch (cause) {
       if (controller.signal.aborted) return;
-      setError(cause instanceof Error ? cause.message : 'Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.');
+      setError(errorMessage(cause, 'Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.'));
     } finally {
       if (controllerRef.current === controller) setLoading(false);
     }
@@ -92,7 +93,7 @@ export default function SchoolReservesPage() {
       setData(current => current ? { ...current, reserveNotificationsEnabled: result.reserveNotificationsEnabled } : current);
       toast({ variant: 'success', title: enabled ? 'E-Mail-Benachrichtigungen aktiviert.' : 'E-Mail-Benachrichtigungen deaktiviert.' });
     } catch (cause) {
-      toast({ variant: 'error', title: cause instanceof Error ? cause.message : 'Die Einstellung konnte nicht gespeichert werden.' });
+      toast({ variant: 'error', title: errorMessage(cause, 'Die Einstellung konnte nicht gespeichert werden.') });
     } finally {
       savingRef.current = false;
       setSaving(false);

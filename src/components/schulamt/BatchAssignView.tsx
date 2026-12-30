@@ -24,6 +24,8 @@ import {
   type BatchPlanSwap,
 } from "@/lib/batchPlanClient";
 import { toLocalDateInputValue } from "@/lib/dateKey";
+import { countLabel } from "@/lib/countLabel";
+import { joinNotificationWarnings } from "@/lib/notificationWarnings";
 import { applyBatchRejection, batchRejectionDays, canRejectBatchRequest, updateBatchExclusionsAfterRejection } from "@/lib/batchPlanRejection";
 import { requestPriorityLabel } from "@/lib/requestPriority";
 import { hasWeeklyRequestSchedule, requestLessonSummary } from "@/lib/requestLessonSummary";
@@ -282,7 +284,7 @@ function SegmentRow({ requestId, segmentIndex, segment, swaps, onSwap, hasConfli
             if (chosen) onSwap(requestId, segmentIndex, chosen.teacherId, chosen.name);
           }}
         >
-          <SelectTrigger size="sm" className="ml-auto max-w-full">
+          <SelectTrigger size="sm" className="ml-auto max-w-full" aria-label={`Reserve für ${formatSegmentDays(segment.entries)} wählen, ausgewählt: ${effective.teacherName}`}>
             <SelectValue>{(value: string) => labelsById.get(value) ?? value}</SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -339,7 +341,7 @@ function RequestProposalRow({ proposal, row, checked, onToggle, swaps, onSwap, c
           onChange={onToggle}
           disabled={disabled}
           className="h-4 w-4 rounded border-border accent-primary mt-0.5 shrink-0"
-          aria-label={`Anforderung für ${row?.substitutedTeacher || "unbekannte Lehrkraft"} ${row ? formatRequestRange(row) : ""} in die Freigabe aufnehmen`}
+          aria-label={`Bedarf für ${row?.substitutedTeacher || "unbekannte Lehrkraft"} ${row ? formatRequestRange(row) : ""} in die Freigabe aufnehmen`}
         />
         <div className="flex-1 min-w-0 space-y-2">
           <h3 className="break-words text-sm font-semibold text-foreground">
@@ -406,7 +408,7 @@ function RejectionControls({ requestId, openDays, isOpen, draft, scope, disabled
           <option value="all">Alle offenen Tage im Vorschlagszeitraum ({openDays.length})</option>
           {openDays.map(day => <option key={day.date} value={day.date}>{formatShortDay(day.date)} · {day.hours} Std.</option>)}
         </select>
-        <p className="text-xs text-muted-foreground">{refusalDays.length} Tag(e) · {refusalDays.reduce((sum, day) => sum + day.hours, 0)} offene Std. Weitere Tage außerhalb dieser Auswahl bleiben bestehen.</p>
+        <p className="text-xs text-muted-foreground">{countLabel(refusalDays.length, 'Tag', 'Tage')} · {refusalDays.reduce((sum, day) => sum + day.hours, 0)} offene Std. Weitere Tage außerhalb dieser Auswahl bleiben bestehen.</p>
       </div>
       <Label htmlFor={`refusal-reason-${requestId}`}>Begründung für die Schule (optional)</Label>
       <Textarea
@@ -537,8 +539,8 @@ export function BatchSchoolCard({
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-4 px-5 pb-4 sm:px-6">
         <div className="min-w-0">
           <CardTitle className="text-lg flex items-center gap-2 flex-wrap">
-            {school.schoolName}
-            <span className="text-xs font-normal text-muted-foreground">{school.coverage.totalRequests} {school.coverage.totalRequests === 1 ? "Anforderung" : "Anforderungen"}</span>
+            <h2>{school.schoolName}</h2>
+            <span className="text-xs font-normal text-muted-foreground">{school.coverage.totalRequests} {school.coverage.totalRequests === 1 ? "Bedarf" : "Bedarfe"}</span>
           </CardTitle>
           <p aria-label="Gesamtabdeckung der Schule" className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
             <span><strong className="font-semibold">{school.coverage.requiredHours} Std.</strong> Bedarf</span>
@@ -550,7 +552,7 @@ export function BatchSchoolCard({
           {cancelledHours > 0 && <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">{cancelledHours} Reststunden {isDone ? "abgesagt" : "zur Absage bei Freigabe vorgesehen"}.</p>}
           {isDone ? (
             <CardDescription className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-medium mt-1">
-              <CheckCircle2 className="w-4 h-4" /> Freigegeben: {approvedInfo.requests} Anforderung(en), {approvedInfo.assignments} Einsätze
+              <CheckCircle2 className="w-4 h-4" /> Freigegeben: {countLabel(approvedInfo.requests, 'Bedarf', 'Bedarfe')}, {countLabel(approvedInfo.assignments, 'Einsatz', 'Einsätze')}
             </CardDescription>
           ) : (
             <CardDescription className="mt-2 text-xs">
@@ -847,7 +849,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
     try {
       confirmed = await confirm({
         title: `${school.schoolName} freigeben?`,
-        description: `${summary.requests} Anforderung(en) für ${summary.teachers} Lehrkraft/Lehrkräfte: ${summary.days} Einsatztag(e), ${summary.hours} Stunden. Termine: ${summary.dateRanges.join(', ').replace(/\.$/, '')}. Die betroffenen Lehrkräfte werden per E-Mail benachrichtigt.${data?.reserveShortageMode ? " Wegen Reservemangels werden die Reststunden der besetzten Tage abgesagt und der Schule mitgeteilt." : ""}`,
+        description: `${countLabel(summary.requests, 'Bedarf', 'Bedarfe')} für ${countLabel(summary.teachers, 'Lehrkraft', 'Lehrkräfte')}: ${countLabel(summary.days, 'Einsatztag', 'Einsatztage')}, ${countLabel(summary.hours, 'Stunde', 'Stunden')}. Termine: ${summary.dateRanges.join(', ').replace(/\.$/, '')}. Die betroffenen Lehrkräfte werden benachrichtigt.${data?.reserveShortageMode ? " Wegen Reservemangels werden die Reststunden der besetzten Tage abgesagt und der Schule mitgeteilt." : ""}`,
         confirmLabel: hasDistanceFallback ? "Mit Ausweichbesetzung freigeben" : "Freigeben",
       });
     } finally {
@@ -890,14 +892,11 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
         return;
       }
 
-      const successWarnings = [
-        ...(Array.isArray(body.warnings) ? body.warnings : []),
-        ...(Array.isArray(body.notificationWarnings) ? body.notificationWarnings : []),
-      ];
+      const successWarnings = joinNotificationWarnings(body.warnings, body.notificationWarnings);
       toast({
-        variant: successWarnings.length > 0 ? "info" : "success",
-        title: successWarnings.length > 0 ? "Freigabe gespeichert – Hinweise prüfen" : "Freigabe gespeichert",
-        description: `${successWarnings.join(" ") || `${body.requests} Anforderung(en), ${body.assignments} Einsätze angelegt.`}${isCurrentPlan ? "" : " Der sichtbare Vorschlag wurde inzwischen geändert."}`,
+        variant: successWarnings ? "info" : "success",
+        title: successWarnings ? "Freigabe gespeichert – Hinweise prüfen" : "Freigabe gespeichert",
+        description: `${successWarnings || `${countLabel(body.requests, "Bedarf", "Bedarfe")}, ${countLabel(body.assignments, "Einsatz", "Einsätze")} angelegt.`}${isCurrentPlan ? "" : " Der sichtbare Vorschlag wurde inzwischen geändert."}`,
       });
       if (isCurrentPlan) {
         setApprovedSchools(prev => ({ ...prev, [payload.schoolId]: { requests: body.requests, assignments: body.assignments, payload } }));
@@ -945,7 +944,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
     try {
       const confirmed = await confirm({
         title: `Bedarf für ${row.substitutedTeacher || "die angegebene Lehrkraft"} absagen?`,
-        description: `${school.schoolName}: ${days.length} Tag(e), ${days.reduce((sum, day) => sum + day.hours, 0)} offene Stunden. Termine: ${days.map(day => `${formatDay(`${day.date}T12:00:00`)} (${day.hours} Std.)`).join(", ")}. Die Absage gilt ausschließlich für diese Tage; bestehende Einsätze und weitere Tage bleiben erhalten. Die Schule wird per E-Mail informiert.${reason ? ` Begründung: ${reason}` : ""}`,
+        description: `${school.schoolName}: ${countLabel(days.length, 'Tag', 'Tage')}, ${days.reduce((sum, day) => sum + day.hours, 0)} offene Stunden. Termine: ${days.map(day => `${formatDay(`${day.date}T12:00:00`)} (${day.hours} Std.)`).join(", ")}. Die Absage gilt ausschließlich für diese Tage; bestehende Einsätze und weitere Tage bleiben erhalten. Die Schule wird informiert.${reason ? ` Begründung: ${reason}` : ""}`,
         confirmLabel: "Verbindlich absagen",
         variant: "destructive",
       });
@@ -968,7 +967,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
       toast({
         variant: body.notificationWarning ? "info" : "success",
         title: body.notificationWarning ? "Absage gespeichert – Benachrichtigung prüfen" : "Absage gespeichert",
-        description: body.notificationWarnings?.join(" ") || `${days.length} Tag(e) abgesagt. Die Benachrichtigung wurde verarbeitet.`,
+        description: joinNotificationWarnings(body.notificationWarnings) || `${countLabel(days.length, "Tag", "Tage")} abgesagt. Die Benachrichtigung wurde verarbeitet.`,
       });
       if (generation !== requestGeneration.current) return;
       planRevision.current += 1;
@@ -1001,7 +1000,7 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
       <Card className="border-border/70 bg-white py-5 dark:bg-card">
         <CardHeader className="px-5 pb-4 sm:px-6">
           <CardTitle className="text-xl flex items-center gap-2">
-            <Wand2 className="w-5 h-5 text-muted-foreground" /> Besetzungsvorschläge
+            <Wand2 className="w-5 h-5 text-muted-foreground" /> Zeitraum planen
           </CardTitle>
           <CardDescription>
             Offene Bedarfe für den gewählten Zeitraum planen und anschließend je Schule freigeben.
@@ -1039,9 +1038,9 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
           {data && <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Bei der Neuberechnung bleiben ausgewählte Lehrkräfte und Tage erhalten. Abgewählte Bedarfe werden zurückgestellt. „Alles neu planen“ setzt diese Auswahl zurück.</p>}
           <details className="mt-2 text-xs text-muted-foreground">
             <summary className="min-h-9 cursor-pointer py-2">Planungshinweise</summary>
-            <p className="max-w-3xl pb-2 leading-relaxed">Die Vorschläge berücksichtigen fachliche Eignung, Stammschule, Dringlichkeit und möglichst durchgehende Einsätze. Das gewählte Planungsende begrenzt alle vorgeschlagenen Einsatztage. Laufende Anforderungen ohne Enddatum werden für die nächsten fünf Arbeitstage geplant, höchstens bis zum Planungsende. Erst „Freigeben“ speichert Einsätze und benachrichtigt die Lehrkräfte.</p>
+            <p className="max-w-3xl pb-2 leading-relaxed">Die Vorschläge berücksichtigen fachliche Eignung, Stammschule, Dringlichkeit und möglichst durchgehende Einsätze. Das gewählte Planungsende begrenzt alle vorgeschlagenen Einsatztage. Laufende Bedarfe ohne Enddatum werden für die nächsten fünf Arbeitstage geplant, höchstens bis zum Planungsende. Erst „Freigeben“ speichert Einsätze und benachrichtigt die Lehrkräfte.</p>
           </details>
-          {isPastSchoolYear && <p role="status" className="mt-3 text-sm text-muted-foreground">Für das vergangene Schuljahr ist keine aktuelle Besetzungsvorschläge möglich. Wechseln Sie zu einem laufenden oder zukünftigen Schuljahr.</p>}
+          {isPastSchoolYear && <p role="status" className="mt-3 text-sm text-muted-foreground">Für das vergangene Schuljahr sind keine Besetzungsvorschläge möglich. Wechseln Sie zu einem laufenden oder zukünftigen Schuljahr.</p>}
         </CardContent>
       </Card>
 
@@ -1053,17 +1052,17 @@ export function BatchAssignView({ schoolYear }: { schoolYear: string }) {
         <p className="text-xs text-muted-foreground" role="status">
           {data.reserveShortageMode && <span className="block mb-2 font-medium text-amber-800 dark:text-amber-300">Mangel an Reserven ist in den Schulamt-Einstellungen aktiviert: Besetzte Tage werden abgeschlossen; ihre Reststunden werden bei Freigabe abgesagt und der Schule mitgeteilt.</span>}
           Vorschlagszeitraum: {formatDay(`${data.from}T12:00:00`)} bis {formatDay(`${data.until}T12:00:00`)} · Schuljahr {data.schoolYear} · Modus {data.generalMatchingEnabled ? 'Allgemein' : 'Fachgenau'}
-          {data.retainedRequestIds.length > 0 && <span className="block mt-1 text-primary">{data.retainedRequestIds.length} {data.retainedRequestIds.length === 1 ? "ausgewählte Anforderung unverändert übernommen" : "ausgewählte Anforderungen unverändert übernommen"}.</span>}
+          {data.retainedRequestIds.length > 0 && <span className="block mt-1 text-primary">{data.retainedRequestIds.length} {data.retainedRequestIds.length === 1 ? "ausgewählter Bedarf unverändert übernommen" : "ausgewählte Bedarfe unverändert übernommen"}.</span>}
         </p>
       )}
 
       {hasRun && data && data.schools.length === 0 && (
-        <p className="text-muted-foreground italic py-4 text-center">Keine offenen Anforderungen bis zum gewählten Planungsende.</p>
+        <p className="text-muted-foreground italic py-4 text-center">Keine offenen Bedarfe bis zum gewählten Planungsende.</p>
       )}
 
       {data && refusedDaysCount > 0 && (
         <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
-          <p className="font-semibold">{refusedDaysCount} Tag(e) abgesagt · Vorschläge neu berechnen</p>
+          <p className="font-semibold">{countLabel(refusedDaysCount, 'Tag', 'Tage')} abgesagt · Vorschläge neu berechnen</p>
           <p className="mt-1">Mit „Auswahl behalten & neu berechnen“ können freie Reserven anderen Bedarfen vorgeschlagen werden. Absagen lassen sich in der Bedarfsübersicht zurücknehmen.</p>
         </div>
       )}

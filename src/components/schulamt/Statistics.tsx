@@ -89,7 +89,7 @@ export function Statistics({ requests }: { requests: RequestData[] }) {
         {/* Priority Pie Chart */}
         <Card className="min-w-0 border-border/70 bg-white py-5 dark:bg-card">
           <CardHeader className="px-5 sm:px-6">
-            <CardTitle className="text-foreground">Gründe für Anforderungen</CardTitle>
+            <CardTitle className="text-foreground">Gründe für Bedarfe</CardTitle>
           </CardHeader>
           <CardContent className="h-[300px] min-w-0 px-3 sm:px-6">
             {priorityData.length > 0 ? (

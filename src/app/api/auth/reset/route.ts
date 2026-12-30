@@ -139,7 +139,7 @@ export async function POST(request: Request) {
 
     const resetLink = `${baseUrl}/reset?token=${token}`;
 
-    const emailBody = `Hallo,\n\nfür Ihr Konto im Mobile Reserven Portal wurde ein Zurücksetzen des Passworts angefordert.\n\nKlicken Sie auf folgenden Link, um ein neues Passwort zu vergeben (gültig für 1 Stunde):\n\n${resetLink}\n\nWenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.`;
+    const emailBody = `Hallo,\n\nfür Ihr Konto bei MobileReserve.digital wurde ein Zurücksetzen des Passworts angefordert.\n\nKlicken Sie auf folgenden Link, um ein neues Passwort zu vergeben (gültig für 1 Stunde):\n\n${resetLink}\n\nWenn Sie diese Anfrage nicht gestellt haben, können Sie diese E-Mail ignorieren.`;
 
     let schulamtId: string | undefined;
     if (user.role === 'SCHULAMT') schulamtId = user.id;

@@ -11,7 +11,7 @@ const ipLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 20 
 const ConfirmSchema = z.object({
   token: z.string().min(1, 'Token ist erforderlich'),
   password: z.string().min(12, 'Passwort muss mindestens 12 Zeichen lang sein').max(200)
-    .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Passwort darf höchstens 72 UTF-8-Bytes lang sein.'),
+    .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Passwort darf höchstens 72 Zeichen lang sein. Umlaute und Sonderzeichen zählen mehrfach.'),
 });
 
 const INVALID_TOKEN_ERROR = 'Der Link ist ungültig oder abgelaufen. Bitte fordern Sie einen neuen Link an.';

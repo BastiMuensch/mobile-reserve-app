@@ -91,8 +91,8 @@ if (!testDbUrl) {
       assert.equal(mail.to, f.home.user!.email);
       assert.match(mail.body, /Reserve Muster/);
       assert.match(mail.body, /Einsatzschule/);
-      assert.match(mail.body, /21\.9\.2026/);
-      assert.match(mail.body, /22\.9\.2026/);
+      assert.match(mail.body, /21\.09\.2026/);
+      assert.match(mail.body, /22\.09\.2026/);
       assert.doesNotMatch(mail.body, /Privater Vertretungsname|Vertraulicher Kommentar/);
       assert.deepEqual((await prisma.assignment.findMany({ where: { teacherId: f.teacher.id } })).map(a => a.status), ['PENDING', 'PENDING']);
     } finally { await cleanup(f); }
@@ -209,9 +209,9 @@ if (!testDbUrl) {
       assert.equal((await replay.json()).alreadyAccepted, true);
       const mails = (await homeMails(f)).filter(mail => /bestätigt/.test(mail.subject));
       assert.equal(mails.length, 1);
-      assert.match(mails[0].body, /21\.9\.2026/);
-      assert.match(mails[0].body, /22\.9\.2026/);
-      assert.doesNotMatch(mails[0].body, /28\.9\.2026/);
+      assert.match(mails[0].body, /21\.09\.2026/);
+      assert.match(mails[0].body, /22\.09\.2026/);
+      assert.doesNotMatch(mails[0].body, /28\.09\.2026/);
       const outbox = await prisma.emailOutbox.findMany({ where: { schulamtId: f.tenant.id } });
       const officeMails = outbox.map(row => JSON.parse(revealSecret(row.payloadEncrypted!)))
         .filter(mail => mail.to === f.tenant.email && /bestätigt/.test(mail.subject));

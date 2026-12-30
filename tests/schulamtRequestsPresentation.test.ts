@@ -29,7 +29,7 @@ test('overview defaults to chronological request and assignment order', () => {
     { id: 'early', requestId: earlier.id, teacherId: 't1', date: '2099-10-05', hours: 3, status: 'ACCEPTED' },
   ] };
   const filledHtml = render([filled], filled);
-  assert.ok(filledHtml.indexOf('5.10.2099 - 3h') < filledHtml.indexOf('7.10.2099 - 3h'));
+  assert.ok(filledHtml.indexOf('05.10.2099 · 3 Std.') < filledHtml.indexOf('07.10.2099 · 3 Std.'));
 });
 
 test('ongoing requests offer individual open dates and preserve reversal for a refused day', () => {
@@ -69,7 +69,7 @@ const multiDayRequest: RequestData = {
 test('fully staffed multiday requests leave the open list even when stored status is stale', () => {
   const html = render([multiDayRequest]);
   assert.match(html, /Keine offenen Bedarfe gefunden/);
-  assert.match(html, /Besetzte Bedarfe ansehen \(1\)/);
+  assert.match(html, /Bedarfe mit Zuweisung ansehen \(1, auch teilweise besetzte\)/);
   assert.match(html, /Vollständig besetzt/);
   assert.match(html, /1\/2 bestätigt/);
   assert.match(html, /Nicht bestätigt: Alexandra Muster-Lehrkraft/);
@@ -80,7 +80,7 @@ test('partial multiday staffing also appears below with its reserve, missing con
   const partial = { ...multiDayRequest, assignments: multiDayRequest.assignments.slice(0, 1) };
   const html = render([partial]);
   assert.doesNotMatch(html, /Keine offenen Bedarfe gefunden/);
-  const assignedSection = html.slice(html.indexOf('Besetzte Bedarfe ansehen'));
+  const assignedSection = html.slice(html.indexOf('Bedarfe mit Zuweisung ansehen'));
   assert.match(assignedSection, /Teilweise besetzt/);
   assert.match(assignedSection, /0\/1 bestätigt/);
   assert.match(assignedSection, /Nicht bestätigt: Alexandra Muster-Lehrkraft/);
@@ -102,7 +102,7 @@ test('a cancelled assignment reopens the multiday request and is excluded from a
   const reopened = { ...multiDayRequest, status: 'FILLED', assignments: multiDayRequest.assignments.map((assignment, index) => index === 0 ? { ...assignment, status: 'REJECTED' } : assignment) };
   const html = render([reopened], reopened);
   assert.doesNotMatch(html, /Keine offenen Bedarfe gefunden/);
-  const assignedSection = html.slice(html.indexOf('Besetzte Bedarfe ansehen'));
+  const assignedSection = html.slice(html.indexOf('Bedarfe mit Zuweisung ansehen'));
   assert.match(assignedSection, /1\/1 bestätigt/);
   assert.doesNotMatch(assignedSection, /Storniert \(Ausfall\)/);
   assert.doesNotMatch(assignedSection, /Nicht bestätigt:/);
@@ -190,8 +190,8 @@ test('office assignment rows retain the German calendar day on a western device 
     process.env.TZ = 'America/Los_Angeles';
     const request = { ...openRequest, date: '2026-11-09', isOpenEnded: false, schedule: undefined, assignments: [{ id: 'november-day', teacherId: teacher.id, requestId: openRequest.id, teacher, date: '2026-11-09T00:00:00.000Z', hours: 2, status: 'ACCEPTED' }] };
     const html = render([request], request);
-    assert.match(html, /Mo\., 09\.11\.2026 - 2h/);
-    assert.doesNotMatch(html, /0?8\.11\.2026 - 2h/);
+    assert.match(html, /Mo\., 09\.11\.2026 · 2 Std\./);
+    assert.doesNotMatch(html, /0?8\.11\.2026 · 2 Std\./);
   } finally {
     if (previousTimezone === undefined) delete process.env.TZ;
     else process.env.TZ = previousTimezone;

@@ -361,7 +361,7 @@ const BackupBodySchema = z.object({
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const ip = getClientIp(request);
@@ -490,7 +490,7 @@ export async function POST(request: Request) {
     if ((requests ?? []).some(r => !importedSchoolIds.has(r.schoolId))) {
       await cleanupWrittenFiles(writtenFiles);
       return NextResponse.json(
-        { error: 'Ungültiges Backup: Eine Anforderung referenziert eine Schule, die nicht Teil des Backups ist.' },
+        { error: 'Ungültiges Backup: Ein Bedarf verweist auf eine Schule, die nicht Teil des Backups ist.' },
         { status: 400 }
       );
     }
@@ -498,7 +498,7 @@ export async function POST(request: Request) {
     if ((assignments ?? []).some(a => !importedRequestIds.has(a.requestId) || !importedTeacherIds.has(a.teacherId))) {
       await cleanupWrittenFiles(writtenFiles);
       return NextResponse.json(
-        { error: 'Ungültiges Backup: Eine Zuweisung referenziert eine Anforderung oder Lehrkraft, die nicht Teil des Backups ist.' },
+        { error: 'Ungültiges Backup: Eine Zuweisung verweist auf einen Bedarf oder eine Lehrkraft, die nicht Teil des Backups ist.' },
         { status: 400 }
       );
     }

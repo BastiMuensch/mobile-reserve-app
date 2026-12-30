@@ -64,7 +64,7 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
     version: '0.2.0',
     changes: {
       SCHULAMT: [
-        'Zwei Teilzeitreserven können sich einen Tag teilen, etwa die 1.–3. und die 4.–6. Stunde. Einzelsuche und Idealbesetzung schlagen dafür die noch freien Stunden vor.',
+        'Zwei Teilzeitreserven können sich einen Tag teilen, etwa die 1.–3. und die 4.–6. Stunde. Einzelsuche und Besetzungsvorschläge nennen dafür die noch freien Stunden.',
         'In der Monatsübersicht rücken Unterschrift und Name bei langen Tabellen auf eine neue Seite. Excel-Exporte zeigen den Status auf Deutsch, der Export einer Reserve zusätzlich die freigegebenen Ist-Stunden.',
         'Abwesenheiten und Stornierungen werden auch bei gleichzeitiger Bearbeitung zuverlässig gespeichert. Beim Zurücksetzen aller Bedarfe erhalten eingeplante Reserven eine Absage.',
         'Nach 7 Tagen ohne Nutzung wird das Schulamt automatisch abgemeldet. Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
@@ -72,11 +72,11 @@ export const RELEASE_NOTES: readonly ReleaseNotes[] = [
       SCHOOL: [
         'Die Einsatzdetails zeigen bei längeren Ausfällen zuerst, wer als Nächstes kommt. Lassen sich Ihre Bedarfe gerade nicht laden, erscheint ein deutlicher Hinweis statt einer leeren Liste.',
         'Löschen Sie im Schulprofil Ihre Bedarfe, betrifft das nur noch offene und künftige. Geleistete Einsätze und gemeldete Stunden bleiben als Nachweis erhalten, eingeplante Reserven erhalten eine Absage.',
-        'Nach einer gemeldeten Rückkehr können Sie Vermerk und Stunden der verbleibenden Einsatztage weiterhin ändern.',
+        'Nach einer gemeldeten Rückkehr können Sie Vermerk und Stunden der verbleibenden Einsatztage weiterhin ändern. Bedarfe lassen sich bis zum Ende des nächsten Schuljahres melden.',
         'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab.',
       ],
       TEACHER: [
-        'Auf dem Handy stehen „Ungeplanten Ausfall melden“ und „Längere Abwesenheit melden“ jetzt direkt beim nächsten Einsatz, vor Schulinformationen und Karte.',
+        'Auf dem Handy stehen „Ungeplanten Ausfall melden“ und „Längere Abwesenheit melden“ jetzt direkt beim nächsten Einsatz. Vor dem Absenden sehen Sie die betroffenen Einsätze, danach bleibt der gemeldete Ausfall in Ihrer Übersicht sichtbar.',
         'Neu und freiwillig: Der Fahrtennachweis unter „Dokumente & Abrechnung“ stellt Ihre dienstlichen Strecken als PDF oder Excel-Datei zusammen. Sie schalten ihn in Ihrem Profil ein; nur Sie sehen die Angaben, und Sie können ihn jederzeit widerrufen.',
         'Push-Mitteilungen bleiben auf regelmäßig genutzten Geräten dauerhaft aktiv.',
         'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
@@ -454,6 +454,11 @@ export function getReleaseNotice(
   const changes = release?.changes[role];
   if (!changes?.length) return null;
   return { version: installedVersion.trim().replace(/^v/, ''), changes };
+}
+
+/** Records when an installation first served the notes of a version. */
+export function releaseFirstShownKey(version: string): string {
+  return `installed-release-first-shown:${version}`;
 }
 
 export function releaseSeenKey(userId: string, version: string): string {

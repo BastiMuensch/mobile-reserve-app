@@ -73,7 +73,7 @@ export function AddTeacherDialog({
             <div className="space-y-2">
               <Label htmlFor="gender">Geschlecht</Label>
               <Select value={newTeacher.gender} onValueChange={v => setNewTeacher({...newTeacher, gender: v ?? ""})}>
-                <SelectTrigger><SelectValue placeholder="Bitte wählen">{({ FEMALE: "Weiblich", MALE: "Männlich", DIVERSE: "Divers" } as Record<string, string>)[newTeacher.gender] ?? "Bitte wählen"}</SelectValue></SelectTrigger>
+                <SelectTrigger id="gender"><SelectValue placeholder="Bitte wählen">{({ FEMALE: "Weiblich", MALE: "Männlich", DIVERSE: "Divers" } as Record<string, string>)[newTeacher.gender] ?? "Bitte wählen"}</SelectValue></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="FEMALE">Weiblich</SelectItem>
                   <SelectItem value="MALE">Männlich</SelectItem>
@@ -82,11 +82,11 @@ export function AddTeacherDialog({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="email">E-Mail (Optional)</Label>
+              <Label htmlFor="email">E-Mail (optional)</Label>
               <Input id="email" type="email" value={newTeacher.email} onChange={e => setNewTeacher({...newTeacher, email: e.target.value})} placeholder="lehrer@schule.de" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="password">Passwort (Optional)</Label>
+              <Label htmlFor="password">Passwort (optional)</Label>
               <Input id="password" type="password" value={newTeacher.password} onChange={e => setNewTeacher({...newTeacher, password: e.target.value})} placeholder="Passwort für Login" />
             </div>
           </div>
@@ -123,9 +123,9 @@ export function AddTeacherDialog({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Arbeitszeitmodell</Label>
+              <Label htmlFor="work-model">Arbeitszeitmodell</Label>
               <Select value={newTeacher.isPartTime ? "Teilzeit" : "Vollzeit"} onValueChange={v => setNewTeacher({...newTeacher, isPartTime: v === "Teilzeit"})}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="work-model"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Vollzeit">Vollzeit</SelectItem>
                   <SelectItem value="Teilzeit">Teilzeit (Stundenplan)</SelectItem>

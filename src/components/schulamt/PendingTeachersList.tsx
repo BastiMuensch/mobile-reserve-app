@@ -43,7 +43,7 @@ export function PendingTeachersList({
                   <div className="font-bold text-lg">{teacher.name}</div>
                   <TeacherQualificationDetails teacher={teacher} />
                   <div className="text-sm text-muted-foreground flex items-center gap-1">
-                    <MapPin className="h-4 w-4" /> {teacher.stammschule?.name} ({teacher.maxWeeklyHours}h{teacher.isPartTime ? ' - Teilzeit' : ''})
+                    <MapPin className="h-4 w-4" /> {teacher.stammschule?.name} ({teacher.maxWeeklyHours} Std./Woche{teacher.isPartTime ? ', Teilzeit' : ''})
                   </div>
                   <div className="text-sm text-muted-foreground flex items-center gap-1">
                     <BookOpen className="h-4 w-4" /> {formatQualificationList(teacher.qualifications)} | {teacher.email}

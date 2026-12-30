@@ -46,6 +46,13 @@ interface ToastContextValue {
 const ToastContext = React.createContext<ToastContextValue | null>(null)
 
 const DEFAULT_DURATION = 5000
+const MAX_DURATION = 20000
+
+/** Längere Hinweise bleiben so lange stehen, dass man sie zu Ende lesen kann. */
+function readingDuration(options: ToastOptions) {
+  const length = options.title.length + (options.description?.length ?? 0)
+  return Math.min(MAX_DURATION, Math.max(DEFAULT_DURATION, length * 80))
+}
 
 const VARIANT_ICON: Record<ToastVariant, React.ComponentType<{ className?: string }>> = {
   success: CheckCircle2,
@@ -80,7 +87,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         title: options.title,
         description: options.description,
         variant: options.variant ?? "info",
-        duration: options.duration ?? DEFAULT_DURATION,
+        duration: options.duration ?? readingDuration(options),
       }
       setToasts((current) => [...current, item])
       return id
@@ -165,9 +172,15 @@ function ToastCard({
     >
       <Icon className={cn("mt-0.5 size-5 shrink-0", VARIANT_CLASSES[item.variant])} />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium text-foreground">{item.title}</p>
+        <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{item.title}</p>
         {item.description && (
-          <p className="mt-0.5 text-sm text-muted-foreground">{item.description}</p>
+          <p
+            className="mt-0.5 max-h-[30dvh] overflow-y-auto text-sm text-muted-foreground [overflow-wrap:anywhere]"
+            // Nur lange Hinweise können scrollen und müssen dafür per Tastatur erreichbar sein.
+            tabIndex={item.description.length > 300 ? 0 : undefined}
+          >
+            {item.description}
+          </p>
         )}
       </div>
       <button

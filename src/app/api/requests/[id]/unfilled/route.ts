@@ -35,9 +35,9 @@ async function loadOwnedRequest(tx: Prisma.TransactionClient, id: string, schula
     where: { id },
     include: { location: true, school: { include: { user: true } }, assignments: true },
   });
-  if (!req) return { error: NextResponse.json({ error: 'Anforderung nicht gefunden.' }, { status: 404 }) };
+  if (!req) return { error: NextResponse.json({ error: 'Bedarf nicht gefunden.' }, { status: 404 }) };
   if (req.school.schulamtId !== schulamtId) {
-    return { error: NextResponse.json({ error: 'Forbidden: Anforderung gehört nicht zu Ihrem Schulamt.' }, { status: 403 }) };
+    return { error: NextResponse.json({ error: 'Bedarf gehört nicht zu Ihrem Schulamt.' }, { status: 403 }) };
   }
   return { req };
 }
@@ -70,7 +70,7 @@ function errorResponse(error: unknown) {
 /** Records the explicitly selected days atomically; other days remain available. */
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
-  if (!user || user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   try {
     const { id } = await params;
     const parsed = await readPayload(request);
@@ -124,7 +124,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 /** Explicit day reversal; supports legacy whole-request decisions without a date. */
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
-  if (!user || user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user || user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   try {
     const { id } = await params;
     const parsed = await readPayload(request);
@@ -137,13 +137,13 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       const req = loaded.req;
       const date = parsed.data.date;
       const legacy = req.status === 'UNFILLED' && !req.unfilledDays;
-      if (legacy && date) return { error: NextResponse.json({ error: 'Diese ältere Absage gilt für die gesamte Anforderung und muss vollständig zurückgenommen werden.' }, { status: 400 }) };
+      if (legacy && date) return { error: NextResponse.json({ error: 'Diese ältere Absage gilt für den gesamten Bedarf und muss vollständig zurückgenommen werden.' }, { status: 400 }) };
       if (!legacy && (!date || !activeUnfilledDays(req.unfilledDays).some(day => day.date === date))) {
         return { error: NextResponse.json({ error: 'Für den gewählten Tag liegt keine aktive Absage vor.' }, { status: 409 }) };
       }
-      if (req.status === 'CANCELLED') return { error: NextResponse.json({ error: 'Diese Anforderung wurde storniert.' }, { status: 409 }) };
+      if (req.status === 'CANCELLED') return { error: NextResponse.json({ error: 'Dieser Bedarf wurde storniert.' }, { status: 409 }) };
       // Ein beendeter Bedarf würde sonst über die Neuberechnung wieder offen.
-      if (req.status === 'ENDED') return { error: NextResponse.json({ error: 'Diese Anforderung ist bereits beendet. Die Absage bleibt als Verlauf erhalten.' }, { status: 409 }) };
+      if (req.status === 'ENDED') return { error: NextResponse.json({ error: 'Dieser Bedarf ist bereits beendet. Die Absage bleibt als Verlauf erhalten.' }, { status: 409 }) };
       const history = parseUnfilledDays(req.unfilledDays).map(day => day.date === date && !day.revertedAt
         ? { ...day, revertedAt: new Date().toISOString() } : day);
       await tx.request.update({ where: { id }, data: {

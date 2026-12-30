@@ -17,6 +17,7 @@ import { unperformedAssignmentWhere } from '@/lib/assignmentHours';
 import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
 import { toLocalDateInputValue } from '@/lib/dateKey';
 import { requestEmailDetails, requestEmailLabel } from '@/lib/requestEmail';
+import { formatDateOnly } from '@/lib/displayDate';
 
 /** Schools and their office can shorten or cancel any demand; past work remains recorded. */
 class RequestEndChangedError extends Error {
@@ -33,30 +34,30 @@ async function loadOwnedRequest(id: string, userSession: { id: string; role: str
   });
 
   if (!req) {
-    return { error: NextResponse.json({ error: 'Anforderung nicht gefunden.' }, { status: 404 }) };
+    return { error: NextResponse.json({ error: 'Bedarf nicht gefunden.' }, { status: 404 }) };
   }
 
   if (userSession.role === 'SCHOOL') {
     if (req.schoolId !== userSession.schoolId) {
-      return { error: NextResponse.json({ error: 'Forbidden: Diese Anforderung gehört nicht zu Ihrer Schule.' }, { status: 403 }) };
+      return { error: NextResponse.json({ error: 'Dieser Bedarf gehört nicht zu Ihrer Schule.' }, { status: 403 }) };
     }
     return { req };
   }
 
   if (userSession.role === 'SCHULAMT') {
     if (req.school.schulamtId !== userSession.id) {
-      return { error: NextResponse.json({ error: 'Forbidden: Anforderung gehört nicht zu Ihrem Schulamt.' }, { status: 403 }) };
+      return { error: NextResponse.json({ error: 'Bedarf gehört nicht zu Ihrem Schulamt.' }, { status: 403 }) };
     }
     return { req };
   }
 
-  return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  return { error: NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 }) };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const userSession = await getSessionUser();
   if (!userSession || (userSession.role !== 'SCHOOL' && userSession.role !== 'SCHULAMT')) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -126,7 +127,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const schulamtId = req.school.schulamtId ?? userSession.id;
       const cancellationReason = action === 'CANCEL'
         ? `${userSession.role === 'SCHULAMT' ? 'Das Schulamt' : 'Die Schule'} hat den verbleibenden Bedarf storniert.`
-        : `Die vertretene Lehrkraft ist ab dem ${new Date(lastDay.getTime() + 86400000).toLocaleDateString('de-DE', { timeZone: 'UTC' })} zurück.`;
+        : `Die vertretene Lehrkraft ist ab dem ${formatDateOnly(new Date(lastDay.getTime() + 86400000), 'UTC')} zurück.`;
       const cancellationNotifications = await Promise.all(Array.from(byTeacher.values(), ({ teacher, entries }) =>
         enqueueCancellationEmailInTransaction(tx, {
           teacher,
@@ -142,7 +143,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         ? await enqueueEmailInTransaction(tx, {
           to: req.school.user.email,
           subject: 'Bedarf an unterrichtsfreien Tagen abgeschlossen',
-          body: `Das Schulamt hat eine Bedarfsmeldung abgeschlossen, deren Zeitraum ausschließlich unterrichtsfreie Tage umfasst.\n\nVorgangsnummer: ${req.id}\nZeitraum: ${req.date.toLocaleDateString('de-DE', { timeZone: 'UTC' })}${req.endDate ? ` – ${req.endDate.toLocaleDateString('de-DE', { timeZone: 'UTC' })}` : ''}\n\nFür Unterrichtstage können Sie bei Bedarf eine neue Meldung erstellen.`,
+          body: `Das Schulamt hat eine Bedarfsmeldung abgeschlossen, deren Zeitraum ausschließlich unterrichtsfreie Tage umfasst.\n\nVorgangsnummer: ${req.id}\nZeitraum: ${formatDateOnly(req.date, 'UTC')}${req.endDate ? ` – ${formatDateOnly(req.endDate, 'UTC')}` : ''}\n\nFür Unterrichtstage können Sie bei Bedarf eine neue Meldung erstellen.`,
           schulamtId,
         })
         : null;
@@ -152,8 +153,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           to: schulamtEmail,
           subject: `Vertretung beendet: ${requestEmailLabel(req)} · ${deploymentSchoolName(req)}`,
           body: `Für ${deploymentSchoolName(req)} wurde ${action === 'CANCEL' ? plan.keptToday ? 'der Bedarf ab morgen storniert; der heutige Einsatz bleibt bestehen' : 'der verbleibende Bedarf storniert' : 'die Rückkehr gemeldet'}.\n\n` +
-            `Betroffene Anforderung:\n${requestEmailDetails(req)}\n\n` +
-            (entirelyCancelled ? 'Der Bedarf entfällt vollständig.\n\n' : `Letzter benötigter Einsatztag: ${lastDay.toLocaleDateString('de-DE', { timeZone: 'UTC' })}\nBereits vergangene Einsätze bleiben dokumentiert.\n\n`) +
+            `Betroffener Bedarf:\n${requestEmailDetails(req)}\n\n` +
+            (entirelyCancelled ? 'Der Bedarf entfällt vollständig.\n\n' : `Letzter benötigter Einsatztag: ${formatDateOnly(lastDay, 'UTC')}\nBereits vergangene Einsätze bleiben dokumentiert.\n\n`) +
             (affected.length > 0
               ? `${affected.length} bereits geplante Einsätze nach diesem Tag wurden storniert; Benachrichtigungen an betroffene Lehrkräfte wurden zur Zustellung vorgemerkt.`
               : 'Es waren keine Einsätze nach diesem Tag geplant.'),
@@ -214,7 +215,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   } catch (error) {
     if (error instanceof RequestEndChangedError || (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2034')) {
       return NextResponse.json({
-        error: 'Die Anforderung wurde inzwischen geändert. Bitte laden Sie die Seite neu und prüfen Sie den aktuellen Stand.',
+        error: 'Der Bedarf wurde inzwischen geändert. Bitte laden Sie die Seite neu und prüfen Sie den aktuellen Stand.',
       }, { status: 409 });
     }
     if (error instanceof SyntaxError) return NextResponse.json({ error: 'Ungültige Eingabe.' }, { status: 400 });

@@ -14,6 +14,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { leaveEndDateKey } from "@/lib/leave";
+import { errorMessage } from "@/lib/errorMessage";
 
 type OngoingLeavePeriod = {
   id: string;
@@ -163,7 +164,7 @@ export function TeacherCopyDialog({ open, onOpenChange, targetYear, onSuccess }:
       } catch (caught) {
         if (caught instanceof DOMException && caught.name === "AbortError") return;
         setPreview(null);
-        setError(caught instanceof Error ? caught.message : "Die Vorschau konnte nicht geladen werden.");
+        setError(errorMessage(caught, "Die Vorschau konnte nicht geladen werden."));
       } finally {
         if (!controller.signal.aborted) setIsLoading(false);
       }
@@ -300,7 +301,7 @@ export function TeacherCopyDialog({ open, onOpenChange, targetYear, onSuccess }:
       setError(
         caught instanceof DOMException && caught.name === "AbortError"
           ? "Die Übernahme wurde abgebrochen oder hat länger als 30 Sekunden pro Stapel gedauert. Bitte Vorschau aktualisieren und erneut versuchen."
-          : caught instanceof Error ? caught.message : "Die Lehrkräfte konnten nicht übernommen werden.",
+          : errorMessage(caught, "Die Lehrkräfte konnten nicht übernommen werden."),
       );
       if (copied > 0) {
         setNotice(`${copied} Lehrkraft${copied === 1 ? " wurde" : "e wurden"} bereits übernommen. Die Vorschau wird aktualisiert, damit nur die verbleibende Auswahl erneut gesendet wird.`);
@@ -393,7 +394,7 @@ export function TeacherCopyDialog({ open, onOpenChange, targetYear, onSuccess }:
 
               <div className="space-y-3" role="group" aria-label="Lehrkräfte für die Übernahme auswählen">
                 {preview.candidates.length === 0 && (
-                  <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Im gewählten Quellschuljahr wurden keine Lehrkräfte gefunden.</p>
+                  <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">{sourceYear ? 'Im gewählten Quellschuljahr wurden keine Lehrkräfte gefunden.' : preview.sourceYears.length > 0 ? 'Bitte wählen Sie zuerst das Quellschuljahr.' : 'Es gibt noch kein anderes Schuljahr mit Lehrkräften.'}</p>
                 )}
                 {preview.candidates.map(candidate => {
                   const disabledReason = candidateDisabledReason(candidate);

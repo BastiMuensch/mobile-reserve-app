@@ -5,9 +5,9 @@ import { getOutboxPreview, retryOutboxEmail } from '@/lib/emailOutbox';
 
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   if (userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   }
 
   try {
@@ -46,15 +46,15 @@ export async function GET(request: Request) {
     }));
   } catch (error) {
     console.error('Failed to fetch email outbox:', error);
-    return NextResponse.json({ error: 'Failed to fetch email outbox' }, { status: 500 });
+    return NextResponse.json({ error: 'Der E-Mail-Ausgang konnte nicht geladen werden.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   if (userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   }
 
   try {
@@ -75,6 +75,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to retry outbox email:', error);
-    return NextResponse.json({ error: 'Failed to retry email' }, { status: 500 });
+    return NextResponse.json({ error: 'Die E-Mail konnte nicht erneut versendet werden.' }, { status: 500 });
   }
 }

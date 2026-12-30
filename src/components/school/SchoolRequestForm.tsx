@@ -11,18 +11,24 @@ import { PlusCircle, Calendar, Clock, AlertCircle, MessageSquare } from "lucide-
 import { AuthUser } from "../AuthProvider";
 import { useToast } from "@/components/ui/toast";
 import { isValidDateKey, parseDateKeyStrict, toLocalDateInputValue } from "@/lib/dateKey";
-import { getScheduleHourTotals } from "@/lib/requestValidation";
-import { schoolFreeReason } from "@/lib/schoolCalendar";
+import { getScheduleHourTotals, latestRequestDateMessage } from "@/lib/requestValidation";
+import { latestRequestDateKey } from "@/lib/schoolYear";
+import { formatDay } from "@/lib/displayDate";
+import { nextTeachingDay, schoolFreeReason } from "@/lib/schoolCalendar";
 import { handleUnauthorized } from "@/lib/authClient";
 import { REQUEST_PRIORITY_OPTIONS } from "@/lib/requestPriority";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 const NO_SPECIALIST_FIELDS: string[] = [];
+const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag'];
 const LESSON_HOURS = Array.from({ length: 10 }, (_, index) => index + 1);
 
 export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabled = false, specialistFieldOptions = NO_SPECIALIST_FIELDS, onSuccess, onDirtyChange, onSubmittingChange, embedded = false }: { user: AuthUser | null, fetchRequests: () => void, requestUrgencyNoteEnabled?: boolean, specialistFieldOptions?: string[], onSuccess?: () => void, onDirtyChange?: (dirty: boolean) => void, onSubmittingChange?: (submitting: boolean) => void, embedded?: boolean }) {
-  const { toast } = useToast();
-  const [date, setDate] = useState(() => toLocalDateInputValue());
+  const { toast, dismiss } = useToast();
+  const [date, setDate] = useState(() => nextTeachingDay(toLocalDateInputValue()));
+  // Shown at the field itself; a toast alone does not tell which date to correct.
+  const [dateError, setDateError] = useState<{ field: "date" | "endDate"; message: string } | null>(null);
+  const errorToast = useRef<string | null>(null);
   const [endDate, setEndDate] = useState("");
   const [priority, setPriority] = useState("UNPLANNED_ABSENCE");
   const [dailyLessons, setDailyLessons] = useState<number[]>([]);
@@ -81,51 +87,70 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
     });
   }, []);
 
+  const showDateError = (field: "date" | "endDate", message: string) => {
+    setDateError({ field, message });
+    document.getElementById(field)?.focus();
+  };
+
+  const showError = (title: string) => {
+    errorToast.current = toast({ variant: "error", title });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmittingRef.current) return;
     if (!date) return;
+    if (errorToast.current) dismiss(errorToast.current);
+    setDateError(null);
     if (!isValidDateKey(date)) {
-      toast({ variant: "error", title: "Bitte geben Sie ein gültiges Datum an." });
+      showDateError("date", "Bitte geben Sie ein gültiges Datum an.");
       return;
     }
     if (!effectiveSchoolType) {
-      toast({ variant: 'error', title: specialistModule ? 'Bitte wählen Sie Grundschule, Mittelschule oder Fachlehrkraft.' : 'Bitte wählen Sie die benötigte Schulart.' });
+      showError(specialistModule ? 'Bitte wählen Sie Grundschule, Mittelschule oder Fachlehrkraft.' : 'Bitte wählen Sie die benötigte Schulart.');
       return;
     }
     if (requestUrgencyNoteEnabled && hasUrgencyNote && !urgencyNote.trim()) {
-      toast({ variant: "error", title: "Bitte füllen Sie die aktivierte Nachricht ans Schulamt aus." });
+      showError("Bitte füllen Sie die aktivierte Nachricht ans Schulamt aus.");
       return;
     }
     if (locationId && locationId !== "main" && !locations.some(location => location.id === locationId)) {
       setLocationId("");
-      toast({ variant: "error", title: "Die gewählte Außenstelle ist nicht mehr aktiv. Bitte prüfen Sie den Einsatzort erneut." });
+      showError("Die gewählte Außenstelle ist nicht mehr aktiv. Bitte prüfen Sie den Einsatzort erneut.");
       return;
     }
     if (locations.length > 0 && !locationId) {
-      toast({ variant: "error", title: "Bitte wählen Sie den Einsatzort." });
+      showError("Bitte wählen Sie den Einsatzort.");
       return;
     }
 
     const todayKey = toLocalDateInputValue();
     if (date < todayKey) {
-      toast({ variant: "error", title: "Das Startdatum darf nicht in der Vergangenheit liegen." });
+      showDateError("date", "Das Startdatum darf nicht in der Vergangenheit liegen.");
+      return;
+    }
+    if (date > latestRequestDateKey(todayKey)) {
+      showDateError("date", latestRequestDateMessage(todayKey));
       return;
     }
 
     if (isLongTerm && !isOpenEnded && !endDate) {
-      toast({ variant: "error", title: "Bitte geben Sie für längerfristige Bedarfe ein Enddatum an." });
+      showDateError("endDate", "Bitte geben Sie für längerfristige Bedarfe ein Enddatum an.");
       return;
     }
 
     if (isLongTerm && !isOpenEnded && endDate && endDate < date) {
-      toast({ variant: "error", title: "Das Enddatum darf nicht vor dem Startdatum liegen." });
+      showDateError("endDate", "Das Enddatum darf nicht vor dem Startdatum liegen.");
+      return;
+    }
+    if (isLongTerm && !isOpenEnded && endDate > latestRequestDateKey(todayKey)) {
+      showDateError("endDate", latestRequestDateMessage(todayKey));
       return;
     }
 
     const freeReason = !isLongTerm ? schoolFreeReason(date) : null;
     if (freeReason) {
-      toast({ variant: "error", title: "Bitte wählen Sie einen Unterrichtstag.", description: freeReason });
+      showDateError("date", `An diesem Tag ist kein Unterricht (${freeReason}). Bitte wählen Sie einen Unterrichtstag.`);
       return;
     }
 
@@ -133,7 +158,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
     const selectedSchedule = isLongTerm ? schedule : { [weekday]: dailyLessons };
     const { dailyMaximum, weeklyTotal } = getScheduleHourTotals(selectedSchedule);
     if (weeklyTotal === 0) {
-      toast({ variant: "error", title: "Bitte markieren Sie mindestens eine benötigte Unterrichtsstunde." });
+      showError("Bitte markieren Sie mindestens eine benötigte Unterrichtsstunde.");
       return;
     }
 
@@ -182,7 +207,12 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
       
       if (res.ok) {
         retryAttemptRef.current = null;
-        setDate(toLocalDateInputValue());
+        toast({
+          variant: "success",
+          title: "Bedarf wurde gemeldet.",
+          description: `Vertretung für ${substitutedTeacher.trim()}, ${isLongTerm ? "ab " : ""}${formatDay(date)}. Das Schulamt sieht den Bedarf jetzt in seiner Übersicht.`,
+        });
+        setDate(nextTeachingDay(toLocalDateInputValue()));
         setEndDate("");
         setPriority("UNPLANNED_ABSENCE");
         setDailyLessons([]);
@@ -209,11 +239,11 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
         if (res.status >= 400 && res.status < 500 && res.status !== 409) {
           retryAttemptRef.current = null;
         }
-        toast({ variant: "error", title: err.error || "Fehler beim Erstellen der Anfrage." });
+        showError(err.error || "Der Bedarf konnte nicht gemeldet werden.");
       }
     } catch (error) {
       console.error('Failed to submit request:', error);
-      toast({ variant: "error", title: "Netzwerkfehler beim Erstellen der Anfrage." });
+      showError("Keine Verbindung zum Server. Ihre Angaben bleiben erhalten. Bitte versuchen Sie es erneut.");
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -221,7 +251,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
   };
 
   return (
-    <Card className={embedded ? "border-0 bg-transparent py-0 shadow-none ring-0" : "border border-border bg-card"}>
+    <Card className={embedded ? "overflow-visible rounded-none border-0 bg-transparent py-0 shadow-none ring-0" : "border border-border bg-card"}>
       {!embedded && <CardHeader>
         <CardTitle className="flex items-center gap-2 text-xl tracking-tight">
           <PlusCircle className="h-5 w-5 text-primary" />
@@ -272,7 +302,8 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="date" className="flex items-center gap-2 font-medium"><Calendar className="h-4 w-4 text-blue-700 dark:text-blue-400"/> {isLongTerm ? "Startdatum" : "Datum"}</Label>
-              <Input id="date" type="date" required value={date} onChange={e => setDate(e.target.value)} className="min-h-11 border-border focus:ring-primary" />
+              <Input id="date" type="date" required value={date} onChange={e => { setDate(e.target.value); setDateError(null); }} aria-invalid={dateError?.field === "date"} aria-describedby={dateError?.field === "date" ? "date-error" : undefined} className="min-h-11 border-border focus:ring-primary" />
+              {dateError?.field === "date" && <p id="date-error" role="alert" className="text-sm text-destructive">{dateError.message}</p>}
             </div>
             {isLongTerm && (
               <div className="space-y-2">
@@ -284,9 +315,12 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
                   required={!isOpenEnded}
                   disabled={isOpenEnded}
                   value={isOpenEnded ? "" : endDate}
-                  onChange={e => setEndDate(e.target.value)}
+                  onChange={e => { setEndDate(e.target.value); setDateError(null); }}
+                  aria-invalid={dateError?.field === "endDate"}
+                  aria-describedby={dateError?.field === "endDate" ? "endDate-error" : undefined}
                   className="min-h-11 border-border focus:ring-primary"
                 />
+                {dateError?.field === "endDate" && <p id="endDate-error" role="alert" className="text-sm text-destructive">{dateError.message}</p>}
               </div>
             )}
           </div>
@@ -350,6 +384,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
                       key={day}
                       className="min-h-11 min-w-0 flex-1 border-r border-border last:border-r-0 py-2 cursor-pointer hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset"
                       onClick={() => toggleDay((i+1).toString())}
+                      aria-label={`${WEEKDAYS[i]}: alle Stunden umschalten`}
                     >
                       {day}
                     </button>
@@ -367,7 +402,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
                           className={`min-h-11 min-w-0 flex-1 border-r border-border last:border-r-0 py-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset ${isSelected ? 'bg-primary/15 text-primary' : 'bg-card text-muted-foreground/40 hover:bg-muted'}`}
                           onClick={() => toggleHour(day.toString(), h)}
                           aria-pressed={isSelected}
-                          aria-label={`Stunde ${h}, Tag ${day}${isSelected ? ' ausgewählt' : ''}`}
+                          aria-label={`${WEEKDAYS[day - 1]}, ${h}. Stunde`}
                         >
                           {isSelected ? '✓' : '·'}
                         </button>
@@ -387,6 +422,7 @@ export function SchoolRequestForm({ user, fetchRequests, requestUrgencyNoteEnabl
               placeholder="Name der ausgefallenen/fehlenden Lehrkraft..."
               value={substitutedTeacher}
               onChange={e => setSubstitutedTeacher(e.target.value)}
+              maxLength={100}
               className="min-h-11 border-border focus:ring-primary"
             />
           </div>

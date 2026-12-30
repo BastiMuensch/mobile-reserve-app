@@ -21,7 +21,7 @@ const PreviewSchema = batchPreviewSchema;
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -72,7 +72,7 @@ export async function POST(request: Request) {
       }) : [],
     ]);
     if (ownedRequests.length !== referencedRequests.length || ownedTeachers.length !== referencedTeachers.length) {
-      return NextResponse.json({ error: 'Eine ausgewählte Anforderung oder Lehrkraft gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
+      return NextResponse.json({ error: 'Ein ausgewählter Bedarf oder eine Lehrkraft gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
     }
 
     const schools = await prisma.school.findMany({ where: { schulamtId: userSession.id } });

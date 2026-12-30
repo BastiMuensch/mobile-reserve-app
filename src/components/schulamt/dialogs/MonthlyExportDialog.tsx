@@ -41,6 +41,7 @@ export function MonthlyExportDialog({ teacher, isOpen, setIsOpen }: MonthlyExpor
         <div className="py-4">
           <input
             type="month"
+            aria-label="Monat"
             value={month}
             onChange={e => setMonth(e.target.value)}
             className="w-full border border-border rounded-md px-3 py-2 bg-card text-sm focus:ring-2 focus:ring-primary focus:outline-none"

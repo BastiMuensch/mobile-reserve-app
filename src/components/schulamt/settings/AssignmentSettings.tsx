@@ -10,6 +10,8 @@ import { useToast } from "@/components/ui/toast";
 import type { TemplateSettingsForm } from "@/types/models";
 import { DEFAULT_SPECIALIST_FIELDS, normalizeSpecialistField } from "@/lib/specialistFields";
 import type { DistrictUsage } from "@/lib/schoolDistrict";
+import { errorMessage } from "@/lib/errorMessage";
+import { countLabel } from "@/lib/countLabel";
 
 type Props = {
   settings: TemplateSettingsForm;
@@ -25,7 +27,7 @@ function Section({ icon, title, description, children }: { icon: ReactNode; titl
   return <section className="space-y-4 border-t border-border pt-5 first:border-t-0 first:pt-0">
     <div className="flex items-start gap-3">
       <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">{icon}</span>
-      <div><h3 className="font-semibold leading-tight">{title}</h3><p className="text-sm text-muted-foreground">{description}</p></div>
+      <div><h2 className="font-semibold leading-tight">{title}</h2><p className="text-sm text-muted-foreground">{description}</p></div>
     </div>
     <div className="space-y-5 sm:pl-11">{children}</div>
   </section>;
@@ -110,7 +112,7 @@ function DistrictCleanup({ settings, savedDistricts, onAdopt, disabled }: { sett
     const entry = unlisted.find(item => item.value === from);
     const ok = await confirm({
       title: `„${from}“ in „${to}“ zusammenführen?`,
-      description: `${entry?.schools ?? 0} Schule(n) und ${entry?.teachers ?? 0} Reserve-Eintrag/Einträge erhalten den Bezirk „${to}“. Das lässt sich nur durch erneutes Bearbeiten rückgängig machen.`,
+      description: `${countLabel(entry?.schools ?? 0, 'Schule', 'Schulen')} und ${countLabel(entry?.teachers ?? 0, 'Reserve-Eintrag', 'Reserve-Einträge')} erhalten den Bezirk „${to}“. Das lässt sich nur durch erneutes Bearbeiten rückgängig machen.`,
       confirmLabel: "Zusammenführen",
     });
     if (!ok) return;
@@ -120,10 +122,10 @@ function DistrictCleanup({ settings, savedDistricts, onAdopt, disabled }: { sett
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "Die Bezirke konnten nicht zusammengeführt werden.");
       setUsage(data.usage);
-      toast({ variant: "success", title: `„${from}“ → „${to}“: ${data.schools} Schule(n), ${data.teachers} Reserve-Eintrag/Einträge angepasst.` });
+      toast({ variant: "success", title: `„${from}“ → „${to}“: ${countLabel(data.schools, 'Schule', 'Schulen')}, ${countLabel(data.teachers, 'Reserve-Eintrag', 'Reserve-Einträge')} angepasst.` });
       window.dispatchEvent(new Event("app-refresh"));
     } catch (error) {
-      toast({ variant: "error", title: error instanceof Error ? error.message : "Die Bezirke konnten nicht zusammengeführt werden." });
+      toast({ variant: "error", title: errorMessage(error, "Die Bezirke konnten nicht zusammengeführt werden.") });
     } finally {
       setMerging("");
     }
@@ -139,7 +141,7 @@ function DistrictCleanup({ settings, savedDistricts, onAdopt, disabled }: { sett
     <ul className="divide-y divide-amber-200/70 dark:divide-amber-500/20">
       {unlisted.map(entry => <li key={entry.value} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 text-sm">
         <span className="min-w-0 max-w-full font-mono font-semibold [overflow-wrap:anywhere]">{entry.value}</span>
-        <span className="text-xs text-muted-foreground">{entry.schools} Schule(n) · {entry.teachers} Reserve(n)</span>
+        <span className="text-xs text-muted-foreground">{countLabel(entry.schools, 'Schule', 'Schulen')} · {countLabel(entry.teachers, 'Reserve', 'Reserven')}</span>
         <span className="ml-auto flex min-w-0 max-w-full flex-wrap items-center gap-2">
           {savedDistricts.length > 0 && <>
             <select aria-label={`Zielbezirk für ${entry.value}`} className="h-9 min-w-0 max-w-full rounded-md border border-input bg-background px-2 text-sm" disabled={disabled || listDirty || Boolean(merging)}
@@ -217,7 +219,7 @@ export function AssignmentSettings({ settings, savedSettings, onChange, disabled
         </label>
         <details className="pl-7 text-sm text-muted-foreground">
           <summary className="min-h-11 cursor-pointer py-3 font-medium text-primary">Wie wirken Fachlehrkräfte und Sport?</summary>
-          <p>Ist „Fachlehrkräfte gesondert abfragen“ aktiviert, zählt in beiden Modi die Fachrichtung ausdrücklich angeforderter Fachlehrkräfte. Bei einer Anforderung für M/T wird eine Fachlehrkraft mit M/T regulär vorgeschlagen. Eine andere Fachrichtung können Sie als Ausweichbesetzung prüfen.</p>
+          <p>Ist „Fachlehrkräfte gesondert abfragen“ aktiviert, zählt in beiden Modi die Fachrichtung ausdrücklich angeforderter Fachlehrkräfte. Bei einem Bedarf für M/T wird eine Fachlehrkraft mit M/T regulär vorgeschlagen. Eine andere Fachrichtung können Sie als Ausweichbesetzung prüfen.</p>
           <p className="mt-2">Bei ausdrücklich angefragtem Sportunterricht wird die Sportbefähigung geprüft.</p>
         </details>
         <p className="pl-7 text-xs text-muted-foreground">Sie können jederzeit zu Fachgenau zurückwechseln. Die Einstellung gilt für neue Vorschläge. Bereits gespeicherte Einsätze bleiben bestehen.</p>
@@ -228,7 +230,7 @@ export function AssignmentSettings({ settings, savedSettings, onChange, disabled
         help="Übernimmt eine Reserve nur einen Teil eines Tagesbedarfs (z. B. 4 von 6 Stunden), werden die übrigen Stunden wegen Reservemangels abgesagt und die Schule informiert. Ausgeschaltet bleiben sie offen."
         details={<>
           <p>Gilt nach dem Speichern für neue Einzelzuweisungen und gemeinsame Besetzungsvorschläge. Abgesagte Stunden zählen nicht zur Arbeitszeit.</p>
-          <p>Weitere unbesetzte Tage derselben Anfrage bleiben in beiden Fällen offen. Krankmeldungen und andere Abwesenheiten bleiben verbindlich. Wird ein Einsatz aufgehoben oder fällt die Reserve aus, wird sein Tagesbedarf einschließlich der abgesagten Reststunden wieder geöffnet.</p>
+          <p>Weitere unbesetzte Tage desselben Bedarfs bleiben in beiden Fällen offen. Krankmeldungen und andere Abwesenheiten bleiben verbindlich. Wird ein Einsatz aufgehoben oder fällt die Reserve aus, wird sein Tagesbedarf einschließlich der abgesagten Reststunden wieder geöffnet.</p>
           <p>Das Umschalten verändert keine bereits gespeicherten Zuweisungen oder Absagen. Außerhalb regulärer Einsatztage ist weiterhin nur eine ausdrücklich bestätigte manuelle Zuweisung möglich.</p>
         </>} />
     </Section>

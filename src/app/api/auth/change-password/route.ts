@@ -7,7 +7,7 @@ import { createRateLimiter, getClientIp } from '@/lib/rateLimit';
 
 const MAX_BCRYPT_BYTES = 72;
 const passwordSchema = z.string().min(12, 'Das neue Passwort muss mindestens 12 Zeichen lang sein.').max(200)
-  .refine(value => Buffer.byteLength(value, 'utf8') <= MAX_BCRYPT_BYTES, 'Das neue Passwort darf höchstens 72 UTF-8-Bytes lang sein.');
+  .refine(value => Buffer.byteLength(value, 'utf8') <= MAX_BCRYPT_BYTES, 'Das neue Passwort darf höchstens 72 Zeichen lang sein. Umlaute und Sonderzeichen zählen mehrfach.');
 const ChangePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(200),
   newPassword: passwordSchema,

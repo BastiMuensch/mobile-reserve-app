@@ -8,7 +8,7 @@ import { createDeploymentProof } from '@/lib/deploymentProof';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   try {
     const { id } = await params;
     const assignment = await prisma.$transaction(async tx => tx.assignment.findUnique({
@@ -21,10 +21,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
         } },
       },
     }), { isolationLevel: 'RepeatableRead' });
-    if (!assignment) return NextResponse.json({ error: 'Assignment not found' }, { status: 404 });
+    if (!assignment) return NextResponse.json({ error: 'Der Einsatz wurde nicht gefunden.' }, { status: 404 });
     const isOwner = user.role === 'TEACHER' && (assignment.teacher.userId === user.id || user.teachers?.some(t => t.id === assignment.teacherId));
     const isOffice = user.role === 'SCHULAMT' && assignment.request.school.schulamtId === user.id;
-    if (!isOwner && !isOffice) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    if (!isOwner && !isOffice) return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
     const profile = assignment.request.school.schulamt?.schulamtProfile;
     if (!profile || [profile.headerText, profile.returnAddress, profile.contactAddress, profile.contactPerson, profile.city, profile.amtsleitungName, profile.amtsleitungTitle, profile.documentSubject, profile.documentIntro, profile.documentClosing].some(value => !value.trim())) {
       return NextResponse.json({ error: 'Das Schulamtsprofil ist unvollständig. Bitte Briefkopf und Dokumenttexte zuerst einrichten.' }, { status: 409 });

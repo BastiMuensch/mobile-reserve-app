@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { countLabel } from '@/lib/countLabel';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
@@ -14,7 +15,7 @@ const RenewInvitationSchema = z.object({
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const parsed = RenewInvitationSchema.safeParse(await request.json());
@@ -65,7 +66,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const mailStatus = await sendEmailWithStatus(
       invitation.recipientEmail,
       'Erneuerte Einladung zur Registrierung als Mobile Reserve',
-      `Ihre Einladung wurde erneuert. Der vorherige Link ist ungültig. Der neue Link ist ${validityDays} Tag(e) gültig:\n\n${registrationLink}`,
+      `Ihre Einladung wurde erneuert. Der vorherige Link ist ungültig. Der neue Link ist ${countLabel(validityDays, 'Tag', 'Tage')} gültig:\n\n${registrationLink}`,
       userSession.id,
     );
     return NextResponse.json({

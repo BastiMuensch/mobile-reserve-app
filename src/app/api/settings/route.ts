@@ -8,7 +8,7 @@ const ALLOWED_SETTINGS = [...PUBLIC_INSTANCE_SETTING_IDS];
 export async function GET() {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -17,14 +17,14 @@ export async function GET() {
     });
     return NextResponse.json(settingsFromRecords(settings));
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch settings' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Einstellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -48,6 +48,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json({ error: 'Failed to save settings' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Einstellungen konnten nicht gespeichert werden.' }, { status: 500 });
   }
 }

@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { getSessionUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { getCurrentVersion } from '@/lib/updateCheck';
-import { getReleaseNotice, releaseSeenKey } from '@/lib/releaseNotes';
+import { getReleaseNotice, releaseFirstShownKey, releaseSeenKey } from '@/lib/releaseNotes';
 import { isWebRole } from '@/lib/webRoles';
 
 const acknowledgeSchema = z.object({ version: z.string().min(1).max(80) }).strict();
@@ -35,7 +35,7 @@ function hasAllowedOrigin(request: Request): boolean {
 
 export async function GET() {
   const auth = await authorizedUser();
-  if (!auth.user) return response({ error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' }, auth.status);
+  if (!auth.user) return response({ error: auth.status === 401 ? 'Bitte melden Sie sich erneut an.' : 'Dafür haben Sie keine Berechtigung.' }, auth.status);
 
   const notice = getReleaseNotice(getCurrentVersion(), auth.user.role);
   if (!notice) return response({ notice: null });
@@ -43,13 +43,24 @@ export async function GET() {
   const seen = await prisma.systemSetting.findUnique({
     where: { id: releaseSeenKey(auth.user.id, notice.version) },
   });
-  return response({ notice: seen ? null : notice });
+  if (seen) return response({ notice: null });
+
+  // Someone whose account was created while this version was already running never
+  // knew the old one; "that has changed for you" would only confuse them.
+  const firstShown = await prisma.systemSetting.upsert({
+    where: { id: releaseFirstShownKey(notice.version) },
+    create: { id: releaseFirstShownKey(notice.version), value: new Date().toISOString() },
+    update: {},
+  });
+  const account = await prisma.user.findUnique({ where: { id: auth.user.id }, select: { createdAt: true } });
+  const isNewAccount = Boolean(account && account.createdAt.toISOString() > firstShown.value);
+  return response({ notice: isNewAccount ? null : notice });
 }
 
 export async function POST(request: Request) {
   const auth = await authorizedUser();
-  if (!auth.user) return response({ error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' }, auth.status);
-  if (!hasAllowedOrigin(request)) return response({ error: 'Forbidden' }, 403);
+  if (!auth.user) return response({ error: auth.status === 401 ? 'Bitte melden Sie sich erneut an.' : 'Dafür haben Sie keine Berechtigung.' }, auth.status);
+  if (!hasAllowedOrigin(request)) return response({ error: 'Dafür haben Sie keine Berechtigung.' }, 403);
 
   const parsed = acknowledgeSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return response({ error: 'Ungültige Versionsangabe.' }, 400);

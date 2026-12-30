@@ -10,6 +10,7 @@ import { CalendarOff, Trash2 } from "lucide-react";
 import { formatLeaveRange } from "@/lib/leave";
 import { LeavePeriodData } from "@/types/models";
 import { useToast } from "@/components/ui/toast";
+import { joinNotificationWarnings, reserveNotificationWarnings } from "@/lib/notificationWarnings";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { toLocalDateInputValue } from "@/lib/dateKey";
 
@@ -96,7 +97,7 @@ export function LeavePeriodManager({ teacherId, onChanged }: LeavePeriodManagerP
           ? ` · … und ${preview.cancelledAssignments - preview.assignments.length} weitere.`
           : "";
         const ok = await confirm({
-          title: `${preview.cancelledAssignments} Einsatz${preview.cancelledAssignments === 1 ? "" : "ätze"} stornieren?`,
+          title: preview.cancelledAssignments === 1 ? "1 Einsatz stornieren?" : `${preview.cancelledAssignments} Einsätze stornieren?`,
           description: `Dieser Zeitraum gibt die folgenden bereits geplanten Einsätze wieder zur Besetzung frei: ${listedAssignments}${additional}. Die Daten bleiben erhalten, die Einsätze werden aber storniert.`,
           confirmLabel: "Abwesenheit eintragen",
           cancelLabel: "Zurück zum Zeitraum",
@@ -121,11 +122,12 @@ export function LeavePeriodManager({ teacherId, onChanged }: LeavePeriodManagerP
         return;
       }
 
+      const warning = teacherId ? joinNotificationWarnings(body.notificationWarnings) : reserveNotificationWarnings(body.notificationWarnings);
       toast({
-        variant: body.notificationWarning ? "info" : "success",
-        title: body.notificationWarning ? "Abwesenheit gespeichert – Benachrichtigung prüfen" : "Abwesenheit gespeichert",
-        description: body.notificationWarnings?.join(" ") || (body.cancelledAssignments > 0
-          ? `${body.cancelledAssignments} geplante Einsätze in diesem Zeitraum wurden storniert und die Anforderungen wieder geöffnet.`
+        variant: warning ? "info" : "success",
+        title: warning ? "Abwesenheit gespeichert – Benachrichtigung prüfen" : "Abwesenheit gespeichert",
+        description: warning || (body.cancelledAssignments > 0
+          ? `${body.cancelledAssignments} geplante Einsätze in diesem Zeitraum wurden storniert und die Bedarfe wieder geöffnet.`
           : "Es lagen keine geplanten Einsätze in diesem Zeitraum."),
       });
       resetForm();
@@ -255,7 +257,7 @@ export function LeavePeriodManager({ teacherId, onChanged }: LeavePeriodManagerP
           </p>
           <p>
             Bereits geplante Einsätze in diesem Zeitraum werden storniert; die betroffenen
-            Anforderungen stehen danach wieder zur Besetzung bereit.
+            Bedarfe stehen danach wieder zur Besetzung bereit.
           </p>
         </div>
 

@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { parseManualCoordinates } from "@/lib/manualCoordinates";
+import { errorMessage } from "@/lib/errorMessage";
 
 const LocationPickerMap = dynamic(() => import("@/components/LocationPickerMap"), {
   ssr: false,
@@ -39,7 +40,7 @@ interface TravelLogSettingsCardProps {
 function formatDate(value: string | null) {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 /** Karte mit verschiebbarem Pin und Koordinaten-Alternative; meldet nur bestätigte Positionen. */
@@ -148,7 +149,7 @@ export function TravelLogSettingsCard({ fallbackLat, fallbackLng }: TravelLogSet
       setState(data as TravelLogState);
     } catch (error) {
       if (signal.aborted) return;
-      setLoadError(error instanceof Error ? error.message : "Der Fahrtennachweis konnte nicht geladen werden.");
+      setLoadError(errorMessage(error, "Der Fahrtennachweis konnte nicht geladen werden."));
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -266,7 +267,7 @@ export function TravelLogSettingsCard({ fallbackLat, fallbackLng }: TravelLogSet
         {consentDetails}
         <section className="space-y-3" aria-labelledby={`${baseId}-pin`}>
           <div>
-            <h4 id={`${baseId}-pin`} className="font-medium">Genauen Startpunkt setzen</h4>
+            <h3 id={`${baseId}-pin`} className="font-medium">Genauen Startpunkt setzen</h3>
             <p className="text-xs text-muted-foreground">Setzen Sie den Pin möglichst genau auf Ihre Wohnung (Hauseingang). Dieser Punkt wird nicht mit dem Schulamt geteilt und ist unabhängig von der ungefähren Heimposition im Profil.</p>
           </div>
           <ExactStartPicker key={pickerKey} initial={null} fallback={fallback} onConfirmedChange={setPin} idPrefix={`${baseId}-start`} />
@@ -300,7 +301,7 @@ export function TravelLogSettingsCard({ fallbackLat, fallbackLng }: TravelLogSet
       )}
 
       <section className="space-y-3" aria-labelledby={`${baseId}-current`}>
-        <h4 id={`${baseId}-current`} className="font-medium">Ihr Startpunkt</h4>
+        <h3 id={`${baseId}-current`} className="font-medium">Ihr Startpunkt</h3>
         {editing ? (
           <>
             <p className="text-xs text-muted-foreground">Verschieben Sie den Pin und bestätigen Sie die neue Position. Wenn sich der Startpunkt ändert, werden alle gespeicherten Entfernungen entfernt{state.distanceCount > 0 ? ` (derzeit ${state.distanceCount})` : ""}.</p>

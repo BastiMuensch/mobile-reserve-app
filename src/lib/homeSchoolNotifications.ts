@@ -1,6 +1,8 @@
 import { deploymentSchoolName } from './schoolLocations';
 import type { Prisma } from '@prisma/client';
 import { enqueueEmailInTransaction } from './emailOutbox';
+import { formatDateOnly } from '@/lib/displayDate';
+import { countLabel } from '@/lib/countLabel';
 
 type AssignmentEvent = 'ASSIGNED' | 'ACCEPTED' | 'CANCELLED' | 'ENDED';
 
@@ -45,8 +47,8 @@ export async function enqueueHomeSchoolNotifications(
       home.user?.role !== 'SCHOOL' || !home.user.isActive || !home.user.email.trim()) continue;
     if (input.event !== 'CANCELLED' && assignment.status === 'REJECTED') continue;
     const group = groups.get(home.id) ?? { to: home.user.email.trim(), schulamtId: home.schulamtId, lines: [] };
-    const day = assignment.date.toLocaleDateString('de-DE', { timeZone: 'UTC' });
-    group.lines.push(`- ${assignment.teacher.name}: ${deploymentSchoolName(assignment.request)}, ${day}, ${assignment.hours} Stunde(n)`);
+    const day = formatDateOnly(assignment.date, 'UTC');
+    group.lines.push(`- ${assignment.teacher.name}: ${deploymentSchoolName(assignment.request)}, ${day}, ${countLabel(assignment.hours, 'Stunde', 'Stunden')}`);
     groups.set(home.id, group);
   }
 
@@ -61,7 +63,7 @@ export async function enqueueHomeSchoolNotifications(
     } catch { /* A missing/invalid public URL must not block assignment changes. */ }
   }
   for (const group of groups.values()) {
-    const end = input.lastDay ? `\nLetzter Einsatztag: ${input.lastDay.toLocaleDateString('de-DE', { timeZone: 'UTC' })}. Noch nicht geleistete spätere Einsätze dieser Anforderung entfallen.\n` : '';
+    const end = input.lastDay ? `\nLetzter Einsatztag: ${formatDateOnly(input.lastDay, 'UTC')}. Noch nicht geleistete spätere Einsätze dieses Bedarfs entfallen.\n` : '';
     const queued = await enqueueEmailInTransaction(tx, {
       to: group.to,
       schulamtId: group.schulamtId,

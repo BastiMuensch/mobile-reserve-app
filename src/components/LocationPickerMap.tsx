@@ -131,7 +131,7 @@ export default function LocationPickerMap({
     <div
       className={`${heightClass} w-full rounded-md overflow-hidden border border-border z-10 relative mt-2`}
       role="region"
-      aria-label="Karte zur Auswahl der ungefähren Position. Alternativ können Koordinaten im Formular eingegeben werden."
+      aria-label={`Karte: ${markerLabel}. Alternativ können Koordinaten im Formular eingegeben werden.`}
     >
       <MapContainer center={[lat ?? center?.lat ?? defaultLat, lng ?? center?.lng ?? defaultLng]} zoom={zoom} style={{ height: '100%', width: '100%' }}>
         <TileLayer

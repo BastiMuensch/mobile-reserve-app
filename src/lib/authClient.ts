@@ -19,6 +19,21 @@ export function handleUnauthorized() {
   window.location.replace('/');
 }
 
+const SESSION_ENDED_KEY = 'reserve-session-ended';
+
+/** Remembers across the redirect that a signed-in person was logged out, not that they arrived anew. */
+export function markSessionEnded() {
+  try { sessionStorage.setItem(SESSION_ENDED_KEY, '1'); } catch { /* Storage is optional. */ }
+}
+
+export function sessionHasEnded(): boolean {
+  try { return sessionStorage.getItem(SESSION_ENDED_KEY) === '1'; } catch { return false; }
+}
+
+export function clearSessionEnded() {
+  try { sessionStorage.removeItem(SESSION_ENDED_KEY); } catch { /* Storage is optional. */ }
+}
+
 export function resetUnauthorizedState() {
   isRedirecting = false;
 }

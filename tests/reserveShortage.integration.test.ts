@@ -148,7 +148,7 @@ while (Array.from({length:5},(_,i)=>new Date(monday.getTime()+i*86400000)).some(
       const messages = (await db.emailOutbox.findMany({ where: { schulamtId: office.id } })).map(row => JSON.parse(revealSecret(row.payloadEncrypted!)));
       const schoolMail = messages.find(mail => mail.to === schoolUser.email);
       assert.ok(schoolMail);
-      assert.match(schoolMail.body, /2 Stunde\(n\) abgesagt/);
+      assert.match(schoolMail.body, /2 Stunden abgesagt/);
       assert.match(schoolMail.body, /Mangel an Reserven/);
       assert.match(schoolMail.body, /Beginn: 3\. Stunde/);
       const teacherMail = messages.find(mail => mail.to === teacherUser.email);

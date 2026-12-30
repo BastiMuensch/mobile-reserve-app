@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/toast";
 import { Mail, RefreshCw, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { errorMessage } from "@/lib/errorMessage";
 
 interface OutboxItem {
   id: string;
@@ -68,7 +69,7 @@ export function EmailOutboxPanel() {
       toast({
         variant: "error",
         title: "Fehler",
-        description: err instanceof Error ? err.message : "Wiederholung fehlgeschlagen",
+        description: errorMessage(err, "Wiederholung fehlgeschlagen"),
       });
     } finally {
       setRetryingId(null);

@@ -9,7 +9,7 @@ import { deliverResetCancellations, enqueueResetCancellations } from '@/lib/rese
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHOOL' || !userSession.schoolId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {

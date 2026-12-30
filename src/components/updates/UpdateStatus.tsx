@@ -186,13 +186,13 @@ export function UpdateStatusCard() {
               </div>
               <div className="min-w-0 rounded-xl border bg-muted/40 p-4">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{status.enabled ? "Veröffentlicht" : "Online-Prüfung"}</p>
-                <p className="mt-1 break-all text-lg font-bold">{!status.enabled ? "Deaktiviert" : status.latestVersion ? `Version ${status.latestVersion}` : "Noch keine Version"}</p>
+                <p className="mt-1 break-all text-lg font-bold">{!status.enabled ? "Ausgeschaltet" : status.latestVersion ? `Version ${status.latestVersion}` : "Noch keine Version"}</p>
                 {publishedAt && <p className="text-xs text-muted-foreground">{publishedAt}</p>}
               </div>
             </div>
 
             {!status.enabled ? (
-              <p className="rounded-lg border p-3 text-sm text-muted-foreground">Der automatische Update-Check ist auf diesem Server deaktiviert.</p>
+              <p className="rounded-lg border p-3 text-sm text-muted-foreground">Auf diesem Server prüft die App nicht selbst, ob es eine neue Version gibt. Die Serverbetreuung kann das einschalten.</p>
             ) : status.checkFailed ? (
               <p className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Die letzte Prüfung ist fehlgeschlagen. Ein zuvor erfolgreich ermittelter Stand bleibt sichtbar; die Anwendung läuft unverändert weiter.
@@ -235,12 +235,12 @@ export function UpdateStatusCard() {
               </section>
             )}
 
-            <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-muted-foreground">{checkedAt ? `Letzte Prüfung: ${checkedAt}` : "Noch nicht online geprüft."} Das Dashboard fragt stündlich nach. Automatische Abfragen kontaktieren GitHub höchstens einmal täglich; eine manuelle Prüfung ist frühestens nach fünf Minuten erneut möglich.</p>
-              <Button type="button" variant="outline" disabled={isLoading || !status.enabled} onClick={() => void load(true)}>
+            {status.enabled && <div className="flex flex-col gap-2 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs text-muted-foreground">{checkedAt ? `Letzte Prüfung: ${checkedAt}` : "Noch nicht online geprüft."} Die Übersicht fragt stündlich nach. Automatische Abfragen kontaktieren GitHub höchstens einmal täglich; eine manuelle Prüfung ist frühestens nach fünf Minuten erneut möglich.</p>
+              <Button type="button" variant="outline" disabled={isLoading} onClick={() => void load(true)}>
                 <RefreshCw className={isLoading ? "animate-spin" : ""} /> {isLoading ? "Prüft …" : "Jetzt prüfen"}
               </Button>
-            </div>
+            </div>}
           </>
         )}
       </CardContent>

@@ -11,7 +11,7 @@ const resetLimiter = createRateLimiter({ windowMs: 60 * 60 * 1000, maxAttempts: 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const ip = getClientIp(request);
@@ -78,6 +78,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true, message: "System reset successfully.", notificationWarning: warnings.length > 0, notificationWarnings: warnings.length ? warnings : undefined });
   } catch {
-    return NextResponse.json({ error: 'Failed to reset system' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Daten konnten nicht zurückgesetzt werden.' }, { status: 500 });
   }
 }

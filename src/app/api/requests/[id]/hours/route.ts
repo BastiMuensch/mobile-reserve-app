@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const owned = await prisma.request.findFirst({ where: {
     id, ...(user.role === 'SCHOOL' ? { schoolId: user.schoolId ?? '' } : { school: { schulamtId: user.id } }),
   }, select: { id: true } });
-  if (!owned) return NextResponse.json({ error: 'Anforderung nicht gefunden.' }, { status: 404 });
+  if (!owned) return NextResponse.json({ error: 'Bedarf nicht gefunden.' }, { status: 404 });
   const assignments = await prisma.assignment.findMany({
     where: { requestId: id }, orderBy: [{ date: 'desc' }, { id: 'asc' }],
     select: {

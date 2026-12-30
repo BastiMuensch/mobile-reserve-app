@@ -1,4 +1,5 @@
 import { toLocalDateInputValue, parseDateKeyStrict } from './dateKey';
+import { formatDateOnly } from '@/lib/displayDate';
 
 export interface ProofAssignment {
   id: string;
@@ -33,5 +34,5 @@ export function getAssignmentSeries<T extends ProofAssignment>(anchor: T, assign
 }
 
 export function formatProofDate(value: Date | string): string {
-  return new Date(value).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  return formatDateOnly(new Date(value));
 }

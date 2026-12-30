@@ -41,7 +41,7 @@ function hasAllowedOrigin(request: Request): boolean {
 
 export async function GET(request: Request) {
   const auth = await authorizedUser();
-  if (!auth.user) return response({ error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' }, auth.status);
+  if (!auth.user) return response({ error: auth.status === 401 ? 'Bitte melden Sie sich erneut an.' : 'Dafür haben Sie keine Berechtigung.' }, auth.status);
 
   const forceRefresh = new URL(request.url).searchParams.get('refresh') === '1';
   const [status, dismissedSetting] = await Promise.all([
@@ -57,8 +57,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   const auth = await authorizedUser();
-  if (!auth.user) return response({ error: auth.status === 401 ? 'Unauthorized' : 'Forbidden' }, auth.status);
-  if (!hasAllowedOrigin(request)) return response({ error: 'Forbidden' }, 403);
+  if (!auth.user) return response({ error: auth.status === 401 ? 'Bitte melden Sie sich erneut an.' : 'Dafür haben Sie keine Berechtigung.' }, auth.status);
+  if (!hasAllowedOrigin(request)) return response({ error: 'Dafür haben Sie keine Berechtigung.' }, 403);
 
   const parsed = dismissSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return response({ error: 'Ungültige Versionsangabe.' }, 400);

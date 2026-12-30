@@ -37,24 +37,24 @@ async function loadEditable(leaveId: string, userSession: { id: string; role: st
 
   if (userSession.role === 'SCHULAMT') {
     if (leave.teacher.stammschule?.schulamtId !== userSession.id) {
-      return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+      return { error: NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 }) };
     }
     return { leave };
   }
 
   if (userSession.role === 'TEACHER') {
     if (leave.teacher.userId !== userSession.id) {
-      return { error: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) };
+      return { error: NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 }) };
     }
     return { leave };
   }
 
-  return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) };
+  return { error: NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 }) };
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ leaveId: string }> }) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const { leaveId } = await params;
@@ -155,8 +155,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ le
         to: recipient,
         subject: changedBy === 'TEACHER' ? `Längere Abwesenheit geändert: ${leave.teacher.name}` : 'Längere Abwesenheit geändert',
         body: changedBy === 'TEACHER'
-          ? `Die Lehrkraft ${leave.teacher.name} hat ihre längere Abwesenheit geändert.\n\nZeitraum: ${range}\n\n${cancelled.length} Einsatz(e) wurden dadurch storniert.`
-          : `Für Sie wurde eine längere Abwesenheit geändert.\n\nZeitraum: ${range}\n\n${cancelled.length > 0 ? `${cancelled.length} Einsatz(e) wurden storniert.` : 'Es wurden keine Einsätze storniert.'}`,
+          ? `Die Lehrkraft ${leave.teacher.name} hat ihre längere Abwesenheit geändert.\n\nZeitraum: ${range}\n\nDadurch stornierte Einsätze: ${cancelled.length}.`
+          : `Für Sie wurde eine längere Abwesenheit geändert.\n\nZeitraum: ${range}\n\n${cancelled.length > 0 ? `Stornierte Einsätze: ${cancelled.length}.` : 'Es wurden keine Einsätze storniert.'}`,
         schulamtId: leave.teacher.stammschule?.schulamtId || undefined,
       }) : null;
       return {
@@ -207,7 +207,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ le
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ leaveId: string }> }) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const { leaveId } = await params;

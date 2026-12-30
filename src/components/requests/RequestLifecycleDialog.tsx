@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/toast';
+import { joinNotificationWarnings } from '@/lib/notificationWarnings';
 import type { RequestData } from '@/types/models';
 import { toLocalDateInputValue } from '@/lib/dateKey';
 
@@ -40,14 +41,14 @@ export function RequestLifecycleDialog({ request, onClose, onSaved, calendarClea
       });
       const result = await response.json();
       if (!response.ok) { setError(result.error || 'Der Bedarf konnte nicht geändert werden.'); return; }
-      toast({ variant: result.notificationWarning ? 'info' : 'success', title: submission.action === 'CANCEL' ? 'Bedarf storniert' : 'Rückkehr gemeldet', description: result.notificationWarnings?.join(' ') || `${result.cancelledAssignments} entfallende Einsätze aufgehoben. Vergangene Einsätze bleiben dokumentiert.` });
+      toast({ variant: result.notificationWarning ? 'info' : 'success', title: submission.action === 'CANCEL' ? 'Bedarf storniert' : 'Rückkehr gemeldet', description: joinNotificationWarnings(result.notificationWarnings) || `${result.cancelledAssignments} entfallende Einsätze aufgehoben. Vergangene Einsätze bleiben dokumentiert.` });
       onSaved(); onClose();
     } catch { setError('Die Änderung konnte nicht übermittelt werden. Bitte erneut versuchen.'); }
     finally { saving.current = false; setBusy(false); }
   }
   return <Dialog open onOpenChange={open => { if (!open && !saving.current) onClose(); }}>
     <DialogContent className="sm:max-w-lg" showCloseButton={!busy}>
-      <DialogHeader><DialogTitle>Bedarf ändern / beenden</DialogTitle><DialogDescription>Vertretung für {request.substitutedTeacher || 'diese Anforderung'}. Entfallende Einsätze werden aufgehoben und betroffene Lehrkräfte informiert.</DialogDescription></DialogHeader>
+      <DialogHeader><DialogTitle>Bedarf ändern / beenden</DialogTitle><DialogDescription>Vertretung für {request.substitutedTeacher || 'diese Lehrkraft'}. Entfallende Einsätze werden aufgehoben und betroffene Lehrkräfte informiert.</DialogDescription></DialogHeader>
       <form className="space-y-4" onSubmit={event => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
@@ -56,7 +57,7 @@ export function RequestLifecycleDialog({ request, onClose, onSaved, calendarClea
       <fieldset disabled={busy} className="space-y-3">
         <legend className="sr-only">Änderung auswählen</legend>
         <label className="flex items-start gap-3 rounded-lg border p-3"><input type="radio" name={`lifecycle-${request.id}`} value="END" checked={action === 'END'} onChange={() => setAction('END')} className="mt-1" /><span><span className="font-medium">Rückkehr melden / vorzeitig beenden</span><span className="block text-xs text-muted-foreground">Vertretung wird nur bis zum gewählten Tag benötigt.</span></span></label>
-        <label className="flex items-start gap-3 rounded-lg border p-3"><input type="radio" name={`lifecycle-${request.id}`} value="CANCEL" checked={action === 'CANCEL'} onChange={() => setAction('CANCEL')} className="mt-1" /><span><span className="font-medium">Verbleibenden Bedarf stornieren</span><span className="block text-xs text-muted-foreground">{todaysAssignments.length > 0 && keepToday ? 'Alle Einsätze ab morgen entfallen.' : 'Heute und alle künftigen Einsätze dieser Anforderung entfallen.'}</span></span></label>
+        <label className="flex items-start gap-3 rounded-lg border p-3"><input type="radio" name={`lifecycle-${request.id}`} value="CANCEL" checked={action === 'CANCEL'} onChange={() => setAction('CANCEL')} className="mt-1" /><span><span className="font-medium">Verbleibenden Bedarf stornieren</span><span className="block text-xs text-muted-foreground">{todaysAssignments.length > 0 && keepToday ? 'Alle Einsätze ab morgen entfallen.' : 'Heute und alle künftigen Einsätze dieses Bedarfs entfallen.'}</span></span></label>
         {calendarCleanup && action === 'CANCEL' && <label className="flex items-start gap-3 rounded-lg border p-3 text-sm"><input type="checkbox" checked={notifySchool} onChange={event => setNotifySchool(event.target.checked)} className="mt-1" /><span>Schule per E-Mail über die Stornierung informieren</span></label>}
         {action === 'CANCEL' && todaysAssignments.length > 0 && <label className="ml-7 flex items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"><input type="checkbox" name="keepToday" checked={keepToday} onChange={event => setKeepToday(event.target.checked)} className="mt-1" /><span><span className="font-medium">Heutigen Einsatz behalten</span><span className="block text-xs">{todaysAssignments.map(assignment => assignment.teacher?.name).filter(Boolean).join(', ') || 'Die Mobile Reserve'} ist heute eingeplant. Behalten Sie den Einsatz, wenn die Reserve bereits vor Ort ist oder war – dann können Sie die geleisteten Stunden anschließend melden.</span></span></label>}
         {action === 'END' && <div className="space-y-2"><Label htmlFor="request-last-day">Letzter benötigter Einsatztag (einschließlich)</Label><Input id="request-last-day" name="lastDay" type="date" value={lastDay} min={start} max={end} onInput={event => setLastDay(event.currentTarget.value)} onChange={event => setLastDay(event.target.value)} required /></div>}

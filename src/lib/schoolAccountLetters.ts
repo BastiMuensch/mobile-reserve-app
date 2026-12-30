@@ -68,7 +68,7 @@ export async function createSchoolAccountLetters(input: SchoolAccountLettersInpu
     doc.setFont('Helvetica', 'bold');
     doc.setFontSize(18);
     doc.setTextColor(20, 44, 85);
-    doc.text('Zugang zum Mobile-Reserven-Portal', right, y + 8, { align: 'right' });
+    doc.text('Zugang zu MobileReserve.digital', right, y + 8, { align: 'right' });
     doc.setDrawColor(70, 111, 167);
     doc.setLineWidth(0.5);
     doc.line(left, y + 21, right, y + 21);
@@ -77,7 +77,7 @@ export async function createSchoolAccountLetters(input: SchoolAccountLettersInpu
     doc.setTextColor(0, 0, 0);
     doc.setFont('Helvetica', 'normal');
     doc.setFontSize(10.5);
-    const greeting = `Guten Tag,\n\nfür ${account.schoolName} wurde ein Zugang zum Mobile-Reserven-Portal eingerichtet. Bitte bewahren Sie dieses Schreiben vertraulich auf.`;
+    const greeting = `Guten Tag,\n\nfür ${account.schoolName} wurde ein Zugang zu MobileReserve.digital eingerichtet. Bitte bewahren Sie dieses Schreiben vertraulich auf.`;
     const greetingLines = doc.splitTextToSize(greeting, contentWidth);
     doc.text(greetingLines, left, y);
     y += greetingLines.length * 4.7 + 7;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
@@ -19,6 +19,23 @@ function ResetPasswordForm() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
 
+  // Only a definite answer hides the form; without connection the server still checks on submit.
+  const [linkState, setLinkState] = useState<"checking" | "valid" | "invalid">(token ? "checking" : "invalid");
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    fetch("/api/auth/reset/check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]),
+    })
+      .then(async response => response.ok ? (await response.json()).valid !== false : true)
+      .catch(() => true)
+      .then(valid => { if (!controller.signal.aborted) setLinkState(valid ? "valid" : "invalid"); });
+    return () => controller.abort();
+  }, [token]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -32,7 +49,7 @@ function ResetPasswordForm() {
       return;
     }
     if (new TextEncoder().encode(password).byteLength > 72) {
-      setError("Passwort darf höchstens 72 UTF-8-Bytes lang sein.");
+      setError("Passwort darf höchstens 72 Zeichen lang sein. Umlaute und Sonderzeichen zählen mehrfach.");
       return;
     }
     if (password !== confirmPassword) {
@@ -66,7 +83,7 @@ function ResetPasswordForm() {
         <h1 className="text-3xl font-extrabold tracking-tight text-foreground drop-shadow-sm">
           Neues Passwort vergeben
         </h1>
-        <p className="text-muted-foreground mt-2 font-medium tracking-wide text-sm">
+        <p className="text-foreground/80 mt-2 font-medium tracking-wide text-sm">
           MobileReserve.digital
         </p>
       </div>
@@ -80,10 +97,12 @@ function ResetPasswordForm() {
             </p>
             <Link href="/" className={buttonVariants({ className: "mt-2" })}>Zur Anmeldung</Link>
           </CardContent>
-        ) : !token ? (
+        ) : linkState === "checking" ? (
+          <CardContent className="flex justify-center py-10" role="status" aria-label="Link wird geprüft"><Loader2 className="h-8 w-8 animate-spin text-primary" /></CardContent>
+        ) : linkState === "invalid" ? (
           <CardContent className="py-10 flex flex-col items-center text-center gap-3">
-            <p className="text-sm font-medium p-3 rounded-lg bg-red-50 text-red-600 dark:bg-red-950/30">
-              Kein gültiger Link. Bitte fordern Sie über &quot;Passwort vergessen?&quot; einen neuen Link an.
+            <p className="text-sm font-medium p-3 rounded-lg bg-red-50 text-red-800 dark:bg-red-950/30 dark:text-red-300">
+              Der Link ist ungültig oder abgelaufen. Bitte fordern Sie auf der Anmeldeseite über „Passwort vergessen?“ einen neuen Link an.
             </p>
             <Link href="/" className={buttonVariants({ variant: "outline", className: "mt-2" })}>Zur Anmeldung</Link>
           </CardContent>
@@ -134,7 +153,7 @@ function ResetPasswordForm() {
                 </div>
               </div>
               {error && (
-                <p className="text-sm font-medium p-3 rounded-lg bg-red-50 text-red-600 dark:bg-red-950/30">
+                <p role="alert" className="text-sm font-medium p-3 rounded-lg bg-red-50 text-red-800 dark:bg-red-950/30 dark:text-red-300">
                   {error}
                 </p>
               )}

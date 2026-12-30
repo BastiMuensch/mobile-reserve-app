@@ -17,7 +17,7 @@ const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
   }
 
   const ip = getClientIp(request);
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   }
 
   if (userSession.role !== 'SCHULAMT' && userSession.role !== 'SCHOOL') {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Dafür haben Sie keine Berechtigung." }, { status: 403 });
   }
 
   // Route Handlers expose multipart parsing via request.formData(), which buffers
@@ -69,10 +69,10 @@ export async function POST(request: Request) {
 
     // Role-based authorization per purpose
     if (purpose === "signature" && userSession.role !== "SCHULAMT") {
-      return NextResponse.json({ error: "Forbidden: Signaturen können nur vom Schulamt hochgeladen werden." }, { status: 403 });
+      return NextResponse.json({ error: "Signaturen können nur vom Schulamt hochgeladen werden." }, { status: 403 });
     }
     if (purpose === "logo" && userSession.role !== "SCHULAMT") {
-      return NextResponse.json({ error: "Forbidden: Logos können nur vom Schulamt hochgeladen werden." }, { status: 403 });
+      return NextResponse.json({ error: "Logos können nur vom Schulamt hochgeladen werden." }, { status: 403 });
     }
 
     // Post-Check: file.size <= 5 MB
@@ -152,6 +152,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, url });
   } catch (error) {
     console.error("Upload error:", error);
-    return NextResponse.json({ error: "Failed to upload file" }, { status: 500 });
+    return NextResponse.json({ error: "Die Datei konnte nicht hochgeladen werden." }, { status: 500 });
   }
 }

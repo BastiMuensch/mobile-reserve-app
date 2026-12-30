@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
 import { toLocalDateInputValue } from "@/lib/dateKey";
+import { errorMessage } from "@/lib/errorMessage";
 
 type TravelState = { enabled: boolean; needsReconsent: boolean };
 
@@ -86,7 +87,7 @@ function SiteRow({ site, onSaved }: { site: Site; onSaved: (site: Site) => void 
       setMessage(trimmed === "" ? "Eintrag entfernt." : "Gespeichert.");
       onSaved(saved);
     } catch (error) {
-      const text = error instanceof Error ? error.message : "Die Entfernung konnte nicht gespeichert werden.";
+      const text = errorMessage(error, "Die Entfernung konnte nicht gespeichert werden.");
       setStatus("error");
       setMessage(text);
       toast({ variant: "error", title: text });
@@ -167,7 +168,7 @@ export function TravelLogDocuments() {
       }
     } catch (error) {
       if (signal.aborted) return;
-      setLoadError(error instanceof Error ? error.message : "Der Fahrtennachweis konnte nicht geladen werden.");
+      setLoadError(errorMessage(error, "Der Fahrtennachweis konnte nicht geladen werden."));
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -224,7 +225,7 @@ export function TravelLogDocuments() {
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch (error) {
-      setDownloadError(error instanceof Error ? error.message : "Der Nachweis konnte nicht erstellt werden.");
+      setDownloadError(errorMessage(error, "Der Nachweis konnte nicht erstellt werden."));
     } finally {
       setDownloading("");
     }

@@ -21,7 +21,8 @@ export function Navbar() {
     roleColorClass = "text-blue-600 dark:text-blue-500";
   }
 
-  return (
+  return (<>
+    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-card focus:p-3">Zum Inhalt springen</a>
     <nav aria-label="Konto" className="w-full mx-auto sticky top-0 z-50 border-b border-border bg-card px-3 sm:px-6">
       <div className="max-w-7xl mx-auto">
         <div className="flex justify-between h-16 items-center">
@@ -80,15 +81,15 @@ export function Navbar() {
           </div>
         </div>
         {user.role === "SCHOOL" && (
-          <div className="flex gap-1 overflow-x-auto pb-2" role="navigation" aria-label="Schulportal">
-            {[{ href: "/", label: "Bedarfe & Vertretungen" }, { href: "/schule/reserven", label: "Unsere Mobilen Reserven" }, { href: "/schule/profil", label: "Schulprofil" }].map(item => (
-              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} className={`shrink-0 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${pathname === item.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
-                {item.label}
+          <div className="grid grid-cols-3 gap-1 pb-2 sm:flex" role="navigation" aria-label="Schulportal">
+            {[{ href: "/", label: "Bedarfe & Vertretungen", short: "Bedarfe" }, { href: "/schule/reserven", label: "Unsere Mobilen Reserven", short: "Reserven" }, { href: "/schule/profil", label: "Schulprofil", short: "Schulprofil" }].map(item => (
+              <Link key={item.href} href={item.href} aria-current={pathname === item.href ? "page" : undefined} aria-label={item.label} className={`flex min-h-11 items-center justify-center rounded-lg px-2 py-2 text-center text-sm sm:shrink-0 sm:px-3 font-medium transition-colors ${pathname === item.href ? "bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                <span className="sm:hidden">{item.short}</span><span className="hidden sm:inline">{item.label}</span>
               </Link>
             ))}
           </div>
         )}
       </div>
     </nav>
-  );
+  </>);
 }

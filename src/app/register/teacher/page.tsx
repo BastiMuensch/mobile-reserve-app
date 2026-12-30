@@ -8,7 +8,7 @@ import remarkBreaks from 'remark-breaks';
 import { TeacherQualificationFields } from "@/components/teacher/TeacherQualificationFields";
 import type { TeacherQualificationForm } from "@/lib/teacherQualifications";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, User, MapPin, BookOpen, Clock, AlertCircle } from "lucide-react";
+import { OFFLINE_MESSAGE } from "@/lib/errorMessage";
 import { PostalCodeLocationPicker } from "@/components/teacher/PostalCodeLocationPicker";
 
 function RegisterTeacherForm() {
@@ -33,6 +34,10 @@ function RegisterTeacherForm() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // Without valid invitation there is nothing to fill in, so the form stays hidden.
+  const [invitationError, setInvitationError] = useState("");
+  const errorRef = useRef<HTMLDivElement>(null);
+  const privacyTitleRef = useRef<HTMLHeadingElement>(null);
   const [success, setSuccess] = useState(false);
 
   // Form State
@@ -56,7 +61,7 @@ function RegisterTeacherForm() {
 
   useEffect(() => {
     if (!token) {
-      setError("Kein gültiger Registrierungslink. Bitte wenden Sie sich an Ihr Schulamt.");
+      setInvitationError("Kein gültiger Registrierungslink. Bitte wenden Sie sich an Ihr Schulamt.");
       setLoading(false);
       return;
     }
@@ -74,16 +79,21 @@ function RegisterTeacherForm() {
           setEmail(data.recipientEmail || "");
         } else {
           const data = await res.json().catch(() => null);
-          setError(data?.error || "Dieser Einladungslink ist ungültig oder abgelaufen.");
+          setInvitationError(data?.error || "Dieser Einladungslink ist ungültig oder abgelaufen.");
         }
       } catch {
-        setError("Netzwerkfehler.");
+        setInvitationError(OFFLINE_MESSAGE);
       } finally {
         setLoading(false);
       }
     };
     fetchSchools();
   }, [token]);
+
+  // The button sits at the end of a long form; bring the reason into view there.
+  useEffect(() => {
+    if (error) errorRef.current?.focus();
+  }, [error]);
 
   const toggleScheduleHour = (day: string, hour: number) => {
     setSchedule(prev => {
@@ -99,6 +109,7 @@ function RegisterTeacherForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!token) return;
+    setError("");
     if (!privacyAccepted || !privacyNotice) {
       setPrivacyOpen(true);
       setError('Bitte lesen und bestätigen Sie den Hinweis zur Datenspeicherung.');
@@ -106,6 +117,8 @@ function RegisterTeacherForm() {
     }
     if (homeLat === null || homeLng === null) {
       setError("Bitte prüfen und bestätigen Sie die ungefähre Pin-Position auf der Karte.");
+      // The same message may already be showing; the effect only runs when it changes.
+      errorRef.current?.focus();
       return;
     }
 
@@ -165,6 +178,19 @@ function RegisterTeacherForm() {
     );
   }
 
+  if (invitationError) {
+    return (
+      <Card className="mx-auto max-w-xl">
+        <CardHeader><CardTitle className="text-2xl font-bold"><h1>Einladung nicht verfügbar</h1></CardTitle></CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p role="alert">{invitationError}</p>
+          <p className="text-muted-foreground">Bitten Sie Ihr Schulamt bei Bedarf um einen neuen Einladungslink. Wenn Sie sich bereits registriert haben, melden Sie sich auf der Startseite an.</p>
+        </CardContent>
+        <CardFooter><Button onClick={() => router.push('/')}>Zur Startseite</Button></CardFooter>
+      </Card>
+    );
+  }
+
   if (success) {
     return (
       <Card className="max-w-2xl mx-auto shadow-xl border-t-8 border-t-emerald-500">
@@ -172,18 +198,18 @@ function RegisterTeacherForm() {
           <div className="mx-auto bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 rounded-full p-4 w-20 h-20 flex items-center justify-center mb-6">
             <CheckCircle2 className="h-10 w-10" />
           </div>
-          <CardTitle className="text-3xl font-bold text-foreground">Registrierung erfolgreich!</CardTitle>
+          <CardTitle className="text-3xl font-bold text-foreground"><h1>Registrierung erfolgreich!</h1></CardTitle>
           <CardDescription className="text-lg mt-4">
             Vielen Dank für Ihre Anmeldung als Mobile Reserve.
           </CardDescription>
         </CardHeader>
         <CardContent className="text-center space-y-4 pb-8">
           <p className="text-muted-foreground">
-            Ihr Account wurde angelegt und befindet sich nun im <strong>Warteraum</strong>.
+            Ihr Zugang wurde angelegt und wartet nun auf die <strong>Freigabe durch das Schulamt</strong>.
           </p>
           <p className="text-muted-foreground">
-            Das zuständige Schulamt wurde informiert und wird Ihren Account in Kürze freischalten.
-            Sobald dies geschehen ist, können Sie sich einloggen und auf Ihr Dashboard zugreifen.
+            Das zuständige Schulamt wurde informiert und prüft Ihre Angaben.
+            Sobald Sie freigegeben sind, können Sie sich anmelden und Ihre Einsätze sehen.
           </p>
         </CardContent>
         <CardFooter className="flex justify-center">
@@ -196,22 +222,16 @@ function RegisterTeacherForm() {
   return (
     <Card className="max-w-2xl mx-auto shadow-xl border-t-8 border-t-primary">
       <CardHeader className="space-y-2">
-        <CardTitle className="text-3xl font-bold text-foreground tracking-tight">Als Mobile Reserve registrieren</CardTitle>
+        <CardTitle className="text-3xl font-bold text-foreground tracking-tight"><h1>Als Mobile Reserve registrieren</h1></CardTitle>
         <CardDescription className="text-base text-muted-foreground">
           Willkommen! Bitte füllen Sie das folgende Profil aus. Ihre Angaben helfen uns dabei,
           Sie später passgenau für Einsätze anzufragen.
         </CardDescription>
-        {error && (
-          <div className="bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-400 p-4 rounded-xl flex items-start gap-3 mt-4 border border-red-100 dark:border-red-900/50">
-            <AlertCircle className="h-5 w-5 shrink-0 mt-0.5" />
-            <p className="text-sm font-medium">{error}</p>
-          </div>
-        )}
       </CardHeader>
       <Dialog open={privacyOpen} onOpenChange={setPrivacyOpen}>
-        <DialogContent className="sm:max-w-2xl">
+        <DialogContent className="sm:max-w-2xl" initialFocus={privacyTitleRef}>
           <DialogHeader>
-            <DialogTitle>Hinweis zur Datenspeicherung</DialogTitle>
+            <DialogTitle ref={privacyTitleRef} tabIndex={-1} className="outline-none">Hinweis zur Datenspeicherung</DialogTitle>
             <DialogDescription>Bitte lesen Sie vor der Registrierung, welche Daten für die Mobile Reserve gespeichert und wofür sie verwendet werden.</DialogDescription>
           </DialogHeader>
           <div className="prose prose-sm dark:prose-invert max-w-none [overflow-wrap:anywhere]">
@@ -228,9 +248,9 @@ function RegisterTeacherForm() {
           
           {/* Section 1: Personal Info */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
               <User className="h-5 w-5 text-primary" /> Persönliche Daten
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="name">Vor- und Nachname</Label>
@@ -252,9 +272,9 @@ function RegisterTeacherForm() {
 
           {/* Section 2: School & Address */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
               <MapPin className="h-5 w-5 text-primary" /> Stammschule & Anschrift
-            </h3>
+            </h2>
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="stammschule">Ihre feste Stammschule</Label>
@@ -323,9 +343,9 @@ function RegisterTeacherForm() {
 
           {/* Section 3: Qualifications */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
               <BookOpen className="h-5 w-5 text-primary" /> Einsatz & Qualifikationen
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="preferredType">Einsatzpräferenz</Label>
@@ -356,9 +376,9 @@ function RegisterTeacherForm() {
 
           {/* Section 4: Schedule */}
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2 text-foreground border-b pb-2">
               <Clock className="h-5 w-5 text-primary" /> Arbeitszeit & Stundenplan
-            </h3>
+            </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <Label htmlFor="maxWeeklyHours">Stundenverpflichtung (wöchentlich)</Label>
@@ -378,7 +398,7 @@ function RegisterTeacherForm() {
 
             {isPartTime && (
               <div className="mt-4 border border-primary/20 rounded-xl p-6 bg-primary/5 animate-in slide-in-from-top-4 fade-in duration-300">
-                <h4 className="font-semibold mb-2 text-foreground">Verfügbarkeits-Stundenplan</h4>
+                <h3 className="font-semibold mb-2 text-foreground">Verfügbarkeits-Stundenplan</h3>
                 <p className="text-sm text-muted-foreground mb-4">Bitte markieren Sie alle Schulstunden (1. bis 10. Stunde), zu denen Sie regulär an Ihrer Stammschule arbeiten <b>oder</b> für einen Mobilen Einsatz zur Verfügung stehen.</p>
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
                   {['1', '2', '3', '4', '5'].map((dayNum) => {
@@ -419,7 +439,13 @@ function RegisterTeacherForm() {
             <p className="text-sm" role="status">{privacyAccepted ? 'Hinweis zur Datenspeicherung bestätigt.' : 'Bitte lesen und bestätigen Sie den Hinweis zur Datenspeicherung.'}</p>
             <Button type="button" variant="outline" onClick={() => setPrivacyOpen(true)} disabled={!privacyNotice}>Datenschutzhinweis öffnen</Button>
           </div>
-          <div className="pt-6">
+          <div className="space-y-4 pt-6">
+            {error && (
+              <div ref={errorRef} role="alert" tabIndex={-1} className="flex items-start gap-3 rounded-xl border border-red-100 bg-red-50 p-4 text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+                <p className="text-sm font-medium">{error}</p>
+              </div>
+            )}
             <Button type="submit" size="lg" className="w-full text-lg h-12 shadow-md hover:shadow-lg transition-all" disabled={submitting || !token || schools.length === 0 || !privacyAccepted || !privacyNotice}>
               {submitting ? "Wird registriert..." : "Hier registrieren"}
             </Button>

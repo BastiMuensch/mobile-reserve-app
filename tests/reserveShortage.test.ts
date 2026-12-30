@@ -129,6 +129,6 @@ test('manual candidates may use non-working days but never absences, leave or bo
 test('school notification explicitly explains the cancelled hours and their dates', () => {
   assert.equal(cancelledHoursNotice([]), '');
   const notice = cancelledHoursNotice([{ date: dates[0], hours: 2 }]);
-  assert.match(notice, /12\.10\.2026: 2 Stunde\(n\) abgesagt/);
-  assert.match(notice, /Weitere unbesetzte Tage der Anfrage bleiben offen/);
+  assert.match(notice, /12\.10\.2026: 2 Stunden abgesagt/);
+  assert.match(notice, /Weitere unbesetzte Tage des Bedarfs bleiben offen/);
 });

@@ -105,7 +105,7 @@ export async function loadSchoolYearArchiveData(schulamtId: string, schoolYear: 
       tx.assignment.count({ where: { date: { gte: start, lte: end }, request: requestWhere } }),
       tx.governmentReport.count({ where: { schulamtId, date: { gte: reportStart, lt: reportEnd } } }),
     ]);
-    if (requestCount > MAX_REQUESTS) limitError(`Zu viele Anforderungen für ein Archiv (maximal ${MAX_REQUESTS}).`);
+    if (requestCount > MAX_REQUESTS) limitError(`Zu viele Bedarfe für ein Archiv (maximal ${MAX_REQUESTS}).`);
     if (assignmentCount > MAX_ASSIGNMENTS) limitError(`Zu viele Einsätze für ein Archiv (maximal ${MAX_ASSIGNMENTS}).`);
     if (reportCount > MAX_REPORTS) limitError(`Zu viele Monatsmeldungen für ein Archiv (maximal ${MAX_REPORTS}).`);
     // Measure serialized rows on the database, before Prisma materializes any
@@ -221,7 +221,7 @@ export async function buildSchoolYearArchiveFiles(data: SchoolYearArchiveData): 
   let proofCount = 0;
   for (const request of data.requests) {
     const activeOnCancelled = request.status === 'CANCELLED' && request.assignments.some(item => item.status !== 'REJECTED');
-    if (activeOnCancelled) { warnings.push(`Anforderung ${request.id}: storniert mit nicht-stornierter Zuweisung; kein gültiger Einsatznachweis erzeugt.`); continue; }
+    if (activeOnCancelled) { warnings.push(`Bedarf ${request.id}: storniert mit nicht-stornierter Zuweisung; kein gültiger Einsatznachweis erzeugt.`); continue; }
     const seriesGroups = groupArchiveAssignments(request.assignments);
     if (proofCount + seriesGroups.length > MAX_PROOFS) limitError(`Zu viele Einsatznachweise für ein Archiv (maximal ${MAX_PROOFS}).`);
     for (const series of seriesGroups) {

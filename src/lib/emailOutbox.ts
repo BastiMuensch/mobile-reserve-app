@@ -4,6 +4,7 @@ import { prisma } from './prisma';
 import { protectSecret, revealSecret } from './secrets';
 import { sendEmailDirect } from './email';
 import { isDemoMode } from './demoMode';
+import { EMAIL_NOT_CONFIGURED_WARNING } from './notificationWarnings';
 
 const LEASE_MS = 60_000;
 const RETRY_BASE_MS = 30_000;
@@ -86,7 +87,7 @@ export async function enqueueEmailInTransaction(
       select: { mailProvider: true },
     });
     if (profile?.mailProvider === 'NONE') {
-      return { queued: false, warning: 'Der E-Mail-Versand ist für dieses Schulamt nicht eingerichtet.' };
+      return { queued: false, warning: EMAIL_NOT_CONFIGURED_WARNING };
     }
   }
 

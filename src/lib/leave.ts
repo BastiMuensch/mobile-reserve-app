@@ -11,6 +11,7 @@
  */
 
 import { parseDateKeyStrict, toLocalDateInputValue } from './dateKey';
+import { formatDateOnly } from '@/lib/displayDate';
 
 /** Leave ends are stored at UTC end-of-day, unlike other calendar date columns.
  * Preserve that day; legacy midnight values still follow the Berlin calendar. */
@@ -23,7 +24,7 @@ export function leaveEndDateKey(value: string | Date): string {
 
 function formatDay(value: string | Date, end = false): string {
   const date = end ? parseDateKeyStrict(leaveEndDateKey(value)) : new Date(value);
-  return date.toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  return formatDateOnly(date);
 }
 
 /** "01.09.2026 – 31.03.2027" bzw. "ab 01.09.2026 (bis auf Weiteres)" */

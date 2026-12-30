@@ -17,7 +17,7 @@ import { cleanupUploadedAssets, retainAssetsBeforeAccountDeletion } from '@/lib/
 
 export async function GET() {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     let whereClause: Prisma.SchoolWhereInput = {};
@@ -76,13 +76,13 @@ export async function GET() {
     });
     return NextResponse.json(schools);
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch schools' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Schulen konnten nicht geladen werden.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const data = await request.json();
@@ -94,7 +94,7 @@ export async function POST(request: Request) {
       schoolDistrict: schoolDistrictSchema.optional(),
       email: z.string().trim().email('Ungültige E-Mail-Adresse'),
       password: z.string().min(12, 'Passwort muss mindestens 12 Zeichen lang sein').max(200)
-        .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Passwort darf höchstens 72 UTF-8-Bytes lang sein.'),
+        .refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Passwort darf höchstens 72 Zeichen lang sein. Umlaute und Sonderzeichen zählen mehrfach.'),
       latitude: z.number().min(-90).max(90).optional().nullable(),
       longitude: z.number().min(-180).max(180).optional().nullable(),
       // Vom Schulamt gesetzt, nicht automatisch aus einer Personalzahl abgeleitet - siehe urgency.ts.
@@ -172,14 +172,14 @@ export async function POST(request: Request) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
       return NextResponse.json({ error: 'Diese Login-E-Mail wird bereits verwendet.' }, { status: 409 });
     }
-    return NextResponse.json({ error: 'Failed to create school' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Schule konnte nicht angelegt werden.' }, { status: 500 });
   }
 }
 
 export async function DELETE(request: Request) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   const parsed = z.object({ schoolId: z.string().uuid() }).safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: 'Ungültige Schul-ID.' }, { status: 400 });
 
@@ -284,13 +284,13 @@ class SchoolProfileUpdateError extends Error {
 
 export async function PATCH(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const data = await request.json();
 
     if (data.action === 'updateDistrict') {
-      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
       const parsed = z.object({ schoolId: z.string().uuid(), schoolDistrict: schoolDistrictSchema }).safeParse(data);
       if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });
       const existing = await prisma.school.findFirst({ where: { id: parsed.data.schoolId, schulamtId: userSession.id }, select: { schoolDistrict: true } });
@@ -306,7 +306,7 @@ export async function PATCH(request: Request) {
     }
 
     if (data.action === 'updateType') {
-      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
       const parsed = z.object({ schoolId: z.string().uuid(), type: z.enum(SCHOOL_TYPES) }).safeParse(data);
       if (!parsed.success) {
         return NextResponse.json({ error: 'Ungültige Schule oder Schulart.' }, { status: 400 });
@@ -320,7 +320,7 @@ export async function PATCH(request: Request) {
     }
 
     if (data.action === 'retryGeocoding' || data.action === 'setCoordinates') {
-      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
       const school = await prisma.school.findFirst({ where: { id: data.schoolId, schulamtId: userSession.id } });
       if (!school) return NextResponse.json({ error: 'Schule nicht gefunden.' }, { status: 404 });
 
@@ -358,7 +358,7 @@ export async function PATCH(request: Request) {
 
     if (data.action === 'updateInfo') {
       if (userSession.role !== 'SCHOOL' && userSession.role !== 'SCHULAMT') {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
       }
       // Older clients sent an empty image string. Treat it as the explicit
       // no-image value while keeping omitted fields truly omitted.
@@ -371,7 +371,7 @@ export async function PATCH(request: Request) {
       }
       const { schoolId, generalInfo, imageUrl, entranceLat, entranceLng, parkingLat, parkingLng } = parsedInfo.data;
       if (userSession.role === 'SCHOOL' && userSession.schoolId !== schoolId) {
-        return NextResponse.json({ error: 'Forbidden: You can only update your own school profile.' }, { status: 403 });
+        return NextResponse.json({ error: 'Sie können nur Ihr eigenes Schulprofil ändern.' }, { status: 403 });
       }
       let school: Awaited<ReturnType<typeof prisma.school.update>> | null = null;
       for (let attempt = 1; attempt <= 3; attempt += 1) {
@@ -437,12 +437,12 @@ export async function PATCH(request: Request) {
       // Nur das Schulamt setzt "kleine Schule" (kennt seine Schulen) und die
       // Häufungs-Übersteuerungen - siehe urgency.ts.
       if (userSession.role !== 'SCHULAMT') {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
       }
 
       const { schoolId, isSmall, outbreakUntil, outbreakDismissedUntil } = data;
       if (!schoolId || typeof schoolId !== 'string') {
-        return NextResponse.json({ error: 'Missing schoolId' }, { status: 400 });
+        return NextResponse.json({ error: 'Die Schule fehlt in der Anfrage.' }, { status: 400 });
       }
 
       const schoolCheck = await prisma.school.findUnique({ where: { id: schoolId } });
@@ -450,7 +450,7 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: 'Schule nicht gefunden.' }, { status: 404 });
       }
       if (schoolCheck.schulamtId !== userSession.id) {
-        return NextResponse.json({ error: 'Forbidden: School does not belong to your Schulamt.' }, { status: 403 });
+        return NextResponse.json({ error: 'Diese Schule gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
       }
 
       const updateData: Prisma.SchoolUpdateInput = {};
@@ -487,14 +487,14 @@ export async function PATCH(request: Request) {
     }
 
     if (userSession.role !== 'SCHULAMT') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
     if (!z.string().uuid().safeParse(data.schoolId).success) {
       return NextResponse.json({ error: 'Ungültige Schul-ID.' }, { status: 400 });
     }
 
     if (!data.newPassword && !data.newEmail) {
-      return NextResponse.json({ error: 'Missing newPassword or newEmail' }, { status: 400 });
+      return NextResponse.json({ error: 'Bitte geben Sie ein neues Passwort oder eine neue E-Mail-Adresse an.' }, { status: 400 });
     }
 
     const schoolCheck = await prisma.school.findFirst({
@@ -512,7 +512,7 @@ export async function PATCH(request: Request) {
     const updateData: Prisma.UserUpdateInput = {};
     if (data.newPassword) {
       if (typeof data.newPassword !== 'string' || data.newPassword.length < 12 || Buffer.byteLength(data.newPassword, 'utf8') > 72) {
-        return NextResponse.json({ error: 'Passwort muss mindestens 12 Zeichen und höchstens 72 UTF-8-Bytes lang sein.' }, { status: 400 });
+        return NextResponse.json({ error: 'Passwort muss mindestens 12 Zeichen und höchstens 72 Zeichen lang sein (Umlaute und Sonderzeichen zählen mehrfach).' }, { status: 400 });
       }
       updateData.password = await bcrypt.hash(data.newPassword, 12);
       updateData.isActive = true;
@@ -545,6 +545,6 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: 'Die Zugangsdaten wurden inzwischen geändert. Bitte laden Sie die Liste neu.' }, { status: 409 });
     }
     console.error('School update failed.');
-    return NextResponse.json({ error: 'Failed to update password' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Zugangsdaten konnten nicht geändert werden.' }, { status: 500 });
   }
 }

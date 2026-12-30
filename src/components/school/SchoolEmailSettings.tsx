@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function SchoolEmailSettings() {
   const { user, setUser } = useAuth();
@@ -45,7 +46,7 @@ export function SchoolEmailSettings() {
       setConfirmation('');
       setCurrentPassword('');
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Die E-Mail-Adresse konnte nicht geändert werden.');
+      setError(errorMessage(caught, 'Die E-Mail-Adresse konnte nicht geändert werden.'));
     } finally {
       setBusy(false);
     }

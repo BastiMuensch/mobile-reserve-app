@@ -23,6 +23,6 @@ export async function GET() {
     return NextResponse.json(publicSettings);
   } catch (error) {
     console.error('Failed to fetch public settings:', error);
-    return NextResponse.json({ error: 'Failed to fetch public settings' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Einstellungen konnten nicht geladen werden.' }, { status: 500 });
   }
 }

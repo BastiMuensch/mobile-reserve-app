@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { parseDateKeyStrict, inclusiveCalendarDaysBetween, toLocalDateInputValue } from './dateKey';
 import { ALLOWED_PRIORITIES } from './requestPriority';
 import { specialistFieldSchema } from './specialistFields';
+import { latestRequestDateKey } from './schoolYear';
 
 /**
  * Erlaubte Prioritäten für Bedarfe.
@@ -62,6 +63,10 @@ export function parseTimetableSchedule(scheduleRaw: unknown): TimetableSchedule 
   return result.data;
 }
 
+export function latestRequestDateMessage(todayKey: string): string {
+  return `Bedarfe können bis zum ${latestRequestDateKey(todayKey).split('-').reverse().join('.')} gemeldet werden (Ende des nächsten Schuljahres).`;
+}
+
 /**
  * Wiederverwendbares Zod-Schema für neue Anforderungen (Bedarfe).
  *
@@ -99,7 +104,7 @@ export function createRequestSchema(todayKey?: string) {
   startHour: z.coerce.number().int().min(1).max(10, 'Startstunde muss zwischen 1 und 10 liegen.'),
   hours: z.coerce.number().int().min(1).max(10, 'Stundenzahl pro Tag muss zwischen 1 und 10 liegen.').optional(),
   weeklyHours: z.coerce.number().int().min(1).max(50, 'Wochenstunden müssen zwischen 1 und 50 liegen.').optional(),
-  substitutedTeacher: z.string().trim().min(1, 'Bitte geben Sie den Namen der vertretenen Lehrkraft an.').max(200, 'Name darf höchstens 200 Zeichen lang sein.'),
+  substitutedTeacher: z.string().trim().min(1, 'Bitte geben Sie den Namen der vertretenen Lehrkraft an.').max(100, 'Der Name darf höchstens 100 Zeichen lang sein.'),
   className: z.string().trim().max(80, 'Klassenbezeichnung darf höchstens 80 Zeichen lang sein.').optional().transform(value => value || null),
   requestedSchoolType: z.enum(['GRUNDSCHULE', 'MITTELSCHULE', 'FACHLEHRKRAFT']).nullable().optional().default(null),
   // Only for FACHLEHRKRAFT; null = beliebige Fachrichtung. The route checks the office's list.
@@ -129,12 +134,20 @@ export function createRequestSchema(todayKey?: string) {
   // Die Oberfläche prüft das ebenfalls, der Server darf sich darauf aber nicht verlassen.
   // The exported schema lives across requests and midnight in a running server.
   // Only an explicitly supplied test/reference day stays fixed.
-  if (data.date < (todayKey ?? toLocalDateInputValue())) {
+  const today = todayKey ?? toLocalDateInputValue();
+  if (data.date < today) {
     ctx.addIssue({
       code: 'custom',
       path: ['date'],
       message: 'Das Startdatum darf nicht in der Vergangenheit liegen.',
     });
+  }
+  // Later requests would belong to a school year that no view offers yet.
+  const latest = latestRequestDateKey(today);
+  if (data.date > latest) {
+    ctx.addIssue({ code: 'custom', path: ['date'], message: latestRequestDateMessage(today) });
+  } else if (data.endDate && data.endDate > latest) {
+    ctx.addIssue({ code: 'custom', path: ['endDate'], message: latestRequestDateMessage(today) });
   }
 
   // 1. Validierung des Zeitraums

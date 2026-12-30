@@ -5,6 +5,7 @@ import { AssignmentProofList } from '@/components/AssignmentProofList';
 import { FileDown } from 'lucide-react';
 import type { TeacherData, AssignmentData } from '@/types/models';
 import { handleUnauthorized } from '@/lib/authClient';
+import { errorMessage } from '@/lib/errorMessage';
 
 interface ArchiveDialogProps {
   archiveTeacher: TeacherData | null;
@@ -43,7 +44,7 @@ function ArchiveContents({ teacher }: { teacher: TeacherData }) {
         const rows = await response.json();
         if (!controller.signal.aborted) setAssignments(rows);
       } catch (failure) {
-        if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : 'Das Archiv konnte nicht geladen werden.');
+        if (!controller.signal.aborted) setError(errorMessage(failure, 'Das Archiv konnte nicht geladen werden.'));
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

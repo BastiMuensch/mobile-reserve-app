@@ -6,7 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { canCorrectAssignmentHours, isAssignmentDayReached, type AssignmentHoursData, type HourCorrectionData } from '@/lib/assignmentHours';
+import { canCorrectAssignmentHours, MAX_DAILY_LESSONS, isAssignmentDayReached, type AssignmentHoursData, type HourCorrectionData } from '@/lib/assignmentHours';
+import { errorMessage } from '@/lib/errorMessage';
 
 function CorrectionHistory({ correction }: { correction: HourCorrectionData }) {
   return <div className="space-y-1 rounded-md bg-muted/50 p-3 text-xs">
@@ -21,6 +22,14 @@ function CorrectionHistory({ correction }: { correction: HourCorrectionData }) {
 type AssignmentHoursPanelProps = { requestId: string; role: 'SCHOOL' | 'SCHULAMT'; onSaved?: () => void };
 export function AssignmentHoursPanel(props: AssignmentHoursPanelProps) {
   return <AssignmentHoursPanelContent key={props.requestId} {...props} />;
+}
+
+const isCancelled = (assignment: AssignmentHoursData) => !['PENDING', 'ACCEPTED'].includes(assignment.status);
+
+/** Was noch zu tun ist, steht oben: offene Tage, dann gemeldete, zuletzt stornierte. */
+function compareForReporting(a: AssignmentHoursData, b: AssignmentHoursData) {
+  const rank = (assignment: AssignmentHoursData) => isCancelled(assignment) ? 2 : assignment.actualHours === null ? 0 : 1;
+  return rank(a) - rank(b) || a.date.localeCompare(b.date);
 }
 
 function AssignmentHoursPanelContent({ requestId, role, onSaved }: AssignmentHoursPanelProps) {
@@ -50,9 +59,9 @@ function AssignmentHoursPanelContent({ requestId, role, onSaved }: AssignmentHou
       if (controller.signal.aborted) return;
       if (!response.ok) throw new Error(result.error || 'Stunden konnten nicht geladen werden.');
       // Future deployments cannot have delivered hours yet.
-      setAssignments((result.assignments as AssignmentHoursData[]).filter(assignment => isAssignmentDayReached(assignment.date)));
+      setAssignments((result.assignments as AssignmentHoursData[]).filter(assignment => isAssignmentDayReached(assignment.date)).sort(compareForReporting));
     } catch (failure) {
-      if (!controller.signal.aborted) { setLoadFailed(true); setError(failure instanceof Error ? failure.message : 'Stunden konnten nicht geladen werden.'); }
+      if (!controller.signal.aborted) { setLoadFailed(true); setError(errorMessage(failure, 'Stunden konnten nicht geladen werden.')); }
     } finally {
       if (!controller.signal.aborted) setLoading(false);
     }
@@ -73,7 +82,7 @@ function AssignmentHoursPanelContent({ requestId, role, onSaved }: AssignmentHou
       setEditing(null);
       setSuccess(role === 'SCHOOL' ? 'Die Stundenmeldung wurde dem Schulamt zur Prüfung gesendet.' : 'Die Prüfung wurde gespeichert.');
       await load(); onSaved?.();
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'Die Änderung konnte nicht gespeichert werden.'); }
+    } catch (failure) { setError(errorMessage(failure, 'Die Änderung konnte nicht gespeichert werden.')); }
     finally { submitting.current = false; setBusy(false); }
   }
   return <>
@@ -87,12 +96,12 @@ function AssignmentHoursPanelContent({ requestId, role, onSaved }: AssignmentHou
       <div className="space-y-4">{!loading && !loadFailed && assignments.map(assignment => {
         const pending = assignment.hourCorrections.find(correction => correction.status === 'PENDING');
         return <section key={assignment.id} className="space-y-3 rounded-lg border p-3">
-          <p className="font-semibold">{assignment.teacher.name} · {formatDay(assignment.date, 'UTC')}</p>
-          <p className="text-sm">Geplant: {assignment.hours} UStd. · Bestätigt geleistet: {assignment.actualHours === null ? 'noch nicht gemeldet' : `${assignment.actualHours} UStd. + ${assignment.actualAdditionalMinutes ?? 0} Min. zusätzliche Aufgaben`}</p>
-          {role === 'SCHOOL' && !pending && canCorrectAssignmentHours(assignment) && editing !== assignment.id && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditing(assignment.id); setHours(String(assignment.actualHours ?? assignment.hours)); setMinutes(String(assignment.actualAdditionalMinutes ?? 0)); setReason(''); setTasks(''); setSuccess(''); }}>Stunden für diesen Tag melden</Button>}
-          {role === 'SCHOOL' && !canCorrectAssignmentHours(assignment) && <p className="text-xs text-muted-foreground">Meldungen sind für bestätigte Einsätze bis einschließlich heute möglich.</p>}
+          <p className="font-semibold">{assignment.teacher.name} · {formatDay(assignment.date, 'UTC')}{isCancelled(assignment) && <span className="ml-2 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">Storniert</span>}</p>
+          <p className="text-sm">{isCancelled(assignment) ? 'War geplant' : 'Geplant'}: {assignment.hours} UStd. · Bestätigt geleistet: {assignment.actualHours === null ? 'noch nicht gemeldet' : `${assignment.actualHours} UStd. + ${assignment.actualAdditionalMinutes ?? 0} Min. zusätzliche Aufgaben`}</p>
+          {role === 'SCHOOL' && !pending && canCorrectAssignmentHours(assignment) && editing !== assignment.id && <Button size="sm" variant="outline" disabled={busy} onClick={() => { setEditing(assignment.id); setHours(String(assignment.actualHours ?? assignment.hours)); setMinutes(String(assignment.actualAdditionalMinutes ?? 0)); setReason(''); setTasks(''); setSuccess(''); }} aria-label={`Stunden für ${formatDay(assignment.date, 'UTC')} melden, ${assignment.teacher.name}`}>Stunden für diesen Tag melden</Button>}
+          {role === 'SCHOOL' && !isCancelled(assignment) && !canCorrectAssignmentHours(assignment) && <p className="text-xs text-muted-foreground">Meldungen sind für bestätigte Einsätze bis einschließlich heute möglich.</p>}
           {editing === assignment.id && <form className="space-y-3 rounded-lg bg-muted/30 p-3" onSubmit={event => { event.preventDefault(); void send(`/api/assignments/${assignment.id}/hours`, 'POST', { proposedHours: Number(hours), additionalMinutes: Number(minutes), reason, additionalTasks: tasks }); }}>
-            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor={`hours-${assignment.id}`}>Tatsächlich geleistete UStd.</Label><Input id={`hours-${assignment.id}`} type="number" min="0" max="24" step="1" required value={hours} onChange={event => setHours(event.target.value)} disabled={busy} /></div><div className="space-y-1"><Label htmlFor={`minutes-${assignment.id}`}>Zusätzliche Aufgaben (Minuten)</Label><Input id={`minutes-${assignment.id}`} type="number" min="0" max="1440" step="1" required value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy} /></div></div>
+            <div className="grid gap-3 sm:grid-cols-2"><div className="space-y-1"><Label htmlFor={`hours-${assignment.id}`}>Tatsächlich geleistete UStd.</Label><Input id={`hours-${assignment.id}`} type="number" min="0" max={MAX_DAILY_LESSONS} step="1" required value={hours} onChange={event => setHours(event.target.value)} disabled={busy} /></div><div className="space-y-1"><Label htmlFor={`minutes-${assignment.id}`}>Zusätzliche Aufgaben (Minuten)</Label><Input id={`minutes-${assignment.id}`} type="number" min="0" max="1440" step="1" required value={minutes} onChange={event => setMinutes(event.target.value)} disabled={busy} /></div></div>
             <div className="space-y-1"><Label htmlFor={`tasks-${assignment.id}`}>Zusätzliche Aufgaben</Label><textarea id={`tasks-${assignment.id}`} className="min-h-16 w-full rounded-md border bg-background p-2 text-sm" value={tasks} maxLength={1000} required={Number(minutes) > 0} minLength={Number(minutes) > 0 ? 3 : undefined} onChange={event => setTasks(event.target.value)} disabled={busy} /></div>
             <div className="space-y-1"><Label htmlFor={`reason-${assignment.id}`}>Grund der Meldung / Korrektur</Label><textarea id={`reason-${assignment.id}`} className="min-h-16 w-full rounded-md border bg-background p-2 text-sm" value={reason} minLength={3} maxLength={1000} required onChange={event => setReason(event.target.value)} disabled={busy} /></div>
             <div className="flex flex-wrap gap-2 *:max-w-full"><Button type="submit" disabled={busy}>{busy ? 'Wird gespeichert…' : 'Dem Schulamt zur Prüfung senden'}</Button><Button type="button" variant="outline" disabled={busy} onClick={() => setEditing(null)}>Abbrechen</Button></div>

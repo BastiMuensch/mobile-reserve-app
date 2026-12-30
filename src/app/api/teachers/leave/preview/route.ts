@@ -17,7 +17,7 @@ import { createLeavePreviewToken } from '@/lib/leavePreviewToken';
  */
 export async function POST(request: Request) {
   const session = await getSessionUser();
-  if (!session) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!session) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const body = await request.json() as { teacherId?: string; startDate?: string; endDate?: string | null };
@@ -43,7 +43,7 @@ export async function POST(request: Request) {
         select: { id: true, userId: true },
       });
     } else {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
     if (!teacher) return NextResponse.json({ error: 'Lehrkraft nicht gefunden.' }, { status: 404 });
 

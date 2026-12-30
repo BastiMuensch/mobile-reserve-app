@@ -5,6 +5,7 @@ import { FileDown, Copy, LockKeyhole } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function FullBackupButton({ onDownloaded }: { onDownloaded?: () => void }) {
   const id = useId();
@@ -41,7 +42,7 @@ export function FullBackupButton({ onDownloaded }: { onDownloaded?: () => void }
       archive.current = { url: URL.createObjectURL(blob), filename };
       setFilename(filename);
       setBackupPassword(secret); setReady(true);
-    } catch (error) { if (!controller.current?.signal.aborted) setError(error instanceof Error ? error.message : 'Backup fehlgeschlagen.'); }
+    } catch (error) { if (!controller.current?.signal.aborted) setError(errorMessage(error, 'Backup fehlgeschlagen.')); }
     finally { setPassword(''); setBusy(false); }
   }
 

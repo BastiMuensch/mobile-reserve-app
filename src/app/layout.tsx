@@ -4,6 +4,7 @@ import "@fontsource/rubik/latin.css";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { Navbar } from "@/components/Navbar";
+import { PageTitle } from "@/components/PageTitle";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastProvider } from "@/components/ui/toast";
@@ -13,7 +14,7 @@ import { InstalledReleaseNotice } from "@/components/updates/InstalledReleaseNot
 
 export const metadata: Metadata = {
   title: "MobileReserve.digital",
-  description: "Bavarian Substitute Teacher Management",
+  description: "Vertretungsplanung für Schulen, Schulamt und Mobile Reserven",
 };
 
 export default async function RootLayout({
@@ -68,6 +69,7 @@ export default async function RootLayout({
           <ConfirmProvider>
             <AuthProvider>
               <AutoRefresh />
+              <PageTitle />
               <InstalledReleaseNotice />
               <Navbar />
               <AppFrame>

@@ -7,7 +7,7 @@ import { getSessionUser } from '@/lib/auth';
 export async function GET() {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   // Even for SCHULAMT, we return a 403 — use the dedicated routes instead.

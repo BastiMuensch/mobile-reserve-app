@@ -11,6 +11,7 @@ import { PROFILE_SECTION_FIELDS, profileSectionValues, type ProfileSection } fro
 import { useToast } from "@/components/ui/toast";
 import { AssignmentSettings } from "@/components/schulamt/settings/AssignmentSettings";
 import { SignaturePreview } from "@/components/schulamt/SignaturePreview";
+import { errorMessage } from "@/lib/errorMessage";
 
 const LocationPickerMap = dynamic(() => import('@/components/LocationPickerMap'), {
   ssr: false,
@@ -127,7 +128,7 @@ export function SchulamtProfileForm({
       if (!res.ok) throw new Error(data.error || 'SMTP-Test fehlgeschlagen.');
       toast({ variant: 'success', title: data.message || 'SMTP-Test erfolgreich.' });
     } catch (error) {
-      toast({ variant: 'error', title: error instanceof Error ? error.message : 'SMTP-Test fehlgeschlagen.' });
+      toast({ variant: 'error', title: errorMessage(error, 'SMTP-Test fehlgeschlagen.') });
     } finally {
       setIsTestingSmtp(false);
     }
@@ -306,7 +307,7 @@ export function SchulamtProfileForm({
           </div>
 
           <div className="space-y-5 border-t border-border/70 pt-6">
-            <h4 className="font-semibold">Texte des Abordnungs-/Bestätigungsschreibens</h4>
+            <h3 className="font-semibold">Texte des Abordnungs-/Bestätigungsschreibens</h3>
             <div className="space-y-2">
               <Label htmlFor="documentSubject">Betreff</Label>
               <Input id="documentSubject" value={templateSettings.documentSubject} onChange={e => setTemplateSettings({...templateSettings, documentSubject: e.target.value})} required />

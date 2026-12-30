@@ -47,7 +47,7 @@ const ApproveSchema = batchPlanningSchema.extend({
   expectedReserveShortageMode: z.boolean().optional(),
   expectedGeneralMatchingEnabled: z.boolean().optional(),
   items: z.array(z.object({
-    requestId: z.string().uuid('Ungültige Anforderungs-Kennung'),
+    requestId: z.string().uuid('Ungültige Bedarfs-Kennung'),
     segments: z.array(z.object({
       teacherId: z.string().uuid('Ungültige Lehrkraft-Kennung'),
       distanceFallback: z.boolean().optional(),
@@ -56,7 +56,7 @@ const ApproveSchema = batchPlanningSchema.extend({
         hours: z.number().int().positive('Stundenzahl muss eine positive ganze Zahl sein.'),
       })).min(1),
     })).min(1),
-  })).min(1, 'Es wurde keine Anforderung zur Freigabe ausgewählt.'),
+  })).min(1, 'Es wurde kein Bedarf zur Freigabe ausgewählt.'),
 });
 
 /** Fasst die Fehlerklassen des Zuweisungskerns in eine Meldung für das Schulamt. */
@@ -64,13 +64,13 @@ function describeFailure(error: unknown, teacherName: string): string | null {
   if (error instanceof SuitabilityConfirmationRequired) return `${teacherName}: ${error.message} Bitte den Vorschlag neu berechnen.`;
   if (error instanceof PlanningSettingsChangedError) return error.message;
   if (error instanceof DoubleBookingError) {
-    return `${teacherName} ist inzwischen an folgendem/n Tag(en) verplant: ${error.conflictDateKeys.map(formatDateKey).join(', ')}.`;
+    return `${teacherName} ist inzwischen an diesen Tagen verplant: ${error.conflictDateKeys.map(formatDateKey).join(', ')}.`;
   }
   if (error instanceof OnLeaveError) {
-    return `${teacherName} ist an folgendem/n Tag(en) längerfristig abwesend: ${error.leaveDateKeys.map(formatDateKey).join(', ')}.`;
+    return `${teacherName} ist an diesen Tagen längerfristig abwesend: ${error.leaveDateKeys.map(formatDateKey).join(', ')}.`;
   }
   if (error instanceof AbsenceConflictError) {
-    return `${teacherName} hat für folgende(n) Tag(e) einen Ausfall gemeldet: ${error.dateKeys.map(formatDateKey).join(', ')}.`;
+    return `${teacherName} hat für diese Tage einen Ausfall gemeldet: ${error.dateKeys.map(formatDateKey).join(', ')}.`;
   }
   if (error instanceof OnlyStammschuleError) {
     return `${teacherName} darf ausschließlich an der eigenen Stammschule eingesetzt werden.`;
@@ -85,7 +85,7 @@ function describeFailure(error: unknown, teacherName: string): string | null {
     return `Mehrere Zuweisungen für denselben Tag bei ${teacherName} angegeben.`;
   }
   if (error instanceof OutsidePeriodError) {
-    return `Der Tag ${formatDateKey(error.dateKey)} liegt außerhalb des Zeitraums der Anforderung.`;
+    return `Der Tag ${formatDateKey(error.dateKey)} liegt außerhalb des Zeitraums des Bedarfs.`;
   }
   if (error instanceof SchoolYearMismatchError) {
     return `${teacherName} gehört nicht zum Schuljahr des gewählten Einsatztages.`;
@@ -94,7 +94,7 @@ function describeFailure(error: unknown, teacherName: string): string | null {
     return `Der Stundenplan von ${teacherName} deckt die benötigten Unterrichtsstunden am ${formatDateKey(error.dateKey)} nicht ab.`;
   }
   if (error instanceof RequestNotAssignableError) {
-    return 'Die Anforderung ist nicht mehr offen für Zuweisungen.';
+    return 'Der Bedarf ist nicht mehr offen für Zuweisungen.';
   }
   if (error instanceof TenantMismatchError) {
     return error.message;
@@ -114,7 +114,7 @@ class ApprovalConflict extends Error {
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -151,11 +151,11 @@ export async function POST(request: Request) {
       include: { assignments: true, location: true, school: { include: { user: true } } },
     });
     if (requests.length !== requestIds.length || requests.some(r => r.schoolId !== schoolId)) {
-      return NextResponse.json({ error: 'Eine Anforderung gehört nicht zu dieser Schule.' }, { status: 403 });
+      return NextResponse.json({ error: 'Ein Bedarf gehört nicht zu dieser Schule.' }, { status: 403 });
     }
     if (requests.some(r => !['PENDING', 'PARTIALLY_FILLED'].includes(getRequestCoverageStatus(r, r.assignments)))) {
       return NextResponse.json({
-        error: 'Mindestens eine Anforderung ist nicht mehr offen. Bitte den Vorschlag neu berechnen.'
+        error: 'Mindestens ein Bedarf ist nicht mehr offen. Bitte den Vorschlag neu berechnen.'
       }, { status: 409 });
     }
 

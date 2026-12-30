@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 import { assignmentStatusLabel } from '@/lib/statusLabels';
 import ExcelJS from 'exceljs';
+import { formatDateOnly } from '@/lib/displayDate';
 
 /**
  * Verhindert Formel-Injection (CSV/Excel-Injection): Freitext aus der Datenbank
@@ -25,30 +26,30 @@ export async function GET(
 ) {
   const userSession = await getSessionUser();
   if (!userSession) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const { id } = await params;
 
   // Only SCHULAMT or the teacher themselves can view assignment history
   if (userSession.role === 'SCHOOL') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   if (userSession.role === 'TEACHER' && !userSession.teachers?.some((t: { id: string }) => t.id === id)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   if (userSession.role === 'SCHULAMT') {
     const teacherCheck = await prisma.teacher.findUnique({ where: { id: id }, include: { stammschule: true } });
     if (!teacherCheck || teacherCheck.stammschule?.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
     }
   }
 
   try {
     const teacher = await prisma.teacher.findUnique({ where: { id: id } });
-    if (!teacher) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    if (!teacher) return NextResponse.json({ error: 'Der Eintrag wurde nicht gefunden.' }, { status: 404 });
 
     const assignments = await prisma.assignment.findMany({
       where: { teacherId: id },
@@ -80,7 +81,7 @@ export async function GET(
 
     for (const a of assignments) {
       worksheet.addRow([
-        new Date(a.date).toLocaleDateString('de-DE'),
+        formatDateOnly(new Date(a.date)),
         sanitizeCell(deploymentSchoolName(a.request)),
         sanitizeCell(a.request.qualifications),
         a.hours,
@@ -101,6 +102,6 @@ export async function GET(
     });
 
   } catch {
-    return NextResponse.json({ error: 'Failed to generate export' }, { status: 500 });
+    return NextResponse.json({ error: 'Der Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 }

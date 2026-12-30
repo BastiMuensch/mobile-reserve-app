@@ -132,12 +132,12 @@ async function checkTeacherInteractions() {
 
 async function checkSchoolInteractions() {
   await page.getByRole('heading', { name: 'Unsere Bedarfe', exact: true }).waitFor();
-  const sorting = page.getByRole('group', { name: 'Anfragen sortieren', exact: true });
+  const sorting = page.getByRole('group', { name: 'Bedarfe sortieren', exact: true });
   await sorting.getByRole('button', { name: 'Datum', exact: true }).click();
   assert.equal(await sorting.getByRole('button', { name: 'Datum', exact: true }).getAttribute('aria-pressed'), 'true');
   await page.reload();
   await page.getByRole('heading', { name: 'Unsere Bedarfe', exact: true }).waitFor();
-  await page.waitForFunction(() => document.querySelector('[aria-label="Anfragen sortieren"] button[aria-pressed="true"]')?.textContent?.trim() === 'Datum');
+  await page.waitForFunction(() => document.querySelector('[aria-label="Bedarfe sortieren"] button[aria-pressed="true"]')?.textContent?.trim() === 'Datum');
   await sorting.getByRole('button', { name: 'Prio', exact: true }).click();
   assert.equal(await sorting.getByRole('button', { name: 'Prio', exact: true }).getAttribute('aria-pressed'), 'true');
   const filters = page.getByRole('group', { name: 'Nach Status filtern', exact: true });
@@ -147,7 +147,7 @@ async function checkSchoolInteractions() {
     const label = await button.textContent();
     await button.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'true');
-    if (/\(0\)/.test(label)) await page.getByText('Keine Anfragen mit dem gewählten Status.', { exact: true }).waitFor();
+    if (/\(0\)/.test(label)) await page.getByText('Keine Bedarfe mit dem gewählten Status.', { exact: true }).waitFor();
     await button.click();
     assert.equal(await button.getAttribute('aria-pressed'), 'false');
   }
@@ -193,15 +193,15 @@ async function checkSchoolInteractions() {
   assert.equal(await request.getByLabel('Enddatum', { exact: true }).isDisabled(), true);
   await openEnded.uncheck();
   assert.equal(await request.getByLabel('Enddatum', { exact: true }).isDisabled(), false);
-  const lesson = request.getByRole('button', { name: 'Stunde 1, Tag 1', exact: true });
+  const lesson = request.getByRole('button', { name: 'Montag, 1. Stunde', exact: true });
   await lesson.click();
-  await request.getByRole('button', { name: 'Stunde 1, Tag 1 ausgewählt', exact: true }).waitFor();
+  await request.getByRole('button', { name: 'Montag, 1. Stunde', pressed: true, exact: true }).waitFor();
   await screenshot('schule-bedarf-melden-dialog-mobile');
   await page.keyboard.press('Escape');
   const discard = page.getByRole('dialog', { name: 'Entwurf verwerfen?', exact: true });
   await discard.getByRole('button', { name: 'Abbrechen', exact: true }).click();
   await discard.waitFor({ state: 'hidden' });
-  assert.ok(await request.getByRole('button', { name: 'Stunde 1, Tag 1 ausgewählt', exact: true }).isVisible(), 'Cancelling discard preserves the school request draft');
+  assert.ok(await request.getByRole('button', { name: 'Montag, 1. Stunde', pressed: true, exact: true }).isVisible(), 'Cancelling discard preserves the school request draft');
   await page.keyboard.press('Escape');
   await discard.getByRole('button', { name: 'Entwurf verwerfen', exact: true }).click();
   await request.waitFor({ state: 'hidden' });
@@ -209,7 +209,7 @@ async function checkSchoolInteractions() {
   await page.getByRole('link', { name: 'Schulprofil', exact: true }).click();
   await page.getByRole('heading', { name: 'Schulprofil', exact: true }).waitFor();
   await page.getByLabel('Allgemeine Informationen (z.B. Anmeldung im Sekretariat)', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Zurück zum Dashboard', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück zu Bedarfe & Vertretungen', exact: true }).click();
   await page.getByRole('heading', { name: 'Unsere Bedarfe', exact: true }).waitFor();
   await page.getByRole('link', { name: 'Unsere Mobilen Reserven', exact: true }).click();
   await page.getByRole('heading', { name: 'Unsere Mobilen Reserven', exact: true }).waitFor();

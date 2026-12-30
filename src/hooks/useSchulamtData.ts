@@ -7,6 +7,7 @@ import { compareTeachersByLastName, getAvailableTeachersToday } from "@/lib/teac
 import { requestPriorityLabel } from '@/lib/requestPriority';
 import { createRefreshQueue, type RefreshTask } from '@/lib/refreshQueue';
 import { getOpenRequestDays } from '@/lib/requestDays';
+import { errorMessage } from '@/lib/errorMessage';
 
 /**
  * "Ungeplante Ausfälle" speist sich aus zwei Quellen: dem manuell vom Schulamt gesetzten
@@ -152,7 +153,7 @@ export function useCreateSchulamtData(options: UseSchulamtDataOptions = {}): Sch
       }
       setFailure({ year: targetYear, message: task.timedOut
         ? 'Das Laden dauert zu lange. Bitte prüfen Sie die Verbindung und versuchen Sie es erneut.'
-        : error instanceof Error ? error.message : 'Die Daten konnten nicht geladen werden.' });
+        : errorMessage(error, 'Die Daten konnten nicht geladen werden.') });
     } finally {
       if (!task.cancelled) setIsRefreshing(false);
     }

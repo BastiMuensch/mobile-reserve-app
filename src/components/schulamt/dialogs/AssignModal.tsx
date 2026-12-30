@@ -44,6 +44,10 @@ export function AssignModal({
   const selectedCount = selectedAssignments.length;
   const suitability = assignData?.suitability ?? teacher?.suitability;
   const needsSuitabilityConsent = Boolean(suitability && suitability.level !== 'MATCH');
+  const hoursValid = selectedAssignments.every(assignment => {
+    const hours = Number(assignment.hours);
+    return Number.isInteger(hours) && hours >= 1 && hours <= (assignment.openHours ?? 10);
+  });
   const formatDate = (date: string) => formatDay(date);
 
   function selectPeriod(selected: boolean) {
@@ -57,7 +61,7 @@ export function AssignModal({
 
   return (
     <Dialog open={assignModalOpen} onOpenChange={open => { if (!isAssigning) setAssignModalOpen(open); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[560px]" showCloseButton={!isAssigning}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto [overflow-wrap:anywhere] sm:max-w-[560px]" showCloseButton={!isAssigning}>
         <DialogHeader>
           <DialogTitle>Einsatz zuweisen</DialogTitle>
           <DialogDescription>
@@ -91,7 +95,7 @@ export function AssignModal({
               ) : <p className="text-sm text-muted-foreground">Bitte wählen Sie mindestens einen Einsatztag aus.</p>}
             </div>
             {availableCount > 1 && <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => selectPeriod(true)} disabled={isAssigning || selectedCount === availableCount}>
+              <Button type="button" variant="outline" size="sm" className="h-auto min-h-10 max-w-full whitespace-normal" onClick={() => selectPeriod(true)} disabled={isAssigning || selectedCount === availableCount}>
                 Gesamten Zeitraum auswählen
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => selectPeriod(false)} disabled={isAssigning || selectedCount === 0}>
@@ -183,8 +187,8 @@ export function AssignModal({
             </div>
           )}
           <DialogFooter className="pt-4 border-t border-border">
-            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md" disabled={isAssigning || selectedCount === 0 || (needsSuitabilityConsent && !assignData?.allowSuitabilityOverride) || (timetableConflicts.length > 0 && !assignData?.allowTimetableOverride)}>
-              {isAssigning ? 'Wird zugewiesen …' : `${assignedHours} Std. zuweisen${cancelledHours > 0 ? ` · ${cancelledHours} Std. absagen` : selectedCount > 1 ? ` · ${selectedCount} Tage` : ''}`}
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md" disabled={isAssigning || selectedCount === 0 || !hoursValid || (needsSuitabilityConsent && !assignData?.allowSuitabilityOverride) || (timetableConflicts.length > 0 && !assignData?.allowTimetableOverride)}>
+              {isAssigning ? 'Wird zugewiesen …' : !hoursValid ? 'Bitte ganze Stunden prüfen' : `${assignedHours} Std. zuweisen${cancelledHours > 0 ? ` · ${cancelledHours} Std. absagen` : selectedCount > 1 ? ` · ${selectedCount} Tage` : ''}`}
             </Button>
           </DialogFooter>
         </form>

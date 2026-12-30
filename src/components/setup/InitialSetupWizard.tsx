@@ -11,6 +11,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { errorMessage } from "@/lib/errorMessage";
+import { countLabel } from "@/lib/countLabel";
 
 const LocationPickerMap = dynamic(() => import("@/components/LocationPickerMap"), { ssr: false });
 
@@ -62,7 +64,7 @@ const initialData = {
     latitude: null as number | null,
     longitude: null as number | null,
     documentSubject: "Verwendung als mobile Reserve innerhalb des Schulamtsbereiches",
-    documentIntro: "Zur Verwendung als mobile Reserve werden Sie wie folgt eingesetzt:",
+    documentIntro: "zur Verwendung als Mobile Reserve werden Sie wie folgt eingesetzt:",
     documentClosing: "Mit freundlichen Grüßen",
     mailProvider: "NONE" as "NONE" | "SMTP",
     smtpHost: "",
@@ -267,7 +269,7 @@ function InitialSetupWizardForm({
       window.open(blobUrl, "_blank", "noopener,noreferrer");
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
     } catch (previewError) {
-      setError(previewError instanceof Error ? previewError.message : "Die PDF-Vorschau konnte nicht erstellt werden.");
+      setError(errorMessage(previewError, "Die PDF-Vorschau konnte nicht erstellt werden."));
     } finally {
       setPreviewing(false);
     }
@@ -290,7 +292,7 @@ function InitialSetupWizardForm({
       if (!response.ok) throw new Error(result.error || "Die Einrichtung konnte nicht abgeschlossen werden.");
       await onCompleted(data.email.trim(), data.password);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Die Einrichtung konnte nicht abgeschlossen werden.");
+      setError(errorMessage(submitError, "Die Einrichtung konnte nicht abgeschlossen werden."));
     } finally {
       setSaving(false);
     }
@@ -408,7 +410,7 @@ function InitialSetupWizardForm({
         </div>}
 
         {step === 4 && <div className="space-y-4">
-          <div className="rounded-xl border p-4"><h3 className="font-semibold">{data.name}</h3><p className="text-sm text-muted-foreground">{data.email} · {data.schools.length} Schule(n) · Mail: {data.profile.mailProvider === "SMTP" ? "SMTP" : "später"}</p></div>
+          <div className="rounded-xl border p-4"><h3 className="font-semibold">{data.name}</h3><p className="text-sm text-muted-foreground">{data.email} · {countLabel(data.schools.length, 'Schule', 'Schulen')} · Mail: {data.profile.mailProvider === "SMTP" ? "SMTP" : "später"}</p></div>
           {data.schools.some((school) => school.latitude == null) && <p className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Mindestens ein Schulstandort ist noch offen. Die Einrichtung kann abgeschlossen werden; die App zeigt den Status an und versucht die Geokodierung später erneut.</p>}
           <Button type="button" variant="outline" onClick={preview} disabled={previewing}>{previewing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}PDF-Vorschau öffnen</Button>
         </div>}

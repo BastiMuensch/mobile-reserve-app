@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { emptyPublicInstanceSettings, type PublicInstanceSettings } from "@/lib/publicInstanceSettings";
 import { useToast } from "@/components/ui/toast";
+import { errorMessage } from "@/lib/errorMessage";
 
 export function InstanceSettings({ profileLogoUrl, onDirtyChange }: { profileLogoUrl: string; onDirtyChange?: (dirty: boolean) => void }) {
   const { toast } = useToast();
@@ -74,7 +75,7 @@ export function InstanceSettings({ profileLogoUrl, onDirtyChange }: { profileLog
       setSavedSnapshot(snapshot);
       toast({ title: "Öffentliche Einstellungen gespeichert." });
     } catch (error) {
-      toast({ variant: "error", title: error instanceof Error ? error.message : "Die öffentlichen Einstellungen konnten nicht gespeichert werden." });
+      toast({ variant: "error", title: errorMessage(error, "Die öffentlichen Einstellungen konnten nicht gespeichert werden.") });
     } finally {
       setSaving(false);
     }

@@ -16,6 +16,7 @@ import { useConfirm } from "@/components/ui/confirm-dialog";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle, Loader2, KeySquare, MapPin, Mail, Trash2, FileDown, Plus, Search, ClipboardList } from "lucide-react";
 import { SchoolData, NewSchoolForm } from "@/types/models";
+import { errorMessage } from "@/lib/errorMessage";
 
 const LocationPickerMap = dynamic(() => import("@/components/LocationPickerMap"), { ssr: false });
 
@@ -85,7 +86,7 @@ export function SchoolManager({
       toast({ variant: 'success', title: 'Schulamtsbezirk gespeichert.' });
       onChanged?.();
     } catch (error) {
-      toast({ variant: 'error', title: error instanceof Error ? error.message : 'Schulamtsbezirk konnte nicht gespeichert werden.' });
+      toast({ variant: 'error', title: errorMessage(error, 'Schulamtsbezirk konnte nicht gespeichert werden.') });
     } finally {
       setSavingDistrict(false);
     }
@@ -174,7 +175,7 @@ export function SchoolManager({
       toast({ variant: 'success', title: 'Accountbriefe erstellt und neue Passwörter gesetzt.' });
       onChanged?.();
     } catch (error) {
-      toast({ variant: 'error', title: error instanceof Error ? error.message : 'Accountbriefe konnten nicht geladen werden.' });
+      toast({ variant: 'error', title: errorMessage(error, 'Accountbriefe konnten nicht geladen werden.') });
     } finally {
       setGeneratingLetters(false);
     }
@@ -200,7 +201,7 @@ export function SchoolManager({
       toast({ variant: 'success', title: 'Schule und Schulzugang gelöscht.' });
       onChanged?.();
     } catch (error) {
-      toast({ variant: 'error', title: error instanceof Error ? error.message : 'Schule konnte nicht gelöscht werden.' });
+      toast({ variant: 'error', title: errorMessage(error, 'Schule konnte nicht gelöscht werden.') });
     } finally {
       setDeletingId(null);
     }
@@ -248,7 +249,7 @@ export function SchoolManager({
       toast({ variant: "success", title: "Schulart gespeichert." });
       onChanged?.();
     } catch (error) {
-      toast({ variant: "error", title: error instanceof Error ? error.message : "Schulart konnte nicht gespeichert werden." });
+      toast({ variant: "error", title: errorMessage(error, "Schulart konnte nicht gespeichert werden.") });
     } finally {
       setUpdatingTypeId(null);
     }

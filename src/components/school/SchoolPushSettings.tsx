@@ -5,6 +5,7 @@ import { Bell, BellRing } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { getGrantedPushSubscription, hasGrantedPushPermission, isAppleMobileDevice, isPushRegistered, readyPushRegistration, registerDevicePush } from "@/lib/pushClient";
+import { errorMessage } from "@/lib/errorMessage";
 
 export function SchoolPushSettings({ userId }: { userId: string }) {
   const { toast } = useToast();
@@ -79,7 +80,7 @@ export function SchoolPushSettings({ userId }: { userId: string }) {
         description: warning || "Ihre Schule wird auf diesem Gerät über neue Zuweisungen informiert.",
       });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Push konnte nicht aktiviert werden. Bitte versuchen Sie es erneut.');
+      setError(errorMessage(cause, 'Push konnte nicht aktiviert werden. Bitte versuchen Sie es erneut.'));
     } finally {
       busy.current = false;
       setLoading(false);

@@ -14,7 +14,7 @@ export function DashboardHeader(props: DashboardHeaderProps) {
   const metrics = [
     { id: 'offene' as const, label: 'Offene Bedarfe', short: 'Offen', value: props.openRequestCount, icon: AlertCircle, color: 'text-amber-700 bg-amber-50 dark:text-amber-300 dark:bg-amber-950/40', hint: props.openRequestCount > 0 ? 'Reserve zuweisen' : 'Keine offenen Bedarfe' },
     { id: 'reserven' as const, label: 'Heute verfügbar', short: 'Verfügbar', value: props.activeTeacherCount, icon: Users, color: 'text-primary bg-primary/10', hint: `von ${props.teacherCount} Reserven` },
-    { id: 'besetzte' as const, label: 'Besetzte Bedarfe', short: 'Besetzt', value: props.filledRequestCount, icon: CheckCircle2, color: 'text-primary bg-primary/10', hint: 'Im ausgewählten Schuljahr' },
+    { id: 'besetzte' as const, label: 'Vollständig besetzt', short: 'Besetzt', value: props.filledRequestCount, icon: CheckCircle2, color: 'text-primary bg-primary/10', hint: 'Im ausgewählten Schuljahr' },
     { id: 'unavailable' as const, label: 'Ausfälle heute', short: 'Ausfälle', value: props.sickTeacherCount, icon: Activity, color: 'text-rose-700 bg-rose-50 dark:text-rose-300 dark:bg-rose-950/40', hint: 'Ungeplante Abwesenheiten' },
   ];
   // Phones get one compact row so the first open demand is visible without scrolling.

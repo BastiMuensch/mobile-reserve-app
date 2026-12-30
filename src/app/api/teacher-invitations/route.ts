@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { countLabel } from '@/lib/countLabel';
 import { z } from 'zod';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
@@ -22,7 +23,7 @@ function invitationStatus(invitation: { expiresAt: Date; revokedAt: Date | null;
 export async function GET() {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const [invitations, profile] = await Promise.all([
@@ -44,7 +45,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const parsed = CreateInvitationSchema.safeParse(await request.json());
@@ -89,7 +90,7 @@ export async function POST(request: Request) {
     const mailStatus = await sendEmailWithStatus(
       recipientEmail,
       'Einladung zur Registrierung als Mobile Reserve',
-      `Sie wurden zur Registrierung als Mobile Reserve eingeladen. Der Link ist ${validityDays} Tag(e) gültig:\n\n${registrationLink}\n\nFalls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.`,
+      `Sie wurden zur Registrierung als Mobile Reserve eingeladen. Der Link ist ${countLabel(validityDays, 'Tag', 'Tage')} gültig:\n\n${registrationLink}\n\nFalls Sie diese Einladung nicht erwartet haben, ignorieren Sie diese Nachricht.`,
       userSession.id,
     );
     return NextResponse.json({

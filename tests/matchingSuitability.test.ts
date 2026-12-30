@@ -233,7 +233,7 @@ test('six open specialist lessons go to the closest free reserve to the deployme
   const [segment] = result.proposals[0].segments;
   assert.equal(segment.teacherId, near.id);
   assert.equal(segment.distanceFallback, true);
-  assert.ok(segment.reasons.includes('0.1 km'));
+  assert.ok(segment.reasons.includes('0,1 km'));
   assert.deepEqual(segment.alternatives.map(a => [a.teacherId, a.distanceFallback]), [[middle.id, true], [far.id, true]]);
   assert.equal(generalPlan(teachers, { requests: [need], generalMatchingEnabled: false })[0].proposals.length, 0);
   assert.equal(generalPlan(teachers, { requests: [{ ...need, location: null }] })[0].proposals.length, 0);

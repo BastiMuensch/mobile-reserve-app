@@ -86,7 +86,7 @@ function SchulamtSchulenPageContent() {
   };
 
   return (
-    <div className="max-w-5xl">
+    <div className="max-w-6xl">
       <SchoolManager
         districtFilterEnabled={data.profile?.schoolDistrictFilterEnabled === true}
         districtOptions={data.profile?.schoolDistricts}

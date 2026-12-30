@@ -23,7 +23,7 @@ const teacherSelect = {
 
 export async function GET() {
   const session = await getSessionUser();
-  if (!session || session.role !== "TEACHER") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session || session.role !== "TEACHER") return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
 
   const teachers = await prisma.teacher.findMany({
     where: { userId: session.id },
@@ -39,7 +39,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   const session = await getSessionUser();
-  if (!session || session.role !== "TEACHER") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!session || session.role !== "TEACHER") return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
 
   const parsed = teacherSelfProfileSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Ungültige Profildaten." }, { status: 400 });

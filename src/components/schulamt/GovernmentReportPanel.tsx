@@ -10,6 +10,7 @@ import {
   calculateReportTotals, governmentReportInputSchema, reportingCategories, reportingStates, reportPositions,
   type GovernmentReportInput, type ReportingRow, type ReportingSetting, type ReportingState,
 } from '@/lib/governmentReport';
+import { errorMessage } from '@/lib/errorMessage';
 
 interface ReportResponse {
   rows: ReportingRow[];
@@ -58,7 +59,7 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
         setReviewed(saved?.reviewed ?? false);
         setLocked(Boolean(saved)); setDirty(false); setError(''); setLoading(false);
       })
-      .catch((err: Error) => { if (!controller.signal.aborted) { setError(err.message); setLoading(false); setData(null); } });
+      .catch((err: unknown) => { if (!controller.signal.aborted) { setError(errorMessage(err, 'Die Meldung konnte nicht geladen werden.')); setLoading(false); setData(null); } });
     return () => controller.abort();
   }, [date, reload]);
 
@@ -90,7 +91,7 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
       setData(current => current ? { ...current, saved: { input: parsed.data, updatedAt: result.updatedAt }, history: [...new Set([date, ...current.history])].sort().reverse() } : current);
       setDirty(false); setLocked(true);
       setMessage(reviewed ? 'Geprüfte Meldung gespeichert. Der Excel-Export steht bereit.' : 'Entwurf gespeichert. Vor dem Export bitte vervollständigen und prüfen.');
-    } catch (err) { setError(err instanceof Error ? err.message : 'Speichern fehlgeschlagen.'); }
+    } catch (err) { setError(errorMessage(err, 'Speichern fehlgeschlagen.')); }
     finally { setBusy(false); }
   }
 
@@ -102,7 +103,7 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
       const url = URL.createObjectURL(await response.blob());
       const anchor = document.createElement('a'); anchor.href = url; anchor.download = `MR_Regierung_${date}.xlsx`; anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (err) { setError(err instanceof Error ? err.message : 'Export fehlgeschlagen.'); }
+    } catch (err) { setError(errorMessage(err, 'Export fehlgeschlagen.')); }
     finally { setBusy(false); }
   }
 
@@ -118,7 +119,7 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
         const fresh = result as ReportResponse;
         if (fresh.saved?.updatedAt !== data.saved.updatedAt) throw new Error('Die gespeicherte Meldung wurde geändert. Bitte neu laden.');
         setRows(fresh.rows); setData(fresh);
-      } catch (err) { setError(err instanceof Error ? err.message : 'Laden fehlgeschlagen.'); return; }
+      } catch (err) { setError(errorMessage(err, 'Laden fehlgeschlagen.')); return; }
       finally { setBusy(false); }
     } else {
       setRows(current => current.map(row => ({ ...row, setting: { ...row.setting, effectiveFrom: date } })));
@@ -141,7 +142,8 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
       <Button variant="outline" disabled={busy || loading} onClick={() => { if (confirmDiscard()) { setLoading(true); setReload(r => r + 1); } }}><RefreshCw className="size-4" />Neu laden</Button>
       {locked && <span className="text-sm text-muted-foreground">{reviewed ? 'Geprüfte Meldung' : 'Gespeicherter Entwurf'} · {data?.saved && new Date(data.saved.updatedAt).toLocaleString('de-DE')}</span>}
     </div>
-    {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
+    {/* Mit geladener Meldung steht der Fehler unten beim Knopf, der ihn ausgelöst hat. */}
+    {error && (loading || !data) && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
     {message && <p role="status" className="rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">{message}</p>}
     {loading ? <p role="status">Meldung wird geladen …</p> : !data ? <Button onClick={() => { setLoading(true); setReload(r => r + 1); }}>Erneut versuchen</Button> : <>
       {locked && <div className="flex flex-wrap items-center gap-3">
@@ -217,6 +219,7 @@ export function GovernmentReportPanel({ schoolYear }: { schoolYear: string }) {
       <div className="rounded-xl border border-border bg-card p-5 space-y-4">
         <p className="text-sm text-muted-foreground">Langfristig bedeutet mehr als 28 Kalendertage. Fest geplante längere Zuweisungen zählen sofort, offene Einsätze erst nach Überschreiten der vier Wochen. Bereits bekannte längere Dauer kann über den Einsatzstatus bestätigt werden. Vorschläge und Einsatzfähigkeit bitte am Stichtag prüfen.</p>
         <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1" checked={reviewed} disabled={locked || busy || !canReview} onChange={e => { setReviewed(e.target.checked); setDirty(true); setMessage(''); }} />Ich habe Bestand, mobile Wochenstunden, Einsatzzuordnung und Klassenangaben für diesen Stichtag geprüft.</label>
+        {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
         <div className="flex flex-wrap gap-3">
           {!locked && <Button disabled={busy} onClick={() => void save()}><Save className="size-4" />{busy ? 'Wird gespeichert …' : reviewed ? 'Geprüfte Meldung speichern' : 'Entwurf speichern'}</Button>}
           <Button variant="outline" disabled={busy || !locked || !reviewed || dirty} onClick={() => void download()}><Download className="size-4" />Excel für Regierung</Button>

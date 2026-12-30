@@ -5,7 +5,7 @@ import { qualificationCompletionPrompt } from "@/lib/teacherQualifications";
 import { TeacherQualificationFields } from "@/components/teacher/TeacherQualificationFields";
 import type { TeacherQualificationForm } from "@/lib/teacherQualifications";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, KeyRound, Loader2, Save } from "lucide-react";
 import { useAuth } from "@/components/AuthProvider";
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/toast";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { errorMessage } from "@/lib/errorMessage";
 
 type ProfileForm = TeacherQualificationForm & { specialistFields: string[]; address: string; postalCode: string; homeLat: number | null; homeLng: number | null; phone: string };
 const emptyProfile: ProfileForm = { qualificationType: null, canTeachSports: null, specialistFields: [], address: "", postalCode: "", homeLat: null, homeLng: null, phone: "" };
@@ -24,7 +25,8 @@ const emptyProfile: ProfileForm = { qualificationType: null, canTeachSports: nul
 export default function LehrkraftProfilPage() {
   const { user, setUser, isLoading } = useAuth();
   const router = useRouter();
-  const { toast } = useToast();
+  const { toast, dismiss } = useToast();
+  const errorToast = useRef<string | null>(null);
   const [profile, setProfile] = useState<ProfileForm>(emptyProfile);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [specialistFieldOptions, setSpecialistFieldOptions] = useState<string[]>([]);
@@ -66,7 +68,7 @@ export default function LehrkraftProfilPage() {
       setSavedSnapshot(JSON.stringify(next));
     } catch (error) {
       if (signal.aborted) return;
-      const message = error instanceof Error ? error.message : "Das Profil konnte nicht geladen werden.";
+      const message = errorMessage(error, "Das Profil konnte nicht geladen werden.");
       setLoadError(message);
       toast({ variant: "error", title: message });
     } finally {
@@ -82,8 +84,9 @@ export default function LehrkraftProfilPage() {
 
   const save = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (errorToast.current) dismiss(errorToast.current);
     if (profile.homeLat === null || profile.homeLng === null) {
-      toast({ variant: "error", title: "Bitte bestätigen Sie Ihre Heimposition auf der Karte." });
+      errorToast.current = toast({ variant: "error", title: "Bitte bestätigen Sie Ihre Heimposition auf der Karte." });
       return;
     }
     setSaving(true);
@@ -95,7 +98,7 @@ export default function LehrkraftProfilPage() {
       if (user) setUser({ ...user, teachers: user.teachers?.map(teacher => ({ ...teacher, qualificationType: profile.qualificationType, canTeachSports: profile.canTeachSports })) });
       toast({ variant: "success", title: "Profildaten gespeichert." });
     } catch (error) {
-      toast({ variant: "error", title: error instanceof Error ? error.message : "Das Profil konnte nicht gespeichert werden." });
+      errorToast.current = toast({ variant: "error", title: errorMessage(error, "Das Profil konnte nicht gespeichert werden.") });
     } finally {
       setSaving(false);
     }

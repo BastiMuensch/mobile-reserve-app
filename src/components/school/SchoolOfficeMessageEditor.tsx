@@ -5,6 +5,7 @@ import { MessageSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { errorMessage } from '@/lib/errorMessage';
 
 type SchoolOfficeMessageEditorProps = { requestId: string; onSaved?: () => void };
 export function SchoolOfficeMessageEditor(props: SchoolOfficeMessageEditorProps) {
@@ -41,7 +42,7 @@ function SchoolOfficeMessageEditorContent({ requestId, onSaved }: SchoolOfficeMe
       if (controller.signal.aborted) return;
       if (!response.ok) throw new Error(body.error || 'Die Nachricht konnte nicht geladen werden.');
       setOriginal(body.note); setDraft(body.note || ''); setEnabled(body.enabled); setLoaded(true);
-    } catch (cause) { if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : 'Die Nachricht konnte nicht geladen werden.'); }
+    } catch (cause) { if (!controller.signal.aborted) setError(errorMessage(cause, 'Die Nachricht konnte nicht geladen werden.')); }
     finally { if (!controller.signal.aborted) setLoading(false); }
   };
   const save = async () => {
@@ -53,7 +54,7 @@ function SchoolOfficeMessageEditorContent({ requestId, onSaved }: SchoolOfficeMe
       const body = await response.json();
       if (!response.ok) throw new Error(body.error || 'Die Nachricht konnte nicht gespeichert werden.');
       setOriginal(body.note); setOpen(false); onSaved?.();
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Die Nachricht konnte nicht gespeichert werden.'); }
+    } catch (cause) { setError(errorMessage(cause, 'Die Nachricht konnte nicht gespeichert werden.')); }
     finally { saveInFlight.current = false; setSaving(false); }
   };
   return <>

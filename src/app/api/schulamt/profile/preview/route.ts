@@ -7,7 +7,7 @@ import { prisma } from "@/lib/prisma";
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== "SCHULAMT") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
   }
 
   const parsed = onboardingProfileSchema.safeParse(await request.json().catch(() => null));

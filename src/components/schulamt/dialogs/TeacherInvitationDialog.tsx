@@ -99,7 +99,7 @@ export function TeacherInvitationDialog({ open, onOpenChange }: TeacherInvitatio
         title: data.mailDelivered
           ? "Einladung erstellt und per E-Mail versendet."
           : data.mailQueued
-            ? "Einladung erstellt. Der Mailversand wird automatisch wiederholt."
+            ? "Einladung erstellt. Die E-Mail ist noch nicht zugestellt. Kopieren Sie bei Bedarf den Link."
             : "Einladung erstellt. Bitte kopieren Sie den Link für die Lehrkraft.",
       });
       await loadInvitations();
@@ -129,7 +129,7 @@ export function TeacherInvitationDialog({ open, onOpenChange }: TeacherInvitatio
         title: data.mailDelivered
           ? "Einladung erneuert und per E-Mail versendet."
           : data.mailQueued
-            ? "Einladung erneuert. Der Mailversand wird automatisch wiederholt."
+            ? "Einladung erneuert. Die E-Mail ist noch nicht zugestellt. Kopieren Sie bei Bedarf den neuen Link."
             : "Einladung erneuert. Bitte kopieren Sie den neuen Link.",
       });
       await loadInvitations();
@@ -158,7 +158,7 @@ export function TeacherInvitationDialog({ open, onOpenChange }: TeacherInvitatio
           <div className="grid gap-2">
             <Label htmlFor="invitation-duration">Gültigkeit</Label>
             <Select value={duration} onValueChange={value => value && setDuration(value)}>
-              <SelectTrigger id="invitation-duration"><SelectValue /></SelectTrigger>
+              <SelectTrigger id="invitation-duration"><SelectValue>{(value: string) => DURATION_OPTIONS.find(option => option.value === value)?.label ?? value}</SelectValue></SelectTrigger>
               <SelectContent>
                 {DURATION_OPTIONS.map(option => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
               </SelectContent>

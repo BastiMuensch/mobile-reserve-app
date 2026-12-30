@@ -9,6 +9,7 @@ import { recalculateRequestStatus } from '@/lib/leaveService';
 import { resolveTeacherNotificationRecipient } from '@/lib/assignService';
 import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
 import { emailDate, requestEmailDetails } from '@/lib/requestEmail';
+import { countLabel } from '@/lib/countLabel';
 
 class CancellationError extends Error {
   constructor(message: string, readonly status: number) { super(message); }
@@ -18,7 +19,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
   const params = await props.params;
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -61,7 +62,7 @@ export async function DELETE(request: Request, props: { params: Promise<{ id: st
         const queued = await enqueueEmailInTransaction(tx, {
           to: teacherRecipient,
           subject: `Einsatz storniert: ${deploymentSchoolName(assignment.request)} · ${dateStr}`,
-          body: `Hallo ${assignment.teacher.name},\n\nIhre Zuweisung wurde vom Schulamt aufgehoben.\n\nBetroffene Anforderung:\n${requestEmailDetails(assignment.request, 'TEACHER')}\n\nEntfallener Einsatz:\n- ${dateStr}: ${assignment.hours} Stunde(n)\n\nBitte entfernen Sie den Termin aus Ihrem Kalender und prüfen Sie Ihr Portal für aktuelle Einsätze.`,
+          body: `Hallo ${assignment.teacher.name},\n\nIhre Zuweisung wurde vom Schulamt aufgehoben.\n\nBetroffener Bedarf:\n${requestEmailDetails(assignment.request, 'TEACHER')}\n\nEntfallener Einsatz:\n- ${dateStr}: ${countLabel(assignment.hours, 'Stunde', 'Stunden')}\n\nBitte entfernen Sie den Termin aus Ihrem Kalender und prüfen Sie Ihr Portal für aktuelle Einsätze.`,
           schulamtId: userSession.id,
         });
         if (queued.outboxId) outboxIds.push(queued.outboxId);

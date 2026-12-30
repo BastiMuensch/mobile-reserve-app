@@ -7,8 +7,8 @@ import { SchoolLocationSchema } from '@/lib/schoolLocationValidation';
 
 async function save(request: Request, updating: boolean) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SCHOOL' && user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (user.role !== 'SCHOOL' && user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   try {
     const parsed = SchoolLocationSchema.safeParse(await request.json());
     if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0].message }, { status: 400 });

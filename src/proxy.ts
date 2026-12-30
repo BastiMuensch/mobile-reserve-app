@@ -4,6 +4,7 @@ import { jwtVerify } from 'jose';
 const PUBLIC_AUTH_ROUTES = [
   '/api/auth/login',
   '/api/auth/reset',
+  '/api/auth/reset/check',
   '/api/auth/reset/confirm',
   '/api/auth/logout',
   '/api/public/settings',

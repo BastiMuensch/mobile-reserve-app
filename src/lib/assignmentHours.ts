@@ -2,8 +2,11 @@ import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
 import { toLocalDateInputValue } from './dateKey';
 
+/** Der Schultag hat in der App zehn Unterrichtsstunden. */
+export const MAX_DAILY_LESSONS = 10;
+
 export const hourCorrectionSchema = z.object({
-  proposedHours: z.number().int().min(0).max(24),
+  proposedHours: z.number().int().min(0).max(MAX_DAILY_LESSONS, `Pro Tag sind höchstens ${MAX_DAILY_LESSONS} Unterrichtsstunden möglich.`),
   additionalMinutes: z.number().int().min(0).max(1440).default(0),
   additionalTasks: z.string().trim().max(1000).default(''),
   reason: z.string().trim().min(3, 'Bitte einen kurzen Grund angeben.').max(1000),

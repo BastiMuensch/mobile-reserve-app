@@ -9,6 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useSchulamtData } from "@/hooks/useSchulamtData";
 import { useSchulamtYear } from "@/hooks/useSchulamtYear";
 import { useToast } from "@/components/ui/toast";
+import { joinNotificationWarnings } from "@/lib/notificationWarnings";
 import { SchulamtMapSection } from "@/components/schulamt/SchulamtMapSection";
 import { RequestsList } from "@/components/schulamt/RequestsList";
 import { AssignModal } from "@/components/schulamt/dialogs/AssignModal";
@@ -18,6 +19,7 @@ import { getOpenRequestDays } from "@/lib/requestDays";
 import { getSchoolYearForDate } from "@/lib/schoolYear";
 import { handleUnauthorized } from "@/lib/authClient";
 import { availableRequestHoursForTeacher, canTeacherCoverRequestHours } from "@/lib/matching";
+import { errorMessage } from "@/lib/errorMessage";
 
 function SchulamtOverviewPage() {
   const { selectedYear, setSelectedYear } = useSchulamtYear();
@@ -77,7 +79,7 @@ function SchulamtOverviewPage() {
         if (controller.signal.aborted) return;
         setMatchResult({ ...result, year: selectedYear, version: snapshotVersion });
       } catch (error) {
-        if (!controller.signal.aborted || timeoutReached) setMatchError(timeoutReached ? 'Die Suche dauert zu lange. Bitte erneut versuchen.' : error instanceof Error ? error.message : 'Fehler bei der Suche.');
+        if (!controller.signal.aborted || timeoutReached) setMatchError(timeoutReached ? 'Die Suche dauert zu lange. Bitte erneut versuchen.' : errorMessage(error, 'Fehler bei der Suche.'));
       } finally {
         clearTimeout(timeout);
         if (!controller.signal.aborted || timeoutReached) setMatching(false);
@@ -240,10 +242,11 @@ function SchulamtOverviewPage() {
       }
 
       const result = await res.json();
-      if (result.notificationWarning || result.warning) toast({ variant: 'info', title: 'Zuweisung gespeichert – Hinweise prüfen', description: [result.warning, ...(result.notificationWarnings ?? [])].filter(Boolean).join(' ') });
+      if (result.notificationWarning || result.warning) toast({ variant: 'info', title: 'Zuweisung gespeichert – Hinweise prüfen', description: joinNotificationWarnings(result.warning, result.notificationWarnings) });
       else toast({ variant: 'success', title: 'Zuweisung gespeichert.' });
       setAssignModalOpen(false);
-      setSelectedRequestId(null);
+      // After a partial assignment the office usually continues with the remaining days.
+      if (selectedAssignments.length >= assignData.assignments.length) setSelectedRequestId(null);
       refresh();
     } catch (error) {
       console.error('Assignment error:', error);

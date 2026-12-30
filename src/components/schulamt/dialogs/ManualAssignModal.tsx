@@ -89,7 +89,7 @@ export function ManualAssignModal({
                   )}
                   <div className="flex flex-wrap gap-2 mt-2">
                     <Badge variant="outline" className="text-xs bg-card">
-                      {teacher.assignedHours || 0}/{teacher.maxWeeklyHours}h
+                      {teacher.assignedHours || 0} von {teacher.maxWeeklyHours} Std.
                     </Badge>
                     <Badge variant="outline" className="text-xs bg-card">
                       {formatQualificationList(teacher.qualifications)}

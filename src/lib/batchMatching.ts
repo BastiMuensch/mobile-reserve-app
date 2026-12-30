@@ -375,7 +375,7 @@ function evaluateWithOptions(
     reasons.push('Ergänzend am selben Standort');
   }
   reasons.push(...suitability.reasons);
-  reasons.push(`${distance.toFixed(1)} km`);
+  reasons.push(`${distance.toFixed(1).replace('.', ',')} km`);
   if (isOvertime) reasons.push('Mehrarbeit');
   if (block.some(day => day.hours < (openDays.find(open => open.date === day.date)?.hours ?? 0))) {
     reasons.push('Teilbesetzung nach verfügbarem Stundenkontingent');

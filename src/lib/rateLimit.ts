@@ -63,7 +63,18 @@ export function createRateLimiter(config: RateLimitConfig) {
     attempts.delete(key);
   }
 
-  return { check, reset };
+  /**
+   * Give back a single counted attempt. Unlike reset(), this never erases
+   * other attempts, so one valid account cannot clear a shared address.
+   */
+  function refund(key: string): void {
+    const entry = attempts.get(key);
+    if (!entry) return;
+    entry.count--;
+    if (entry.count <= 0) attempts.delete(key);
+  }
+
+  return { check, reset, refund };
 }
 
 /**

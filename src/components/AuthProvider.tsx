@@ -2,7 +2,7 @@
 import type { SchoolLocationData } from "@/lib/schoolLocations";
 import React, { createContext, useContext, useState, useEffect, useRef } from "react";
 import { AssignmentData } from "@/types/models";
-import { handleUnauthorized } from "@/lib/authClient";
+import { clearSessionEnded, handleUnauthorized, markSessionEnded } from "@/lib/authClient";
 import { revokePushSubscription } from '@/lib/pushLogout';
 import { ChangePasswordForm } from '@/components/auth/ChangePasswordForm';
 import { startSessionRefresh } from '@/lib/sessionRefresh';
@@ -121,6 +121,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (generation !== authGeneration.current) return;
       if (!res.ok) {
         if (res.status === 401) {
+          const body = await res.json().catch(() => null);
+          if (generation !== authGeneration.current) return;
+          if (body?.sessionEnded) markSessionEnded();
           setUser(null);
           handleUnauthorized();
           return;
@@ -136,12 +139,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const signedIn = useRef(false);
+  useEffect(() => { signedIn.current = user !== null; }, [user]);
+
   useEffect(() => {
     const invalidateAuth = () => {
       stopRefresh.current?.();
       // Also invalidates a pending /api/auth/me response from another tab's
       // logout or any dashboard 401, so it cannot rehydrate stale UI state.
       authGeneration.current += 1;
+      if (signedIn.current && !logoutInProgress.current) markSessionEnded();
       setUser(null);
       setIsLoading(logoutInProgress.current);
     };
@@ -180,6 +187,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (generation !== authGeneration.current) return false;
         writeFlag('reserve-logout-pending', false);
         setLogoutWarning(false);
+        clearSessionEnded();
         setUser(data.user);
         return true;
       }

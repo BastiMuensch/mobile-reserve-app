@@ -17,7 +17,7 @@ export async function commitRequestChange(user: { id: string; role: string; scho
       const row = await tx.request.findFirst({ where: { id: id,
         ...(review ? { school: { schulamtId: user.id } } : { schoolId: user.schoolId || '' }),
       }, include: { school: { include: { schulamt: true, user: true } }, assignments: { include: { teacher: true } } } });
-      if (!row) throw new RequestChangeConflict('Anforderung nicht gefunden oder kein Zugriff.');
+      if (!row) throw new RequestChangeConflict('Bedarf nicht gefunden oder kein Zugriff.');
       const today = toLocalDateInputValue();
       const end = row.endDate ? toLocalDateInputValue(row.endDate) : row.isOpenEnded ? null : toLocalDateInputValue(row.date);
       if (input.action !== 'REJECT' && (['CANCELLED','ENDED'].includes(row.status) || (end && end < today))) throw new RequestChangeConflict('Dieser Bedarf ist bereits abgeschlossen.');

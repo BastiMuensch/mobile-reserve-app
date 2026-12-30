@@ -55,10 +55,10 @@ test('future refused requests can still be withdrawn by the school', () => {
 
 test('past requests stay in the collapsed archive; loading does not render actions', () => {
   const html = render({ ...openRequest, date: '2000-01-03', isOpenEnded: false });
-  assert.match(html, /Archiv \(1 Anfrage\)/);
+  assert.match(html, /Archiv \(1 Bedarf\)/);
   assert.doesNotMatch(html, /Bedarf beenden \/ stornieren/);
   const loading = render(openRequest, true);
-  assert.match(loading, /Lade Anfragen/);
+  assert.match(loading, /Bedarfe werden geladen/);
   assert.doesNotMatch(loading, /Bedarf beenden \/ stornieren/);
 });
 
@@ -96,7 +96,7 @@ test('today remains active even when the device timezone is west of Germany', co
     process.env.TZ = 'America/Los_Angeles';
     const today = toLocalDateInputValue();
     const html = render({ ...openRequest, date: `${today}T00:00:00.000Z`, isOpenEnded: false });
-    assert.doesNotMatch(html, /Archiv \(1 Anfrage\)/);
+    assert.doesNotMatch(html, /Archiv \(1 Bedarf\)/);
     assert.equal((html.match(/Bedarf beenden \/ stornieren/g) || []).length, 2);
   } finally {
     if (previousTimezone === undefined) delete process.env.TZ;
@@ -107,7 +107,7 @@ test('today remains active even when the device timezone is west of Germany', co
 test('a future request for a school-free day is excluded from active demand', context => {
   context.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-16T10:00:00Z') });
   const html = render({ ...openRequest, date: '2026-11-22', isOpenEnded: false });
-  assert.match(html, /Archiv \(1 Anfrage\)/);
+  assert.match(html, /Archiv \(1 Bedarf\)/);
   assert.doesNotMatch(html, /Bedarf beenden \/ stornieren/);
 });
 
@@ -129,6 +129,6 @@ test('a failed first load is not presented as an empty list', () => {
     requests: [], loading: false, loadFailed, handleCancel: () => {}, handleEndRequest: () => {},
   }));
   assert.match(list(true), /gerade nicht abrufbar/);
-  assert.doesNotMatch(list(true), /Keine aktiven Anfragen gefunden/);
-  assert.match(list(false), /Keine aktiven Anfragen gefunden/);
+  assert.doesNotMatch(list(true), /Keine aktiven Bedarfe gefunden/);
+  assert.match(list(false), /Keine aktiven Bedarfe gefunden/);
 });

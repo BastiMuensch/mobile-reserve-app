@@ -17,6 +17,6 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error checking setup status:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Interner Fehler. Bitte versuchen Sie es später erneut." }, { status: 500 });
   }
 }

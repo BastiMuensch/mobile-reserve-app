@@ -111,8 +111,8 @@ function mailProviderFor(profile: { mailProvider: string; smtpHost: string | nul
 
 export async function GET() {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
 
   try {
     let profile = await prisma.schulamtProfile.findUnique({ where: { userId: userSession.id } });
@@ -126,7 +126,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error('Failed to get Schulamt profile:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Interner Fehler. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }
 
@@ -136,8 +136,8 @@ export async function POST(request: Request) {
 
 async function saveProfile(request: Request, section?: EditableProfileSection, sectionValues?: unknown) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
 
   try {
     const parsed = (section ? sectionSchemas[section] : ProfileInputSchema).safeParse(section ? sectionValues : await request.json());
@@ -232,15 +232,15 @@ async function saveProfile(request: Request, section?: EditableProfileSection, s
       return NextResponse.json({ error: 'Die gewählte Datei gehört nicht zu diesem Schulamtskonto oder hat einen unzulässigen Verwendungszweck.' }, { status: 400 });
     }
     console.error('Failed to save Schulamt profile:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Interner Fehler. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }
 
 /** Each settings topic updates only its own fields. Legacy POST stays compatible. */
 export async function PATCH(request: Request) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   try {
     const body = await request.json().catch(() => null);
     if (body && typeof body === 'object' && 'section' in body) {

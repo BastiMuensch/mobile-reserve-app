@@ -12,7 +12,7 @@ export async function GET(
 ) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -24,12 +24,12 @@ export async function GET(
     });
 
     if (!request) {
-      return NextResponse.json({ error: 'Request not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Der Bedarf wurde nicht gefunden.' }, { status: 404 });
     }
 
     // Security: ensure the request belongs to this Schulamt
     if (request.school.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
     }
 
     // Only load teachers from THIS Schulamt's schools
@@ -120,6 +120,6 @@ export async function GET(
     return NextResponse.json({ request: currentRequest, candidates: ranked.map(withCompanions), manualCandidates: manualCandidates.map(withCompanions), reserveShortageMode: profile?.reserveShortageMode === true, generalMatchingEnabled: matchingOptions.generalMatchingEnabled });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Failed to match candidates' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Vorschläge konnten nicht berechnet werden.' }, { status: 500 });
   }
 }

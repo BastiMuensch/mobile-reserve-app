@@ -10,6 +10,8 @@ import { Loader2, Info } from "lucide-react";
 import { LoginForm } from "./auth/LoginForm";
 import { ResetPasswordDialog } from "./auth/ResetPasswordDialog";
 import { ImpressumDialog } from "./auth/ImpressumDialog";
+import { sessionHasEnded } from "@/lib/authClient";
+import { errorMessage } from "@/lib/errorMessage";
 const InitialSetupWizard = dynamic(() => import("./setup/InitialSetupWizard").then(module => module.InitialSetupWizard), {
   loading: () => <div className="flex justify-center p-8" role="status" aria-label="Einrichtung wird geladen"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>,
 });
@@ -18,6 +20,8 @@ export function LoginScreen() {
   const { login } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [sessionEnded, setSessionEnded] = useState(false);
+  useEffect(() => { setSessionEnded(sessionHasEnded()); }, []);
 
   // Ein Konto-Paar für alle Rollen: Die Rolle steht am Benutzerkonto, nicht an der
   // Anmeldemaske.
@@ -94,9 +98,9 @@ export function LoginScreen() {
     setError("");
     try {
       const success = await login({ email, password });
-      if (!success) setError("Ungültige Zugangsdaten.");
+      if (!success) setError("Die Anmeldung wurde unterbrochen. Bitte versuchen Sie es erneut.");
     } catch (error) {
-      setError(error instanceof Error ? error.message : String(error));
+      setError(errorMessage(error, "Die Anmeldung ist gerade nicht möglich. Bitte versuchen Sie es erneut."));
     } finally {
       setLoading(false);
     }
@@ -188,6 +192,8 @@ export function LoginScreen() {
             {recoveryAvailable && <p className="mt-4 text-center text-sm text-muted-foreground">Neue Instanz für eine vorhandene Sicherung? <a href="/_recovery/" className="font-medium text-primary underline underline-offset-4 hover:text-primary/80">Vorhandene Sicherung übernehmen</a></p>}
           </>
         ) : (
+          <>
+          {sessionEnded && !error && <p role="status" className="mb-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100">Ihre Anmeldung auf diesem Gerät ist beendet, zum Beispiel nach einem Passwortwechsel oder weil andere Geräte abgemeldet wurden. Bitte melden Sie sich erneut an.</p>}
           <Card className="overflow-hidden rounded-xl border border-emerald-950/10 dark:border-border bg-card py-2 shadow-lg shadow-emerald-950/10">
             <LoginForm
               email={email} setEmail={setEmail}
@@ -196,6 +202,7 @@ export function LoginScreen() {
               handleLogin={(e) => { e.preventDefault(); handleLogin(email, password); }}
             />
           </Card>
+          </>
         )}
 
         {!needsSetup && publicIdentity.supportContact && <p className="mt-4 text-center text-sm text-muted-foreground">Hilfe &amp; Kontakt: {publicIdentity.supportContact}</p>}
@@ -205,7 +212,7 @@ export function LoginScreen() {
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 text-sm text-muted-foreground">
           {!needsSetup && (
             <button 
-              onClick={() => setIsResetOpen(true)}
+              onClick={() => { setError(""); setIsResetOpen(true); }}
               className="hover:text-primary transition-colors flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 rounded-md px-2 py-1"
             >
               Passwort vergessen?

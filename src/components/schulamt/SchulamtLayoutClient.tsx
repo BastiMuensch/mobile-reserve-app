@@ -91,8 +91,7 @@ function SchulamtLayoutInner({ children }: SchulamtLayoutClientProps) {
     '/schulamt/einstellungen': 'Schulamt, Benachrichtigungen und Systemeinstellungen verwalten.',
   };
   const currentPage = NAV_ITEMS.find(item => item.href === pathname)?.label ?? 'Schulamt';
-  const backupWidth = ['/schulamt/einstellungen', '/schulamt/schulen'].includes(pathname)
-    ? 'max-w-5xl' : pathname === '/schulamt/statistiken' ? 'max-w-6xl' : '';
+  const backupWidth = ['/schulamt/einstellungen', '/schulamt/schulen', '/schulamt/statistiken'].includes(pathname) ? 'max-w-6xl' : '';
 
   const [activeKpiDetail, setActiveKpiDetail] = useState<'reserven' | 'offene' | 'besetzte' | 'unavailable' | null>(null);
   const [isTeacherCopyOpen, setIsTeacherCopyOpen] = useState(false);
@@ -127,12 +126,12 @@ function SchulamtLayoutInner({ children }: SchulamtLayoutClientProps) {
   );
 
   return (
-    <div className="min-h-[calc(100dvh-4rem)] lg:grid lg:grid-cols-[216px_minmax(0,1fr)]">
+    <div className="min-h-[calc(100dvh-4rem)] lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
       <a href="#schulamt-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:bg-card focus:p-3">Zum Inhalt springen</a>
       <aside className="hidden lg:flex sticky top-0 h-dvh overflow-y-auto flex-col border-r border-border bg-card p-4">
         <Link href="/schulamt" className="mb-7 flex items-center gap-2 py-3">
           <span className="grid size-10 shrink-0 place-content-center overflow-hidden"><Image src="/logo_transparent.png" alt="" width={80} height={80} priority className="size-20 max-w-none" /></span>
-          <span><span className="block text-base font-semibold">Mobile Reserve</span><span className="text-xs text-muted-foreground">Schulamt</span></span>
+          <span><span className="block text-base font-semibold">MobileReserve<wbr />.digital</span><span className="text-xs text-muted-foreground">Schulamt</span></span>
         </Link>
         {navigation}
         <div className="mt-auto border-t border-border pt-4 space-y-3">
@@ -147,7 +146,7 @@ function SchulamtLayoutInner({ children }: SchulamtLayoutClientProps) {
           <div className="flex items-center gap-3 min-w-0">
             <Button ref={mobileNavButton} variant="ghost" size="icon" className="lg:hidden" aria-label={mobileNavOpen ? "Navigation schließen" : "Navigation öffnen"} aria-expanded={mobileNavOpen}
               aria-controls="mobile-authority-nav" onClick={() => setMobileNavOpen(!mobileNavOpen)}><Menu className="size-5" /></Button>
-            <span className="lg:hidden grid size-10 place-content-center overflow-hidden"><Image src="/logo_transparent.png" alt="Mobile Reserve" width={80} height={80} className="size-20 max-w-none" /></span>
+            <span className="lg:hidden grid size-10 place-content-center overflow-hidden"><Image src="/logo_transparent.png" alt="MobileReserve.digital" width={80} height={80} className="size-20 max-w-none" /></span>
             <p className="text-sm"><span className="hidden sm:inline text-muted-foreground">Schulamt / </span><span className="font-medium">{currentPage}</span></p>
           </div>
           <div className="flex items-center gap-2">

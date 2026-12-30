@@ -6,8 +6,8 @@ import { isDemoMode } from '@/lib/demoMode';
 
 export async function POST() {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
 
   try {
     if (await isDemoMode()) return NextResponse.json({ error: 'Der E-Mail-Versand ist in dieser Demo deaktiviert.' }, { status: 409 });

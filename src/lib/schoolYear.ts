@@ -43,6 +43,12 @@ export function getNextSchoolYear(): string {
   return `${startYear + 1}/${startYear + 2}`;
 }
 
+/** Last day a school may request: the end of the last school year the app can display. */
+export function latestRequestDateKey(todayKey: string): string {
+  const [year, month] = todayKey.split('-').map(Number);
+  return `${(month >= 9 ? year : year - 1) + 2}-08-31`;
+}
+
 export function getSchoolYearDates(schoolYearStr: string): { start: Date, end: Date } {
   // Format: "2025/2026"
   const parts = schoolYearStr.split('/');

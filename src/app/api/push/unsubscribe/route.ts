@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   try {
     const userSession = await getSessionUser();
     if (!userSession) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
 
     const rawData = await req.json();
@@ -36,6 +36,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Failed to unsubscribe from push:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Interner Fehler. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }

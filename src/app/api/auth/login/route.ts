@@ -19,12 +19,17 @@ const accountOriginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAt
 // cannot reach it, because the IP limit below applies first.
 const accountLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 100 });
 
-// IP-based rate limiter (broader limit per IP)
+// IP-based rate limiter (broader limit per IP). Offices and schools often share
+// one address, so a successful login gives its attempt back.
 const ipLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, maxAttempts: 20 });
 
 // Valid bcrypt hash of a random value that was never stored. Comparing against it
 // keeps the response time for unknown accounts equal to that of known ones.
 const UNKNOWN_ACCOUNT_HASH = '$2b$12$0aas3FeYbVZ5L6PFQvX8eejgU5EqJXXVwlACTOcSxEME2WDkSVTAy';
+
+// Deliberately identical for a wrong password, an unknown address and a reserve
+// that is still waiting for approval; the text must not reveal which one applies.
+const INVALID_LOGIN_MESSAGE = 'E-Mail-Adresse oder Passwort stimmt nicht. Nach einer neuen Registrierung ist die Anmeldung erst möglich, wenn das Schulamt Sie freigegeben hat.';
 
 export async function POST(request: Request) {
   try {
@@ -70,7 +75,7 @@ export async function POST(request: Request) {
     const isMatch = await bcrypt.compare(password, storedHash ?? UNKNOWN_ACCOUNT_HASH) && storedHash !== null;
 
     if (!user || !isMatch || !user.isActive) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+      return NextResponse.json({ error: INVALID_LOGIN_MESSAGE }, { status: 401 });
     }
 
     // `ADMIN` remains a valid stored value for legacy installations, but it
@@ -93,15 +98,16 @@ export async function POST(request: Request) {
     // grant that previous credential the reset account's newer session version.
     if (!fullUser || !fullUser.isActive || !isWebRole(fullUser.role) ||
         fullUser.password !== user.password || fullUser.sessionVersion !== user.sessionVersion) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+      return NextResponse.json({ error: INVALID_LOGIN_MESSAGE }, { status: 401 });
     }
     if (fullUser.role === 'TEACHER' && fullUser.teachers.some(teacher => teacher.status === 'PENDING')) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+      return NextResponse.json({ error: INVALID_LOGIN_MESSAGE }, { status: 401 });
     }
 
     await setSessionCookie({ id: user.id, sessionVersion: user.sessionVersion }, fullUser.role);
     accountOriginLimiter.reset(originKey);
     accountLimiter.reset(normalizedEmail);
+    ipLimiter.refund(ip);
 
     const { password: storedPassword, ...userWithoutPassword } = fullUser;
     // Password is intentionally stripped before the session payload is returned.
@@ -110,6 +116,6 @@ export async function POST(request: Request) {
 
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Anmeldung ist gerade nicht möglich. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }

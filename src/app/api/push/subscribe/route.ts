@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   try {
     const userSession = await getSessionUser();
     if (!userSession) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
     if (userSession.role !== 'TEACHER' && userSession.role !== 'SCHOOL') {
       return NextResponse.json({ error: 'Push-Benachrichtigungen sind nur für Lehrkräfte und Schulen verfügbar.' }, { status: 403 });
@@ -72,6 +72,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ success: true, registered, warning }, { status: 201 });
   } catch (error) {
     console.error('Failed to subscribe to push:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Interner Fehler. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }

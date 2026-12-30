@@ -1,4 +1,6 @@
 import { deploymentSchoolName } from './schoolLocations';
+import { formatDateOnly } from '@/lib/displayDate';
+import { countLabel } from '@/lib/countLabel';
 
 export type EmailRequest = {
   id?: string;
@@ -12,7 +14,7 @@ export type EmailRequest = {
 };
 
 export function emailDate(date: Date | string): string {
-  return new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  return formatDateOnly(new Date(date));
 }
 
 export function requestEmailLabel(request: EmailRequest): string {
@@ -25,7 +27,7 @@ export function requestEmailDetails(request: EmailRequest, audience: 'SCHOOL' | 
     ...(audience === 'SCHOOL' ? [`Zu vertreten: ${request.substitutedTeacher.trim() || 'Nicht angegeben'}`] : []),
     ...(request.className?.trim() ? [`Klasse: ${request.className.trim()}`] : []),
     `Schule / Standort: ${deploymentSchoolName(request)}`,
-    ...(request.date ? [`Anforderungszeitraum: ${emailDate(request.date)}${request.endDate ? ` – ${emailDate(request.endDate)}` : request.isOpenEnded ? ' bis auf Weiteres' : ''}`] : []),
+    ...(request.date ? [`Bedarfszeitraum: ${emailDate(request.date)}${request.endDate ? ` – ${emailDate(request.endDate)}` : request.isOpenEnded ? ' bis auf Weiteres' : ''}`] : []),
     ...(request.id ? [`Vorgangsnummer: ${request.id}`] : []),
   ].join('\n');
 }
@@ -42,21 +44,21 @@ export function buildUnfilledEmail(
   return {
     subject: `Keine Reserve verfügbar: ${requestEmailLabel(request)} · ${period}`,
     body: 'Für den folgenden Vertretungsbedarf konnte leider keine Mobile Reserve gestellt werden.\n\n'
-      + `Betroffene Anforderung:\n${requestEmailDetails(request)}\n\n`
-      + `Abgesagte Einsatztage:\n${sorted.map(day => `- ${emailDate(day.date)}: ${day.hours} Stunde(n) unbesetzt`).join('\n')}\n\n`
+      + `Betroffener Bedarf:\n${requestEmailDetails(request)}\n\n`
+      + `Abgesagte Einsatztage:\n${sorted.map(day => `- ${emailDate(day.date)}: ${countLabel(day.hours, 'Stunde', 'Stunden')} unbesetzt`).join('\n')}\n\n`
       + (reason?.trim() ? `Begründung:\n${reason.trim()}\n\n` : '')
       + 'Weitere Planung:\n'
-      + `Die Absage gilt ausschließlich für ${singleDay ? 'diesen Tag' : 'die aufgeführten Tage'}. Weitere Einsatztage der Anforderung bleiben offen, soweit sie noch nicht besetzt sind. Bereits zugewiesene Einsätze bleiben bestehen.\n\n`
+      + `Die Absage gilt ausschließlich für ${singleDay ? 'diesen Tag' : 'die aufgeführten Tage'}. Weitere Einsatztage des Bedarfs bleiben offen, soweit sie noch nicht besetzt sind. Bereits zugewiesene Einsätze bleiben bestehen.\n\n`
       + `Das Schulamt kann die Absage ${singleDay ? 'für diesen Tag' : 'für einzelne Tage'} zurücknehmen, falls eine Reserve verfügbar wird.`,
   };
 }
 
 export function buildReopenedEmail(request: EmailRequest, date?: string): { subject: string; body: string } {
-  const range = date ? emailDate(date) : request.date ? `${emailDate(request.date)}${request.endDate ? ` – ${emailDate(request.endDate)}` : request.isOpenEnded ? ' bis auf Weiteres' : ''}` : 'gesamter Anforderungszeitraum';
+  const range = date ? emailDate(date) : request.date ? `${emailDate(request.date)}${request.endDate ? ` – ${emailDate(request.endDate)}` : request.isOpenEnded ? ' bis auf Weiteres' : ''}` : 'gesamter Bedarfszeitraum';
   return {
-    subject: `Anforderung wieder offen: ${requestEmailLabel(request)} · ${range}`,
+    subject: `Bedarf wieder offen: ${requestEmailLabel(request)} · ${range}`,
     body: 'Das Schulamt hat die Absage für den folgenden Vertretungsbedarf zurückgenommen.\n\n'
-      + `Betroffene Anforderung:\n${requestEmailDetails(request)}\n\n`
+      + `Betroffener Bedarf:\n${requestEmailDetails(request)}\n\n`
       + `Wieder offener Zeitraum: ${range}\n\n`
       + 'Der Bedarf wird wieder für eine Besetzung mit einer Mobilen Reserve berücksichtigt. Dies ist noch keine Zusage einer Vertretung.',
   };

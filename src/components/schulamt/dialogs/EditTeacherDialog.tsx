@@ -65,7 +65,7 @@ export function EditTeacherDialog({
           <div className="space-y-2">
             <Label htmlFor="edit-gender">Geschlecht</Label>
             <Select value={editTeacherData.gender} onValueChange={v => setEditTeacherData({...editTeacherData, gender: v ?? ""})}>
-              <SelectTrigger><SelectValue placeholder="Bitte wählen">{({ FEMALE: "Weiblich", MALE: "Männlich", DIVERSE: "Divers" } as Record<string, string>)[editTeacherData.gender] ?? "Bitte wählen"}</SelectValue></SelectTrigger>
+              <SelectTrigger id="edit-gender"><SelectValue placeholder="Bitte wählen">{({ FEMALE: "Weiblich", MALE: "Männlich", DIVERSE: "Divers" } as Record<string, string>)[editTeacherData.gender] ?? "Bitte wählen"}</SelectValue></SelectTrigger>
               <SelectContent>
                 <SelectItem value="FEMALE">Weiblich</SelectItem>
                 <SelectItem value="MALE">Männlich</SelectItem>
@@ -79,7 +79,7 @@ export function EditTeacherDialog({
               <Input id="edit-email" type="email" value={editTeacherData.email} onChange={e => setEditTeacherData({...editTeacherData, email: e.target.value})} placeholder="lehrer@schule.de" />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="edit-password">Neues Passwort (Optional)</Label>
+              <Label htmlFor="edit-password">Neues Passwort (optional)</Label>
               <Input id="edit-password" type="password" value={editTeacherData.password} onChange={e => setEditTeacherData({...editTeacherData, password: e.target.value})} placeholder="Passwort ändern" />
             </div>
           </div>
@@ -117,9 +117,9 @@ export function EditTeacherDialog({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Arbeitszeitmodell</Label>
+              <Label htmlFor="edit-work-model">Arbeitszeitmodell</Label>
               <Select value={editTeacherData.isPartTime ? "Teilzeit" : "Vollzeit"} onValueChange={v => setEditTeacherData({...editTeacherData, isPartTime: v === "Teilzeit"})}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="edit-work-model"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="Vollzeit">Vollzeit</SelectItem>
                   <SelectItem value="Teilzeit">Teilzeit (Stundenplan)</SelectItem>

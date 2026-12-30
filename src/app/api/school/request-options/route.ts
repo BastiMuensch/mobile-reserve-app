@@ -5,9 +5,9 @@ import { activeSpecialistFields } from '@/lib/specialistFields';
 
 export async function GET() {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   if (user.role !== 'SCHOOL' || !user.schoolId) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   }
   try {
     const school = await prisma.school.findUnique({

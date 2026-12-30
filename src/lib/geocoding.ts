@@ -3,6 +3,8 @@ import "server-only";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
+const GEOCODING_UNAVAILABLE_ERROR = 'Die Ortssuche ist gerade nicht erreichbar. Bitte versuchen Sie es später erneut oder setzen Sie den Pin von Hand.';
+
 export type GeocodingResult =
   | { status: "RESOLVED"; latitude: number; longitude: number }
   | { status: "NOT_FOUND"; error: string }
@@ -105,7 +107,7 @@ async function requestCoordinates(params: URLSearchParams): Promise<GeocodingRes
       redirect: "error",
     }));
     if (!response.ok) {
-      return { status: "UNAVAILABLE", error: `Geokodierungsdienst antwortete mit HTTP ${response.status}.` };
+      return { status: "UNAVAILABLE", error: GEOCODING_UNAVAILABLE_ERROR };
     }
 
     const parsed = responseSchema.safeParse(await readLimitedJson(response));
@@ -120,13 +122,9 @@ async function requestCoordinates(params: URLSearchParams): Promise<GeocodingRes
       return { status: "NOT_FOUND", error: "Der Geodienst lieferte keine gültigen Koordinaten." };
     }
     return { status: "RESOLVED", latitude, longitude };
-  } catch (error) {
-    return {
-      status: "UNAVAILABLE",
-      error: error instanceof Error
-        ? `Geokodierung derzeit nicht verfügbar: ${error.message}`
-        : "Geokodierung derzeit nicht verfügbar.",
-    };
+  } catch {
+    // Technical details such as "fetch failed" do not help the person entering an address.
+    return { status: "UNAVAILABLE", error: GEOCODING_UNAVAILABLE_ERROR };
   }
 }
 

@@ -4,6 +4,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
+import { formatDay } from "@/lib/displayDate";
+import { deploymentSchoolName } from "@/lib/schoolLocations";
+import type { AssignmentData } from "@/types/models";
 
 export function TeacherAbsenceDialog({
   isOpen,
@@ -13,7 +16,8 @@ export function TeacherAbsenceDialog({
   absenceReason,
   setAbsenceReason,
   handleReportAbsence,
-  isSubmittingAbsence
+  isSubmittingAbsence,
+  affectedAssignments,
 }: {
   isOpen: boolean;
   setIsOpen: (v: boolean) => void;
@@ -23,6 +27,7 @@ export function TeacherAbsenceDialog({
   setAbsenceReason: (v: string) => void;
   handleReportAbsence: (e: React.FormEvent) => void;
   isSubmittingAbsence: boolean;
+  affectedAssignments: AssignmentData[];
 }) {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -50,6 +55,12 @@ export function TeacherAbsenceDialog({
               onChange={e => setAbsenceDate(e.target.value)}
               required
             />
+            {absenceDate && <div role="status" className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+              {affectedAssignments.length > 0 ? <>
+                <p className="font-medium">{affectedAssignments.length === 1 ? 'Dieser Einsatz wird an das Schulamt zurückgegeben:' : 'Diese Einsätze werden an das Schulamt zurückgegeben:'}</p>
+                <ul className="mt-1 list-disc pl-5">{affectedAssignments.map(item => <li key={item.id}>{formatDay(item.date)} · {item.request ? deploymentSchoolName(item.request) : 'Schule nicht angegeben'} · {item.hours} Std.</li>)}</ul>
+              </> : <p>Für diesen Tag ist kein Einsatz geplant. Das Schulamt sieht trotzdem, dass Sie ausfallen.</p>}
+            </div>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="absence-reason">Begründung ohne Gesundheitsangaben</Label>

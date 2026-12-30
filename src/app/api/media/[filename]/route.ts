@@ -14,7 +14,7 @@ export async function GET(
 ) {
   const userSession = await getSessionUser();
   if (!userSession) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
   }
 
   const { filename } = await params;
@@ -28,7 +28,7 @@ export async function GET(
   // office for configuration. Teachers and schools receive PDFs generated on
   // the server and therefore never need raw access to this personal datum.
   if (userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Dafür haben Sie keine Berechtigung." }, { status: 403 });
   }
 
   const signatureUrl = privateSignatureUrl(filename);
@@ -39,7 +39,7 @@ export async function GET(
   // Reject both foreign files and orphans. The old implementation permitted
   // any orphan simply because it did not yet have a profile reference.
   if (profile?.signatureUrl !== signatureUrl) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return NextResponse.json({ error: "Dafür haben Sie keine Berechtigung." }, { status: 403 });
   }
 
   const filepath = getPrivateSignaturePath(signatureUrl);

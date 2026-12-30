@@ -14,6 +14,8 @@ import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
 import { assignmentLessonHours, assignmentStartHour, resolveAssignmentLessonHours } from '@/lib/assignmentTiming';
 import { hasAssignmentBookingConflict } from '@/lib/assignmentBooking';
 import { emailDate, requestEmailDetails, requestEmailLabel, type EmailRequest } from './requestEmail';
+import { formatDateOnly } from '@/lib/displayDate';
+import { countLabel } from '@/lib/countLabel';
 
 /**
  * Der Kern einer Zuweisung: prüfen, anlegen, benachrichtigen.
@@ -180,7 +182,7 @@ export function buildTeacherLeaveOverlapWhere(
 /** "12.05.2026" aus einem lokalen Tagesschlüssel – für Fehlermeldungen und E-Mails. */
 export function formatDateKey(key: string): string {
   const [year, month, day] = key.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('de-DE');
+  return formatDateOnly(new Date(year, month - 1, day));
 }
 
 function getUtcWeekRange(date: Date): { weekStart: Date; weekEnd: Date; weekKey: string } {
@@ -245,7 +247,7 @@ export async function validateAndCreateAssignments(
       },
     },
   });
-  if (!request) throw new Error(`Anforderung ${requestId} nicht gefunden.`);
+  if (!request) throw new Error(`Bedarf ${requestId} nicht gefunden.`);
 
   const coverageStatus = getRequestCoverageStatus(request, request.assignments);
   if (coverageStatus !== 'PENDING' && coverageStatus !== 'PARTIALLY_FILLED') {
@@ -253,7 +255,7 @@ export async function validateAndCreateAssignments(
   }
 
   if (schulamtId && request.school.schulamtId !== schulamtId) {
-    throw new TenantMismatchError('Forbidden: Anforderung gehört nicht zu Ihrem Schulamt.');
+    throw new TenantMismatchError('Bedarf gehört nicht zu Ihrem Schulamt.');
   }
 
   const teacher = await tx.teacher.findUnique({
@@ -418,7 +420,7 @@ export async function validateAndCreateAssignments(
     // explizite Warnung im Ergebnis zurück.
     if (totalHours > teacher.maxWeeklyHours) {
       warnings.push(
-        `Die Zuweisung überschreitet in der Woche vom ${weekStart.toLocaleDateString('de-DE')} die reguläre Wochenarbeitszeit von ${teacher.maxWeeklyHours} Stunden (geplant: ${totalHours} Stunden).`
+        `Die Zuweisung überschreitet in der Woche vom ${formatDateOnly(weekStart)} die reguläre Wochenarbeitszeit von ${teacher.maxWeeklyHours} Stunden (geplant: ${totalHours} Stunden).`
       );
     }
   }
@@ -500,8 +502,8 @@ function assignmentDayDetails(entries: AssignmentEntry[]): string {
     const start = startHour === null ? 'Beginn bitte mit der Schule abstimmen' : `Beginn: ${startHour}. Stunde`;
     const slots = assignmentLessonHours(entry);
     const lessons = slots ? `, Unterrichtsstunden: ${slots.map(hour => `${hour}.`).join(', ')}` : '';
-    const date = new Date(entry.date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
-    return `- ${date}: ${entry.hours} Stunde(n), ${start}${lessons}`;
+    const date = formatDateOnly(new Date(entry.date));
+    return `- ${date}: ${countLabel(entry.hours, 'Stunde', 'Stunden')}, ${start}${lessons}`;
   }).join('\n');
 }
 
@@ -570,7 +572,7 @@ export async function enqueueAssignmentEmailsInTransaction(
     const queued = await enqueueEmailInTransaction(tx, {
       to: request.school.user.email,
       subject: `Zuweisung: ${requestEmailLabel(request)} · ${assignmentPeriod(entries)}`,
-      body: `Der Anforderung wurde die Lehrkraft ${teacher.name} zugewiesen.\n\nMobile Reserve: ${teacher.name}\n\n${assignmentEmailDetails(request, entries, 'SCHOOL')}` + cancelledHoursNotice(cancelledHoursByDate),
+      body: `Dem Bedarf wurde die Lehrkraft ${teacher.name} zugewiesen.\n\nMobile Reserve: ${teacher.name}\n\n${assignmentEmailDetails(request, entries, 'SCHOOL')}` + cancelledHoursNotice(cancelledHoursByDate),
       schulamtId,
     });
     if (queued.outboxId) outboxIds.push(queued.outboxId);
@@ -588,8 +590,8 @@ export async function enqueueAssignmentEmailsInTransaction(
 export function cancelledHoursNotice(days: { date: string; hours: number }[]): string {
   if (days.length === 0) return '';
   return '\n\nMangel an Reserven: Die folgenden Reststunden können nicht besetzt werden und sind abgesagt:\n'
-    + days.map(day => `- ${formatDateKey(day.date)}: ${day.hours} Stunde(n) abgesagt`).join('\n')
-    + '\nDer Bedarf ist für diese Tage mit der oben genannten Teilbesetzung abgeschlossen. Weitere unbesetzte Tage der Anfrage bleiben offen.';
+    + days.map(day => `- ${formatDateKey(day.date)}: ${countLabel(day.hours, 'Stunde', 'Stunden')} abgesagt`).join('\n')
+    + '\nDer Bedarf ist für diese Tage mit der oben genannten Teilbesetzung abgeschlossen. Weitere unbesetzte Tage des Bedarfs bleiben offen.';
 }
 
 /** Post-commit only; failure for one recipient must not suppress the other. */
@@ -670,7 +672,7 @@ export async function notifyAssignment({ teacher, request, entries, schulamtId }
       const delivered = await sendEmail(
         request.school.user.email,
         `Zuweisung: ${requestEmailLabel(request)} · ${assignmentPeriod(entries)}`,
-        `Der Anforderung wurde die Lehrkraft ${teacher.name} zugewiesen.\n\nMobile Reserve: ${teacher.name}\n\n${assignmentEmailDetails(request, entries, 'SCHOOL')}`,
+        `Dem Bedarf wurde die Lehrkraft ${teacher.name} zugewiesen.\n\nMobile Reserve: ${teacher.name}\n\n${assignmentEmailDetails(request, entries, 'SCHOOL')}`,
         schulamtId
       );
       if (!delivered) warnings.push('Die E-Mail an die Schule wurde nicht sofort zugestellt. Prüfen Sie gegebenenfalls die Mail-Warteschlange.');
@@ -701,13 +703,13 @@ export async function enqueueCancellationEmailInTransaction(
   const teacherRecipient = resolveTeacherNotificationRecipient(teacher);
   if (!teacherRecipient) return { outboxIds: [], warnings: [] };
   const list = entries
-    .map(e => `- ${emailDate(e.date)}: ${e.hours} Stunde(n)`)
+    .map(e => `- ${emailDate(e.date)}: ${countLabel(e.hours, 'Stunde', 'Stunden')}`)
     .join('\n');
   const queued = await enqueueEmailInTransaction(tx, {
     to: teacherRecipient,
     subject: `Einsatz storniert: ${schoolName} · ${assignmentPeriod(entries)}`,
     body: `Folgende Einsätze an der Schule ${schoolName} entfallen.\n\n`
-      + (request ? `Betroffene Anforderung:\n${requestEmailDetails(request, 'TEACHER')}\n\n` : '')
+      + (request ? `Betroffener Bedarf:\n${requestEmailDetails(request, 'TEACHER')}\n\n` : '')
       + `Entfallene Einsatztage:\n${list}\n\n` +
       `Grund: ${reason}\n\n` +
       'Bitte tragen Sie die Termine aus Ihrem Kalender aus.',

@@ -4,7 +4,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { PrismaClient } from '@prisma/client';
 import packageJson from '../package.json';
-import { releaseSeenKey, getReleaseNotice } from '../src/lib/releaseNotes';
+import { releaseFirstShownKey, releaseSeenKey, getReleaseNotice } from '../src/lib/releaseNotes';
 
 if (!globalThis.AsyncLocalStorage) globalThis.AsyncLocalStorage = AsyncLocalStorage;
 const url = process.env.TEST_DATABASE_URL;
@@ -54,6 +54,8 @@ if (!url) {
       const temporary = await user('SCHOOL', { mustChangePassword: true });
       const inactive = await user('SCHULAMT', { isActive: false });
       const version = packageJson.version;
+      keys.push(releaseFirstShownKey(version), releaseFirstShownKey(`${version}+integration.2`));
+      await db.systemSetting.deleteMany({ where: { id: { in: keys } } });
       const schoolNotice = getReleaseNotice(version, 'SCHOOL');
       const teacherNotice = getReleaseNotice(version, 'TEACHER');
       // Acknowledging the previous release must not hide the current changes.
@@ -100,6 +102,9 @@ if (!url) {
       assert.equal((await invoke(teacher.id, 'POST', { version })).status, teacherNotice ? 200 : 409);
       assert.equal((await (await invoke(teacher.id)).json()).notice, null);
       assert.deepEqual((await (await invoke(otherTeacher.id)).json()).notice, teacherNotice, 'A mobile acknowledgement belongs only to its own account.');
+
+      const newcomer = await user('TEACHER', { createdAt: new Date(Date.now() + 60_000) });
+      assert.equal((await (await invoke(newcomer.id)).json()).notice, null, 'New accounts never knew the previous version.');
 
       process.env.APP_VERSION = `${version}+integration.2`;
       const nextVersion = process.env.APP_VERSION;

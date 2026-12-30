@@ -33,7 +33,7 @@ type Auth = { userId: string; response?: undefined } | { userId?: undefined; res
 /** TEACHER-Sitzung, mindestens eine Lehrkraftzeile und aktivierter Fahrtennachweis. */
 export async function requireTravelLogUser(): Promise<Auth> {
   const session = await getSessionUser();
-  if (!session || session.role !== "TEACHER") return { response: NextResponse.json({ error: "Unauthorized" }, { status: 401, headers: travelNoStore }) };
+  if (!session || session.role !== "TEACHER") return { response: NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401, headers: travelNoStore }) };
   const profile = await prisma.teacher.findFirst({ where: { userId: session.id }, select: { id: true } });
   if (!profile) return { response: travelError("Lehrkraftprofil nicht gefunden.", 404) };
   const settings = await prisma.travelLogSettings.findUnique({ where: { userId: session.id }, select: { userId: true } });

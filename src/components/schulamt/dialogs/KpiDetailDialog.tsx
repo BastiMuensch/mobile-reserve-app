@@ -1,3 +1,4 @@
+import { hasWeeklyRequestSchedule } from "@/lib/requestLessonSummary";
 import { formatDay } from "@/lib/displayDate";
 import { formatQualificationList } from '@/lib/teacherQualifications';
 import { requestPriorityLabel } from "@/lib/requestPriority";
@@ -20,6 +21,18 @@ interface KpiDetailDialogProps {
   filledRequestCount: number;
   sickTeacherCount: number;
   handleSelectRequestFromKpi: (req: RequestData) => void;
+}
+
+function requestPeriodLabel(request: RequestData): string {
+  const start = formatDay(request.date);
+  if (request.isOpenEnded && !request.endDate) return `ab ${start} · Ende offen`;
+  return request.endDate && formatDay(request.endDate) !== start ? `${start} – ${formatDay(request.endDate)}` : start;
+}
+
+/** weeklyHours gilt bei Wochenplänen je Woche, nicht für den ganzen Zeitraum. */
+function requestHoursLabel(request: RequestData): string {
+  if (hasWeeklyRequestSchedule(request)) return `${request.weeklyHours} Std./Woche`;
+  return request.weeklyHours > request.hours ? `${request.weeklyHours} Std. (${request.hours} Std./Tag)` : `${request.hours} Std.`;
 }
 
 export function KpiDetailDialog({
@@ -60,7 +73,7 @@ export function KpiDetailDialog({
                 <div className="p-2 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-xl">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
-                Besetzte Bedarfe ({filledRequestCount})
+                Vollständig besetzte Bedarfe ({filledRequestCount})
               </>
             )}
             {activeKpiDetail === 'unavailable' && (
@@ -168,14 +181,14 @@ export function KpiDetailDialog({
                           >
                             <TableCell className="font-bold text-foreground">{req.school?.name}</TableCell>
                             <TableCell className="text-muted-foreground">
-                              {formatDay(req.date)} {req.endDate ? ` bis ${formatDay(req.endDate)}` : ''}
+                              {requestPeriodLabel(req)}
                             </TableCell>
                             <TableCell className="font-medium text-foreground">
-                              {req.weeklyHours > req.hours ? `${req.weeklyHours} Std. gesamt (${req.hours} Std./Tag)` : `${req.hours} Std.`}
+                              {requestHoursLabel(req)}
                             </TableCell>
                             <TableCell>
                               <Badge className={
-                                req.priority === 'UNPLANNED_ABSENCE' ? 'bg-red-500/10 text-red-600 border border-red-500/20 dark:bg-red-950/30' :
+                                req.priority === 'UNPLANNED_ABSENCE' ? 'bg-red-100 text-red-800 dark:text-red-300 border border-red-500/20 dark:bg-red-950/30' :
                                 req.priority === 'FORTBILDUNG' ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 dark:bg-amber-950/30' :
                                 'bg-muted text-muted-foreground border border-border'
                               }>
@@ -186,7 +199,7 @@ export function KpiDetailDialog({
                             <TableCell className="text-right">
                               <Badge className={
                                 req.status === 'PARTIALLY_FILLED' ? 'bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:bg-blue-950/30' :
-                                'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 dark:bg-amber-950/30'
+                                'bg-amber-100 text-amber-900 dark:text-amber-300 border border-amber-500/20 dark:bg-amber-950/30'
                               }>
                                 {req.status === 'PARTIALLY_FILLED' ? 'Teilweise besetzt' : 'Aktion nötig'}
                               </Badge>
@@ -231,10 +244,10 @@ export function KpiDetailDialog({
                           >
                             <TableCell className="font-bold text-foreground">{req.school?.name}</TableCell>
                             <TableCell className="text-muted-foreground">
-                              {formatDay(req.date)}
+                              {requestPeriodLabel(req)}
                             </TableCell>
                             <TableCell className="font-medium text-foreground">
-                              {req.weeklyHours > req.hours ? `${req.weeklyHours} Std.` : `${req.hours} Std.`}
+                              {requestHoursLabel(req)}
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex flex-col items-end gap-1">
@@ -242,7 +255,7 @@ export function KpiDetailDialog({
                                   req.assignments.map(a => (
                                     <div key={a.id} className="flex items-center gap-1.5 justify-end">
                                       <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20 dark:bg-emerald-950/30 flex items-center gap-1 w-fit">
-                                        <span>👤 {a.teacher?.name || 'Lehrkraft'} ({a.hours}h)</span>
+                                        <span>👤 {a.teacher?.name || 'Lehrkraft'} ({a.hours} Std.)</span>
                                       </Badge>
                                       <button
                                         onClick={(e) => {

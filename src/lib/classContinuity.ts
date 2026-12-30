@@ -91,5 +91,5 @@ export function getClassContinuity(
 }
 
 export function classContinuityLabel(continuity: ClassContinuity): string {
-  return `Vorwoche: ${continuity.days} ${continuity.days === 1 ? 'Tag' : 'Tage'} · ${continuity.hours} UStd. ${continuity.basis === 'class' ? 'in derselben Klasse' : 'in dieser Anforderung'} eingeplant`;
+  return `Vorwoche: ${continuity.days} ${continuity.days === 1 ? 'Tag' : 'Tage'} · ${continuity.hours} UStd. ${continuity.basis === 'class' ? 'in derselben Klasse' : 'in diesem Bedarf'} eingeplant`;
 }

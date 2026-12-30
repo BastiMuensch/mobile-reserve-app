@@ -12,5 +12,5 @@ export function requestStatusLabel(status: string): string {
 }
 
 export function assignmentStatusLabel(status: string, requestStatus: string): string {
-  return requestStatus === 'CANCELLED' ? 'Anforderung storniert' : ASSIGNMENT_STATUS_LABELS[status] ?? status;
+  return requestStatus === 'CANCELLED' ? 'Bedarf storniert' : ASSIGNMENT_STATUS_LABELS[status] ?? status;
 }

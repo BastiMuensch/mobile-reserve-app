@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseManualCoordinates } from "@/lib/manualCoordinates";
+import { errorMessage } from "@/lib/errorMessage";
 
 const LocationPickerMap = dynamic(() => import("@/components/LocationPickerMap"), {
   ssr: false,
@@ -83,7 +84,7 @@ export function PostalCodeLocationPicker({
       setState("PROVISIONAL");
     } catch (caught) {
       if (sequence !== requestSequence.current) return;
-      setError(caught instanceof Error ? caught.message : "Die Position der Postleitzahl konnte nicht ermittelt werden.");
+      setError(errorMessage(caught, "Die Position der Postleitzahl konnte nicht ermittelt werden."));
       setState("ERROR");
     }
   }, [token]);
@@ -166,7 +167,7 @@ export function PostalCodeLocationPicker({
   return (
     <section className="space-y-3" aria-labelledby={titleId}>
       <div>
-        <h4 id={titleId} className="font-medium">Ungefähre Kartenposition prüfen</h4>
+        <h2 id={titleId} className="font-medium">Ungefähre Kartenposition prüfen</h2>
         <p className="text-xs text-muted-foreground">Die PLZ-Suche setzt nur einen groben Vorschlag. Wählen Sie per Klick oder Ziehen Ihre Heimposition, oder geben Sie Koordinaten ein, und bestätigen Sie diese anschließend. Der bestätigte Pin ist für das zuständige Schulamt sichtbar und wird zur Entfernungsberechnung verwendet. Die vollständige Anschrift wird nicht an den Geodienst übertragen.</p>
       </div>
 
@@ -178,8 +179,8 @@ export function PostalCodeLocationPicker({
 
       {state === "ERROR" && (
         <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200" role="alert">
-          <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> Die automatische PLZ-Suche ist gerade nicht verfügbar. {error}</p>
-          <p>Sie können es erneut versuchen, Ihren Pin auf der Karte setzen oder unten Koordinaten eingeben und anschließend bestätigen.</p>
+          <p className="flex items-start gap-2"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {error}</p>
+          <p>Sie können auch unten Koordinaten eingeben und anschließend bestätigen.</p>
           <Button type="button" size="sm" variant="outline" onClick={() => void geocodePostalCode(postalCode)}>
             <RefreshCw /> Erneut versuchen
           </Button>

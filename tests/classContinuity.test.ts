@@ -135,7 +135,7 @@ test('without a class label only this exact request supplies continuity evidence
     ], '2026-10-12');
     assert.equal(result.days, 1);
     assert.equal(result.basis, 'request');
-    assert.match(classContinuityLabel(result), /in dieser Anforderung/);
+    assert.match(classContinuityLabel(result), /in diesem Bedarf/);
   }
 });
 

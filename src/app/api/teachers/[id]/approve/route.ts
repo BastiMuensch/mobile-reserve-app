@@ -7,7 +7,7 @@ import { getSessionUser } from '@/lib/auth';
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const { id } = await context.params;
@@ -19,11 +19,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     });
 
     if (!teacher) {
-      return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Die Mobile Reserve wurde nicht gefunden.' }, { status: 404 });
     }
 
     if (teacher.stammschule.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
     }
 
     const updatedTeacher = await prisma.$transaction(async tx => {
@@ -43,6 +43,6 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     return NextResponse.json(updatedTeacher);
   } catch (error) {
     console.error('Failed to approve teacher:', error);
-    return NextResponse.json({ error: 'Failed to approve teacher' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Freigabe konnte nicht gespeichert werden.' }, { status: 500 });
   }
 }

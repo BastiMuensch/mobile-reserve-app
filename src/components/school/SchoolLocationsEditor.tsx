@@ -13,6 +13,7 @@ import { useToast } from '@/components/ui/toast';
 import { useUnsavedChanges } from '@/hooks/useUnsavedChanges';
 import type { SchoolLocationData } from '@/lib/schoolLocations';
 import { ArrivalPointEditor } from './ArrivalPointEditor';
+import { errorMessage } from '@/lib/errorMessage';
 
 type LocationDraft = Omit<SchoolLocationData, 'id'> & { id?: string };
 const emptyLocation = (schoolId: string): LocationDraft => ({ schoolId, name: '', address: '', latitude: null, longitude: null,
@@ -80,7 +81,7 @@ function LocationForm({ initial, onSave, onCancel }: { initial: LocationDraft; o
       onSave(body.location);
       toast({ variant: body.warning ? 'info' : 'success', title: 'Außenstelle gespeichert.', description: body.warning });
     } catch (error) {
-      toast({ variant: 'error', title: error instanceof Error ? error.message : 'Speichern fehlgeschlagen.' });
+      toast({ variant: 'error', title: errorMessage(error, 'Speichern fehlgeschlagen.') });
     } finally { setSaving(false); }
   }
 
@@ -103,7 +104,7 @@ function LocationForm({ initial, onSave, onCancel }: { initial: LocationDraft; o
         <ArrivalPointEditor icon={<DoorOpen className="h-4 w-4" />} title="Eingang" description="Der genaue Treffpunkt an dieser Außenstelle." lat={draft.entranceLat} lng={draft.entranceLng} center={center} markerType="school" markerLabel={`${draft.name} Eingang`} onChange={(entranceLat, entranceLng) => change({ entranceLat, entranceLng })} onRemove={draft.entranceLat != null ? () => change({ entranceLat: null, entranceLng: null, parkingLat: null, parkingLng: null }) : undefined} removeLabel="Ankunftspunkte entfernen" />
         {draft.entranceLat != null && <ArrivalPointEditor icon={<ParkingCircle className="h-4 w-4" />} title="Parkplatz" description="Ein optionaler Parkplatz ergänzt die Anfahrt." lat={draft.parkingLat} lng={draft.parkingLng} center={{ lat: draft.entranceLat, lng: draft.entranceLng }} markerType="parking" markerLabel={`${draft.name} Parkplatz`} onChange={(parkingLat, parkingLng) => change({ parkingLat, parkingLng })} onRemove={draft.parkingLat != null ? () => change({ parkingLat: null, parkingLng: null }) : undefined} removeLabel="Entfernen" />}
       </div>}</details>
-      {draft.id && <div className="space-y-1"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={event => change({ isActive: event.target.checked })} className="accent-primary" /> Für neue Anforderungen auswählbar</label><p className="text-xs text-muted-foreground">Bei Deaktivierung bleiben bestehende Bedarfe und Einsätze diesem Standort zugeordnet.</p></div>}
+      {draft.id && <div className="space-y-1"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.isActive} onChange={event => change({ isActive: event.target.checked })} className="accent-primary" /> Für neue Bedarfe auswählbar</label><p className="text-xs text-muted-foreground">Bei Deaktivierung bleiben bestehende Bedarfe und Einsätze diesem Standort zugeordnet.</p></div>}
       <div className="flex flex-wrap gap-2"><Button type="submit" disabled={saving || (Boolean(draft.id) && !dirty)}>{saving ? 'Speichern…' : 'Außenstelle speichern'}</Button>{onCancel && <Button type="button" variant="ghost" onClick={() => { if (confirmDiscard()) onCancel(); }}>Abbrechen</Button>}</div>
     </fieldset>
   </form>;

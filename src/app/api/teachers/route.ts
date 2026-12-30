@@ -22,13 +22,13 @@ const teacherStatusSchema = z.enum(['ACTIVE', 'UNAVAILABLE', 'LEAVE', 'PENDING']
 
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   
   // Personen-, Adress-, Einsatz- und Abwesenheitsdaten sind ausschließlich für die
   // disponierende Stelle bestimmt. Schulen erhalten benötigte Lehrkraftdaten nur über
   // ihre eigenen Anforderungen, nicht als vollständiges Personalverzeichnis.
   if (userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   }
 
   const { searchParams } = new URL(request.url);
@@ -142,13 +142,13 @@ export async function GET(request: Request) {
 
     return NextResponse.json(teachersWithAbsenceFlag);
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch teachers' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Mobilen Reserven konnten nicht geladen werden.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const data = await request.json();

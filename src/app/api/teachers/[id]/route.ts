@@ -17,7 +17,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const userSession = await getSessionUser();
-  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession || userSession.role !== 'SCHULAMT') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   try {
     const p = await params;
     const rawData = await request.json();
@@ -67,7 +67,7 @@ export async function PATCH(
     });
 
     if (!existingTeacher || existingTeacher.stammschule?.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden: You can only modify teachers from your own Schulamt.' }, { status: 403 });
+      return NextResponse.json({ error: 'Sie können nur Mobile Reserven Ihres Schulamts ändern.' }, { status: 403 });
     }
 
     // Wird die Stammschule geändert, muss auch die ZIEL-Schule zum eigenen Schulamt gehören.
@@ -79,7 +79,7 @@ export async function PATCH(
         select: { schulamtId: true },
       });
       if (!targetSchool || targetSchool.schulamtId !== userSession.id) {
-        return NextResponse.json({ error: 'Forbidden: Die Ziel-Schule gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
+        return NextResponse.json({ error: 'Die Ziel-Schule gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
       }
     }
 
@@ -210,8 +210,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getSessionUser();
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  if (!user) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  if (user.role !== 'SCHULAMT') return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
   const parsed = z.string().uuid().safeParse((await params).id);
   if (!parsed.success) return NextResponse.json({ error: 'Ungültige Lehrkraft-ID.' }, { status: 400 });
 

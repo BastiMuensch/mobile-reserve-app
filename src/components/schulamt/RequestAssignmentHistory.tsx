@@ -4,6 +4,7 @@ import { formatDateOnly } from "@/lib/displayDate";
 import { useEffect, useState } from 'react';
 import { History } from 'lucide-react';
 import { previousTeachersFromHistory, shortHistoryDay, type AssignmentHistoryEntry } from '@/lib/requestAssignmentHistory';
+import { errorMessage } from '@/lib/errorMessage';
 
 type HistoryState = { entries: AssignmentHistoryEntry[]; error?: string } | null;
 
@@ -20,7 +21,7 @@ export function useRequestAssignmentHistory(requestId: string | null, before: st
         const body = await response.json();
         if (!response.ok) throw new Error(body.error || 'Verlauf konnte nicht geladen werden.');
         setResult({ key, entries: body.entries });
-      }).catch(cause => { if (!controller.signal.aborted) setResult({ key, entries: [], error: cause instanceof Error ? cause.message : 'Verlauf konnte nicht geladen werden.' }); });
+      }).catch(cause => { if (!controller.signal.aborted) setResult({ key, entries: [], error: errorMessage(cause, 'Verlauf konnte nicht geladen werden.') }); });
     return () => controller.abort();
   }, [requestId, before, key, initialEntries]);
   if (initialEntries !== undefined) return { entries: initialEntries };

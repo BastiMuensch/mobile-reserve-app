@@ -66,7 +66,7 @@ export async function createDailyDeploymentWorkbook(day: string, rows: DailyDepl
         cell.border = { bottom: cellBorder, right: cellBorder };
       });
       // Store a real Excel date for chronological sorting. The suffix completes the displayed period.
-      row.getCell(3).numFmt = deployment.openEnded ? `${shortDateFormat}" -"`
+      row.getCell(3).numFmt = deployment.openEnded ? `"ab "${shortDateFormat}`
         : deployment.start === deployment.end ? shortDateFormat : `${shortDateFormat}" - ${shortDate(deployment.end)}"`;
     });
     startRow = headerRow + group.rows.length + 2;

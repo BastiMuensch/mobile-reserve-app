@@ -203,7 +203,7 @@ function AssignmentSummary({ assignments }: { assignments: AssignmentData[] }) {
         </div>
       </PopoverTrigger>
       {/* Am Handy zentriert bis drei Viertel der Bildschirmhöhe, am Desktop breiter und höher. */}
-      <PopoverContent centerOnMobile className="w-96 max-w-[90vw] sm:w-[34rem] text-sm max-h-[min(75dvh,36rem)] sm:max-h-[min(40rem,calc(100dvh-4rem))] overflow-y-auto [overflow-wrap:anywhere]">
+      <PopoverContent aria-label="Zugewiesene Lehrkräfte und Einsatztage" centerOnMobile className="w-96 max-w-[90vw] sm:w-[34rem] text-sm max-h-[min(75dvh,36rem)] sm:max-h-[min(40rem,calc(100dvh-4rem))] overflow-y-auto [overflow-wrap:anywhere]">
         <SchoolAssignmentTimeline assignments={active} />
       </PopoverContent>
     </Popover>
@@ -260,7 +260,7 @@ function UnfilledReason({ req }: { req: RequestData }) {
           <ChevronRight className="w-3 h-3 shrink-0" />
         </div>
       </PopoverTrigger>
-      <PopoverContent className="w-96 max-w-[90vw] text-sm">
+      <PopoverContent aria-label="Begründung des Schulamts" className="w-96 max-w-[90vw] text-sm">
         <p className="text-foreground leading-relaxed">{req.unfilledReason}</p>
         {req.unfilledAt && (
           <p className="text-[11px] text-muted-foreground mt-2">
@@ -302,9 +302,14 @@ function RequestActions({ req, handleEndRequest, isArchive }: RequestPresentatio
   </div>;
 }
 
+/** Ein erst künftig beginnender Bedarf „läuft“ noch nicht. */
+function openEndLabel(req: RequestData) {
+  return toLocalDateInputValue(new Date(req.date)) > toLocalDateInputValue() ? 'Ende offen' : 'läuft';
+}
+
 function RequestPeriod({ req }: { req: RequestData }) {
   const weekly = hasWeeklyRequestSchedule(req);
-  const lessonLabel = req.schedule ? requestLessonSummary(req) : `ab ${req.startHour}. Std (${req.hours}h/Tag)`;
+  const lessonLabel = req.schedule ? requestLessonSummary(req) : `ab ${req.startHour}. Std. (${req.hours} Std./Tag)`;
   return <>
     <div className="font-medium">{weekly ? 'Individueller Plan' : (req.weeklyHours > req.hours ? `${req.weeklyHours} Std. gesamt` : `${req.hours} Std.`)}</div>
     <div className="text-xs text-muted-foreground">{weekly ? `${req.weeklyHours} Std./Woche` : lessonLabel}</div>
@@ -319,9 +324,9 @@ function requestSchoolTypeLabel(req: RequestData, short = false) {
   return short ? 'GS/MS' : 'Grund- und Mittelschule';
 }
 
-function RequestTeachingDetails({ req }: { req: RequestData }) {
+function RequestTeachingDetails({ req, hideQualification = false }: { req: RequestData; hideQualification?: boolean }) {
   return <div className="space-y-1 text-sm text-foreground">
-    <p>{formatQualificationList(req.qualifications) || 'Beliebig'}</p>
+    {!hideQualification && <p>{formatQualificationList(req.qualifications) || 'Beliebig'}</p>}
     {req.gradeLevel != null && <p>Jahrgangsstufe {req.gradeLevel}</p>}
     {req.requiredSubject && <p>Fach: {req.requiredSubject}</p>}
   </div>;
@@ -334,7 +339,7 @@ function RequestNotes({ comments }: { comments?: string }) {
       <PopoverTrigger className="mt-1 inline-flex min-h-10 items-center gap-1 text-left text-xs text-muted-foreground">
         <MessageSquare className="h-3 w-3 shrink-0" /> Hinweise ansehen
       </PopoverTrigger>
-      <PopoverContent className="max-h-80 w-96 max-w-[90vw] overflow-y-auto whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
+      <PopoverContent aria-label="Hinweise zum Bedarf" className="max-h-80 w-96 max-w-[90vw] overflow-y-auto whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
         {comments}
       </PopoverContent>
     </Popover>
@@ -343,8 +348,10 @@ function RequestNotes({ comments }: { comments?: string }) {
 
 function RequestMobileCard({ req, handleCancel, handleEndRequest, isArchive, showPriority }: RequestPresentationProps) {
   const dateLabel = req.isOpenEnded && !req.endDate
-    ? `ab ${formatDay(req.date)} · läuft`
+    ? `ab ${formatDay(req.date)} · ${openEndLabel(req)}`
     : `${formatDay(req.date)}${req.endDate ? ` – ${formatDay(req.endDate)}` : ''}`;
+  // The form stores the requested type as qualification too; name it only once.
+  const repeatsType = formatQualificationList(req.qualifications) === requestSchoolTypeLabel(req);
   return (
     <article className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm [overflow-wrap:anywhere]">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -360,7 +367,7 @@ function RequestMobileCard({ req, handleCancel, handleEndRequest, isArchive, sho
       <dl className="mt-4 grid grid-cols-1 gap-x-4 gap-y-3 text-sm @min-[24rem]/requests:grid-cols-2">
         <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Umfang</dt><dd><RequestPeriod req={req} /></dd></div>
         <div><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Benötigte Schulart</dt><dd>{requestSchoolTypeLabel(req)}</dd></div>
-        <div className="@min-[24rem]/requests:col-span-2"><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Qualifikation</dt><dd><RequestTeachingDetails req={req} /></dd></div>
+        {(repeatsType ? req.gradeLevel != null || req.requiredSubject : true) && <div className="@min-[24rem]/requests:col-span-2"><dt className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{repeatsType ? 'Unterricht' : 'Qualifikation'}</dt><dd><RequestTeachingDetails req={req} hideQualification={repeatsType} /></dd></div>}
       </dl>
       <RequestNotes comments={req.comments} />
       <div className="mt-3">{(req.status === 'UNFILLED' || activeUnfilledDays(req.unfilledDays).length > 0) && <UnfilledReason req={req} />}{req.assignments && <AssignmentSummary assignments={req.assignments} />}</div>
@@ -402,17 +409,17 @@ function RequestsTable({ rows, handleCancel, handleEndRequest, isArchive = false
               <TableRow key={req.id} className="group hover:bg-muted/80 transition-colors">
                 <TableCell className="font-medium text-foreground">
                   {req.isOpenEnded && !req.endDate ? (
-                    // Laufende offene Anfrage: kein Enddatum, „läuft" macht das deutlich.
+                    // Offener Bedarf: kein Enddatum, der Zusatz macht das deutlich.
                     // Als eigene Zeile statt in Klammern dahinter – sonst wird die
                     // Datumsspalte so breit, dass die Aktion-Spalte aus der Karte fällt.
                     <>
                       ab {formatDay(req.date)}
-                      <span className="block text-xs font-normal text-sky-700 dark:text-sky-400">läuft</span>
+                      <span className="block text-xs font-normal text-sky-700 dark:text-sky-400">{openEndLabel(req)}</span>
                     </>
                   ) : (
                     <>
                       {formatDay(req.date)}
-                      {req.endDate && ` - ${formatDay(req.endDate)}`}
+                      {req.endDate && ` – ${formatDay(req.endDate)}`}
                       {req.endedAt && (
                         <div className="text-xs font-normal text-muted-foreground mt-0.5">
                           Bedarf beendet am {formatDateOnly(req.endedAt)}
@@ -543,9 +550,9 @@ function SchoolRequestsListContent({
   return (
     <Card className="min-w-0 border border-border bg-card">
       <CardHeader>
-        <CardTitle className="text-xl">Aktive & Ausstehende Anfragen</CardTitle>
-          <CardDescription>Ihre laufenden und kommenden Bedarfe. Frühere Anfragen und Meldungen ohne Unterrichtstage finden Sie im Archiv.</CardDescription>
-        <div className="flex flex-wrap items-center gap-2 pt-2" role="group" aria-label="Anfragen sortieren">
+        <CardTitle className="text-xl">Laufende & kommende Bedarfe</CardTitle>
+          <CardDescription>Frühere Bedarfe und Meldungen ohne Unterrichtstage finden Sie im Archiv.</CardDescription>
+        <div className="flex flex-wrap items-center gap-2 pt-2" role="group" aria-label="Bedarfe sortieren">
           <span className="text-sm text-muted-foreground">Sortierung</span>
           {([
             { value: 'priority', label: 'Prio', title: 'Nach Priorität gruppieren' },
@@ -589,7 +596,7 @@ function SchoolRequestsListContent({
       </CardHeader>
       <CardContent>
         {loading ? (
-          <div className="text-center py-12 text-muted-foreground animate-pulse">Lade Anfragen...</div>
+          <div className="text-center py-12 text-muted-foreground animate-pulse">Bedarfe werden geladen …</div>
         ) : requests.length === 0 && loadFailed ? (
           <div className="rounded-xl border border-dashed border-border bg-muted/30 px-4 py-12 text-center">
             <p className="text-lg font-medium text-foreground">Ihre Bedarfe sind gerade nicht abrufbar.</p>
@@ -600,16 +607,16 @@ function SchoolRequestsListContent({
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-muted">
               <Calendar className="h-8 w-8 text-muted-foreground" />
             </div>
-            <p className="text-lg font-medium text-muted-foreground">Keine aktiven Anfragen gefunden.</p>
-            <p className="text-sm mt-1">Erstellen Sie eine neue Anfrage über das Formular „Bedarf melden“.</p>
+            <p className="text-lg font-medium text-muted-foreground">Keine aktiven Bedarfe gefunden.</p>
+            <p className="text-sm mt-1">Einen neuen Bedarf melden Sie über „Bedarf melden“.</p>
           </div>
         ) : (
           <div className="space-y-8">
             {filteredCurrent.length === 0 && (
               <p className="text-muted-foreground italic py-4">
                 {statusFilter.length > 0
-                  ? 'Keine Anfragen mit dem gewählten Status.'
-                  : 'Keine laufenden oder kommenden Anfragen.'}
+                  ? 'Keine Bedarfe mit dem gewählten Status.'
+                  : 'Keine laufenden oder kommenden Bedarfe.'}
               </p>
             )}
             {sortOrder === 'date' ? (
@@ -643,7 +650,7 @@ function SchoolRequestsListContent({
                 >
                   {isArchiveOpen ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
                   <Archive className="w-4 h-4" />
-                  Archiv ({archived.length} {archived.length === 1 ? 'Anfrage' : 'Anfragen'})
+                  Archiv ({archived.length} {archived.length === 1 ? 'Bedarf' : 'Bedarfe'})
                 </button>
                 {isArchiveOpen && (
                   <div className="mt-3">

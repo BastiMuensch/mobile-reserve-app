@@ -16,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Button } from "@/components/ui/button";
 import { RequestData, TeacherData, AssignmentData } from "@/types/models";
 import { useToast } from "@/components/ui/toast";
+import { joinNotificationWarnings } from "@/lib/notificationWarnings";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { getOpenRequestDays, getRequestCoverageStatus, getNextOpenRequestDate, isRequestWithoutTeachingDays } from '@/lib/requestDays';
 import { activeUnfilledDays } from '@/lib/unfilledDays';
@@ -127,7 +128,7 @@ function DeleteAssignmentButton({ assignId, isDeleting, setIsDeleting, loadData 
             return;
           }
           const body = await res.json();
-          if (body.notificationWarning) toast({ variant: 'info', title: 'Zuweisung aufgehoben – Benachrichtigung prüfen', description: body.notificationWarnings?.join(' ') });
+          if (body.notificationWarning) toast({ variant: 'info', title: 'Zuweisung aufgehoben – Benachrichtigung prüfen', description: joinNotificationWarnings(body.notificationWarnings) });
           loadData();
         } catch (error) {
           console.error('Delete assignment error:', error);
@@ -171,7 +172,7 @@ function AssignmentRows({ assignments, isDeleting, setIsDeleting, loadData, show
         return (
           <div key={assign.id} className="text-xs font-medium text-emerald-700 dark:text-emerald-400 flex items-center justify-between gap-1 w-full bg-emerald-50 dark:bg-emerald-900/20 p-1.5 rounded">
             <div className="flex-1 min-w-0">
-              👤 <span className="font-semibold">{assign.teacher?.name}</span> ({formatDay(d)} - {assign.hours}h)
+              👤 <span className="font-semibold">{assign.teacher?.name}</span> ({formatDay(d)} · {assign.hours} Std.)
               {assign.status !== 'REJECTED' && !!assign.cancelledHours && <span className="block text-amber-800 dark:text-amber-300">Tagesbedarf abgeschlossen · {assign.cancelledHours} Reststunden wegen Reservemangels abgesagt</span>}
               <span className={`ml-2 px-1.5 py-0.5 rounded text-xs uppercase ${assignmentStatusBadgeClass(assign.status)}`}>{assignmentStatusLabel(assign.status)}</span>
             </div>
@@ -390,7 +391,7 @@ export function RequestsList({
         return;
       }
       const body = await res.json();
-      toast({ variant: body.notificationWarning ? 'info' : 'success', title: body.notificationWarning ? 'Absage gespeichert – Benachrichtigung prüfen' : 'Absage gespeichert', description: body.notificationWarning ? body.notificationWarnings?.join(' ') : 'Die Benachrichtigung wurde verarbeitet.' });
+      toast({ variant: body.notificationWarning ? 'info' : 'success', title: body.notificationWarning ? 'Absage gespeichert – Benachrichtigung prüfen' : 'Absage gespeichert', description: body.notificationWarning ? joinNotificationWarnings(body.notificationWarnings) : 'Die Benachrichtigung wurde verarbeitet.' });
       loadData();
     } catch {
       toast({ variant: 'error', title: 'Netzwerkfehler. Bitte versuchen Sie es erneut.' });
@@ -415,7 +416,7 @@ export function RequestsList({
         return;
       }
       const body = await res.json();
-      toast({ variant: body.notificationWarning ? 'info' : 'success', title: 'Absage zurückgenommen', description: body.notificationWarning ? body.notificationWarnings?.join(' ') : 'Der Bedarf wird wieder berücksichtigt.' });
+      toast({ variant: body.notificationWarning ? 'info' : 'success', title: 'Absage zurückgenommen', description: body.notificationWarning ? joinNotificationWarnings(body.notificationWarnings) : 'Der Bedarf wird wieder berücksichtigt.' });
       loadData();
     } catch {
       toast({ variant: 'error', title: 'Netzwerkfehler. Bitte versuchen Sie es erneut.' });
@@ -454,7 +455,7 @@ export function RequestsList({
               <span className="line-clamp-2">{req.comments}</span>
             </div>
           </PopoverTrigger>
-          <PopoverContent className="w-80 text-sm">
+          <PopoverContent aria-label="Kommentar" className="w-80 text-sm">
             <p className="mb-1 font-semibold text-foreground">Kommentar</p>
             <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{req.comments}</p>
           </PopoverContent>
@@ -689,7 +690,7 @@ export function RequestsList({
               Tage ohne Reserve ({unfilledEntries.length})
             </CardTitle>
             <CardDescription>
-              Diese Tage wurden der Schule als unbesetzt gemeldet. Andere Tage derselben Anforderung bleiben offen. Wird eine Reserve frei, nehmen Sie die jeweilige Absage zurück.
+              Diese Tage wurden der Schule als unbesetzt gemeldet. Andere Tage desselben Bedarfs bleiben offen. Wird eine Reserve frei, nehmen Sie die jeweilige Absage zurück.
             </CardDescription>
           </CardHeader>
           <CardContent className="pt-6">
@@ -712,7 +713,7 @@ export function RequestsList({
                           {reason}
                         </span>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80 text-sm">
+                      <PopoverContent aria-label="Begründung" className="w-80 text-sm">
                         <p className="font-semibold mb-1 text-foreground">Begründung</p>
                         <p className="whitespace-pre-wrap leading-relaxed text-muted-foreground">{reason}</p>
                       </PopoverContent>
@@ -741,14 +742,14 @@ export function RequestsList({
 
       {/* Alle aktiven Zuweisungen, auch aus nur teilweise besetzten Anforderungen. */}
       <details className="mt-4 rounded-xl border border-border bg-card shadow-sm" open={historyView === 'archive' || (activeRequest && assignedRequests.some(request => request.id === activeRequest.id)) ? true : undefined}>
-      <summary className="cursor-pointer p-4 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-primary">Besetzte Bedarfe ansehen ({assignedRequests.length})</summary>
+      <summary className="cursor-pointer p-4 text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-primary">Bedarfe mit Zuweisung ansehen ({assignedRequests.length}, auch teilweise besetzte)</summary>
       <Card className="bg-card border-0 shadow-none ring-0">
         <CardHeader className="pb-3 border-b border-border bg-muted/50">
           <CardTitle className="text-xl text-emerald-700 dark:text-emerald-500 flex items-center gap-2">
             <CheckCircle2 className="h-5 w-5" />
             Besetzte Bedarfe nach Datum
           </CardTitle>
-          <CardDescription>{historyView === 'archive' ? 'Ältere besetzte Bedarfe mit ihren vollständigen Zuweisungen.' : 'Aktuelle, kommende und in den letzten sieben Tagen besetzte Bedarfe, einschließlich teilweise besetzter und mehrtägiger Anforderungen.'} Klicken Sie auf eine Anfrage, um die Einsätze und Bestätigungen je Tag zu sehen.</CardDescription>
+          <CardDescription>{historyView === 'archive' ? 'Ältere besetzte Bedarfe mit ihren vollständigen Zuweisungen.' : 'Aktuelle, kommende und in den letzten sieben Tagen besetzte Bedarfe, einschließlich teilweise besetzter und mehrtägiger Bedarfe.'} Klicken Sie auf einen Bedarf, um die Einsätze und Bestätigungen je Tag zu sehen.</CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
           {assignedRequests.length === 0 ? (
@@ -815,7 +816,7 @@ export function RequestsList({
                           </span>
                           <span className="px-2 py-1 bg-muted rounded-md font-medium">Für: {req.substitutedTeacher || '-'}</span>
                           {req.className && <span className="px-2 py-1 bg-muted rounded-md">Klasse: {req.className}</span>}
-                          <span className="px-2 py-1 bg-muted rounded-md font-medium">Quals: {formatQualificationList(req.qualifications) || 'Beliebig'}</span>
+                          <span className="px-2 py-1 bg-muted rounded-md font-medium">Qualifikation: {formatQualificationList(req.qualifications) || 'Beliebig'}</span>
                         </div>
                         {req.assignments && req.assignments.length > 0 && (
                           <>

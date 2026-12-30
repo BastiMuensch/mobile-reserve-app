@@ -11,7 +11,7 @@ export const batchPreviewSchema = batchPlanningSchema.extend({
   expectedReserveShortageMode: z.boolean().optional(),
   expectedGeneralMatchingEnabled: z.boolean().optional(),
   retainedItems: z.array(z.object({
-    requestId: z.string().uuid('Ungültige Anforderungs-Kennung.'),
+    requestId: z.string().uuid('Ungültige Bedarfs-Kennung.'),
     segments: z.array(z.object({
       teacherId: z.string().uuid('Ungültige Lehrkraft-Kennung.'),
       distanceFallback: z.boolean().optional(),
@@ -21,14 +21,14 @@ export const batchPreviewSchema = batchPlanningSchema.extend({
       })).min(1).max(400),
     })).min(1).max(400),
   })).max(1000).default([]),
-  excludedRequestIds: z.array(z.string().uuid('Ungültige Anforderungs-Kennung.')).max(1000).default([]),
+  excludedRequestIds: z.array(z.string().uuid('Ungültige Bedarfs-Kennung.')).max(1000).default([]),
 }).superRefine((input, context) => {
   const retained = input.retainedItems.map(item => item.requestId);
   if (new Set(retained).size !== retained.length || new Set(input.excludedRequestIds).size !== input.excludedRequestIds.length) {
-    context.addIssue({ code: 'custom', message: 'Eine Anforderung darf nur einmal angegeben werden.' });
+    context.addIssue({ code: 'custom', message: 'Ein Bedarf darf nur einmal angegeben werden.' });
   }
   if (input.excludedRequestIds.some(id => retained.includes(id))) {
-    context.addIssue({ code: 'custom', message: 'Eine Anforderung kann nicht gleichzeitig beibehalten und zurückgestellt werden.' });
+    context.addIssue({ code: 'custom', message: 'Ein Bedarf kann nicht gleichzeitig beibehalten und zurückgestellt werden.' });
   }
   if (input.retainedItems.reduce((sum, item) => sum + item.segments.reduce((count, segment) => count + segment.entries.length, 0), 0) > 20_000) {
     context.addIssue({ code: 'custom', message: 'Die beizubehaltende Auswahl ist zu groß.' });

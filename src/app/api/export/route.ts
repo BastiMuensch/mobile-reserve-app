@@ -8,7 +8,7 @@ import { createYearExportWorkbook } from '@/lib/yearExport';
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const selectedYear = schoolYearSchema.safeParse(new URL(request.url).searchParams.get('year') || getCurrentSchoolYear());
@@ -44,6 +44,6 @@ export async function GET(request: Request) {
     });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Failed to export data' }, { status: 500 });
+    return NextResponse.json({ error: 'Der Export konnte nicht erstellt werden.' }, { status: 500 });
   }
 }

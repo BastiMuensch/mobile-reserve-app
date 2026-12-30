@@ -5,20 +5,45 @@ import { getSessionUser } from '@/lib/auth';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
 import { z } from 'zod';
 import { getSchoolYearForDate } from '@/lib/schoolYear';
-import { isValidDateKey, parseDateKeyStrict } from '@/lib/dateKey';
+import { isValidDateKey, parseDateKeyStrict, toLocalDateInputValue } from '@/lib/dateKey';
 import { recalculateRequestStatus } from '@/lib/leaveService';
 import { Prisma } from '@prisma/client';
 import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
+import { formatDateOnly } from '@/lib/displayDate';
 
 const AbsenceSchema = z.object({
   date: z.string().refine(isValidDateKey, 'Ungültiges Datumsformat (YYYY-MM-DD erforderlich).'),
   reason: z.string().min(5, 'Bitte geben Sie eine Begründung an.'),
 });
 
+/** Own reports from today on, so a reserve can check later what was sent. */
+export async function GET() {
+  const userSession = await getSessionUser();
+  if (!userSession || userSession.role !== 'TEACHER') {
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
+  }
+  try {
+    const absences = await prisma.absence.findMany({
+      where: {
+        teacher: { userId: userSession.id },
+        type: 'UNAVAILABLE',
+        date: { gte: parseDateKeyStrict(toLocalDateInputValue()) },
+      },
+      select: { id: true, date: true },
+      orderBy: { date: 'asc' },
+      take: 100,
+    });
+    return NextResponse.json(absences, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) {
+    console.error('Failed to load own absences:', error);
+    return NextResponse.json({ error: 'Ihre Ausfallmeldungen konnten nicht geladen werden.' }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'TEACHER') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -114,7 +139,7 @@ export async function POST(request: Request) {
       const queued = await enqueueEmailInTransaction(tx, {
         to: schulamtEmail,
         subject: `Ungeplanter Ausfall: ${teacher.name}`,
-        body: `Die Lehrkraft ${teacher.name} hat einen ungeplanten Ausfall für den ${targetDate.toLocaleDateString('de-DE')} gemeldet.\n\nDie Begründung finden Sie nach der Anmeldung unter „Mobile Reserven“ bei der Lehrkraft in den Ausfallmeldungen.\n\n${assignments.length} noch nicht geleistete Einsätze wurden aufgehoben. Bereits bestätigte oder zur Prüfung gemeldete Arbeitsleistungen bleiben dokumentiert.`,
+        body: `Die Lehrkraft ${teacher.name} hat einen ungeplanten Ausfall für den ${formatDateOnly(targetDate)} gemeldet.\n\nDie Begründung finden Sie nach der Anmeldung unter „Mobile Reserven“ bei der Lehrkraft in den Ausfallmeldungen.\n\n${assignments.length} noch nicht geleistete Einsätze wurden aufgehoben. Bereits bestätigte oder zur Prüfung gemeldete Arbeitsleistungen bleiben dokumentiert.`,
         schulamtId: teacher.stammschule?.schulamtId || undefined,
       });
       return {
@@ -159,6 +184,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: 'Failed to report absence' }, { status: 500 });
+    return NextResponse.json({ error: 'Der Ausfall konnte nicht gemeldet werden.' }, { status: 500 });
   }
 }

@@ -2,6 +2,8 @@
 import { PrismaClient } from '@prisma/client';
 import { hash } from 'bcryptjs';
 import { getCurrentSchoolYear, getSchoolYearDates } from '../src/lib/schoolYear';
+import { parseDateKeyStrict, toLocalDateInputValue } from '../src/lib/dateKey';
+import { nextTeachingDay } from '../src/lib/schoolCalendar';
 
 async function seedArchivedRequest(db: PrismaClient) {
   const school = await db.school.findFirstOrThrow({ where: {
@@ -59,10 +61,12 @@ async function main() {
       homeLat: 48.12 + index * .008, homeLng: 11.53 + (index % 4) * .025,
       user: { create: { email: `reserve${index + 1}@ui-test.local`, password, role: 'TEACHER', isActive: index < 6 } },
     } })));
-    const day = new Date(); day.setHours(12, 0, 0, 0);
-    while (day.getDay() === 0 || day.getDay() === 6) day.setDate(day.getDate() + 1);
+    // Only days with lessons: weekends and Bavarian holidays would hide the requests in every view.
+    let dayKey = toLocalDateInputValue();
     for (let index = 0; index < 4; index++) {
-      const date = new Date(day); date.setDate(date.getDate() + index);
+      dayKey = nextTeachingDay(dayKey);
+      const date = parseDateKeyStrict(dayKey);
+      dayKey = new Date(date.getTime() + 86_400_000).toISOString().slice(0, 10);
       const request = await db.request.create({ data: { schoolId: schools[index % 3].id, date, hours: 4, weeklyHours: 4, startHour: 1,
         schoolType: schools[index % 3].type, substitutedTeacher: 'Testlehrkraft', qualifications: 'Deutsch,Mathematik',
         status: index === 3 ? 'FILLED' : 'PENDING', comments: 'UI-Test: Keine reale Vertretungsanfrage.',

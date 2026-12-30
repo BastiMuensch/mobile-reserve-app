@@ -5,6 +5,7 @@ import { Copy, Download, FolderArchive, LockKeyhole } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { errorMessage } from "@/lib/errorMessage";
 
 type PreparedArchive = { filename: string; url: string };
 type ArchiveSummary = {
@@ -130,7 +131,7 @@ export function SchoolYearArchiveButton({ selectedYear }: { selectedYear: string
       setReady(true);
     } catch (failure) {
       if (!requestController.signal.aborted) {
-        setError(failure instanceof Error ? failure.message : "Das Schuljahresarchiv konnte nicht erstellt werden.");
+        setError(errorMessage(failure, "Das Schuljahresarchiv konnte nicht erstellt werden."));
       }
     } finally {
       setPassword("");

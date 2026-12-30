@@ -8,6 +8,7 @@ import { releaseUnperformedAssignmentAfterReview } from '@/lib/assignmentWorkPro
 import { enqueueCancellationEmailInTransaction, notifyAssignmentsCancelled } from '@/lib/assignService';
 import { enqueueHomeSchoolNotifications } from '@/lib/homeSchoolNotifications';
 import { deploymentSchoolName } from '@/lib/schoolLocations';
+import { formatDateOnly } from '@/lib/displayDate';
 
 class ReviewConflict extends Error {}
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -49,7 +50,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const recipient = assignment.request.school.user;
       const queued = recipient?.isActive ? await enqueueEmailInTransaction(tx, {
         schulamtId: user.id, to: recipient.email, subject: `Stundenkorrektur ${parsed.data.decision === 'APPROVED' ? 'bestätigt' : 'abgelehnt'}`,
-        body: `Das Schulamt hat die Stundenkorrektur für ${assignment.teacher.name} am ${assignment.date.toLocaleDateString('de-DE', { timeZone: 'UTC' })} ${parsed.data.decision === 'APPROVED' ? 'bestätigt' : 'abgelehnt'}.\nDen geprüften Stand und die Rückmeldung finden Sie im Portal beim Bedarf.`,
+        body: `Das Schulamt hat die Stundenkorrektur für ${assignment.teacher.name} am ${formatDateOnly(assignment.date, 'UTC')} ${parsed.data.decision === 'APPROVED' ? 'bestätigt' : 'abgelehnt'}.\nDen geprüften Stand und die Rückmeldung finden Sie im Portal beim Bedarf.`,
       }) : null;
       return { cancellation, outboxIds: [...(queued?.outboxId ? [queued.outboxId] : []), ...(teacherNotification?.outboxIds ?? []), ...(home?.outboxIds ?? [])] };
     });

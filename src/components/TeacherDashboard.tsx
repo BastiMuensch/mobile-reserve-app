@@ -21,19 +21,26 @@ import { useToast } from "@/components/ui/toast";
 import { toLocalDateInputValue } from "@/lib/dateKey";
 import { getAssignmentDayPlan } from "@/lib/assignmentConfirmation";
 import { handleUnauthorized } from "@/lib/authClient";
+import { reserveNotificationWarnings } from "@/lib/notificationWarnings";
 import { getGrantedPushSubscription, hasGrantedPushPermission, isAppleMobileDevice, isPushRegistered, readyPushRegistration, registerDevicePush } from "@/lib/pushClient";
 import { createRefreshQueue, type RefreshTask } from "@/lib/refreshQueue";
 import { useCurrentDateKey } from "@/hooks/useCurrentDateKey";
+import { errorMessage } from "@/lib/errorMessage";
+
+/** Longer series stay collapsed so documents below remain reachable on phones. */
+const UPCOMING_PREVIEW = 4;
 
 export function TeacherDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [isAbsenceOpen, setIsAbsenceOpen] = useState(false);
   const [isLeaveOpen, setIsLeaveOpen] = useState(false);
+  const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [absenceDate, setAbsenceDate] = useState(() => toLocalDateInputValue());
   const [absenceReason, setAbsenceReason] = useState("");
   const [isSubmittingAbsence, setIsSubmittingAbsence] = useState(false);
 
+  const [reportedAbsences, setReportedAbsences] = useState<{ id: string; date: string }[]>([]);
   const [allAssignments, setAllAssignments] = useState<AssignmentData[]>([]);
   const [isLoadingAssignments, setIsLoadingAssignments] = useState(true);
   const [assignmentsError, setAssignmentsError] = useState("");
@@ -149,7 +156,7 @@ export function TeacherDashboard() {
       });
     } catch (error) {
       console.error('Push subscription failed:', error);
-      toast({ variant: "error", title: "Push-Abo fehlgeschlagen.", description: error instanceof Error ? error.message : "Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut." });
+      toast({ variant: "error", title: "Push-Abo fehlgeschlagen.", description: errorMessage(error, "Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.") });
     } finally {
       pushBusyRef.current = false;
       setPushLoading(false);
@@ -177,10 +184,14 @@ export function TeacherDashboard() {
       setIsAbsenceOpen(false);
       setAbsenceReason("");
       const body = await res.json();
+      const warning = reserveNotificationWarnings(body.notificationWarnings);
+      const released = Number(body.count) || 0;
       toast({
-        variant: body.notificationWarning ? "info" : "success",
-        title: body.notificationWarning ? "Ausfall wurde gemeldet – Benachrichtigung prüfen" : "Ausfall wurde gemeldet.",
-        description: body.notificationWarnings?.join(" ") || "Betroffene Einsätze wurden zurückgesetzt.",
+        variant: warning ? "info" : "success",
+        title: `Ausfall am ${formatDay(absenceDate)} wurde gemeldet.`,
+        description: [released > 0
+          ? `${released === 1 ? "Ein Einsatz wurde" : `${released} Einsätze wurden`} an das Schulamt zurückgegeben.`
+          : "An diesem Tag war kein Einsatz geplant.", warning].filter(Boolean).join(" "),
       });
       window.dispatchEvent(new Event('app-refresh'));
     } catch {
@@ -200,8 +211,14 @@ export function TeacherDashboard() {
     if (!teacherId) return;
     try {
       setIsRefreshingAssignments(true);
-      const res = await fetch(`/api/teachers/${teacherId}/assignments`, { signal: task.signal, cache: "no-store" });
+      const [res, absences] = await Promise.all([
+        fetch(`/api/teachers/${teacherId}/assignments`, { signal: task.signal, cache: "no-store" }),
+        // Secondary information: a failure here must not hide the assignments.
+        fetch("/api/teachers/absence", { signal: task.signal, cache: "no-store" })
+          .then(async response => response.ok ? await response.json() : null).catch(() => null),
+      ]);
       if (task.cancelled) return;
+      if (Array.isArray(absences)) setReportedAbsences(absences);
       if (res.status === 401) {
         handleUnauthorized();
         return;
@@ -266,6 +283,16 @@ export function TeacherDashboard() {
     return days;
   }, [upcoming]);
   const otherUpcoming = upcomingDays.slice(1);
+  // The button for a whole series belongs to its first day only, not to every card.
+  const seriesOffered = new Set<string>();
+  const firstDayRequests = upcomingDays.map(day => {
+    const pending = day.find(item => item.status === 'PENDING');
+    if (!pending?.requestId || seriesOffered.has(pending.requestId)) return false;
+    seriesOffered.add(pending.requestId);
+    return true;
+  });
+
+  const visibleUpcoming = showAllUpcoming ? otherUpcoming : otherUpcoming.slice(0, UPCOMING_PREVIEW);
 
   if (!teacher) return <div className="p-8 text-center text-muted-foreground">Kein Lehrerprofil für das aktuelle Schuljahr ({currentYear}) gefunden. Bitte wenden Sie sich an Ihr Schulamt.</div>;
 
@@ -367,7 +394,7 @@ export function TeacherDashboard() {
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-primary">Mein Einsatzplan</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-foreground">Hallo, {teacher.name}</h1>
-          <p className="mt-1 hidden text-sm text-muted-foreground md:block">Bestätigen Sie zuerst Ihren nächsten Einsatz oder melden Sie eine Änderung.</p>
+          <p className="mt-1 hidden text-sm text-muted-foreground md:block">{upcoming.some(item => item.status === 'PENDING') ? 'Bestätigen Sie zuerst Ihren nächsten Einsatz oder melden Sie eine Änderung.' : upcoming.length > 0 ? 'Alle Einsätze sind bestätigt. Änderungen melden Sie bitte sofort.' : 'Hier sehen Sie Ihre Einsätze, sobald das Schulamt Sie einplant.'}</p>
         </div>
         <div className="hidden md:flex md:w-auto md:flex-row md:flex-wrap md:justify-end gap-2">{deviceButtons}{reportButtons}</div>
       </div>
@@ -427,27 +454,37 @@ export function TeacherDashboard() {
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
-                  {otherUpcoming.map((dayPlan) => {
+                  {visibleUpcoming.map((dayPlan, index) => {
                     const first = dayPlan[0];
                     const pending = dayPlan.find(item => item.status === 'PENDING');
                     return <div key={first.id} className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
                       <div className="min-w-0">
                         <div className="font-bold">{first.request ? deploymentSchoolName(first.request) : ""}</div>
                         <div className="text-sm text-muted-foreground">
-                          {formatDay(first.date)} • {dayPlan.reduce((sum, item) => sum + item.hours, 0)} Stunden insgesamt
+                          {formatDay(first.date)} · {dayPlan.reduce((sum, item) => sum + item.hours, 0)} Stunden insgesamt
                         </div>
                       </div>
                       <AssignmentDayBlocks assignments={dayPlan} />
-                      {pending && <AssignmentConfirmation assignment={pending} assignments={upcoming} dayAssignments={dayPlan} compact />}
+                      {pending && <AssignmentConfirmation assignment={pending} assignments={upcoming} dayAssignments={dayPlan} compact singleDay={!firstDayRequests[index + 1]} />}
                     </div>;
                   })}
+                  {otherUpcoming.length > UPCOMING_PREVIEW && <Button type="button" variant="outline" className="h-auto min-h-11 w-full whitespace-normal" aria-expanded={showAllUpcoming} onClick={() => setShowAllUpcoming(value => !value)}>
+                    {showAllUpcoming ? "Weniger anzeigen" : `${otherUpcoming.length - UPCOMING_PREVIEW} weitere Einsatztage anzeigen`}
+                  </Button>}
                 </div>
               </CardContent>
             </Card>
           )}
         </div>
 
-        <div className="min-w-0 lg:col-span-1">
+        <div className="min-w-0 space-y-6 lg:col-span-1">
+          {reportedAbsences.length > 0 && <Card>
+            <CardHeader><CardTitle className="text-lg"><h2>Gemeldete Ausfälle</h2></CardTitle></CardHeader>
+            <CardContent>
+              <ul className="space-y-2 text-sm">{reportedAbsences.map(absence => <li key={absence.id} className="rounded-lg border border-border bg-muted/40 px-3 py-2">{formatDay(absence.date)}</li>)}</ul>
+              <p className="mt-3 text-xs text-muted-foreground">Falsch gemeldet? Bitte wenden Sie sich an Ihr Schulamt.</p>
+            </CardContent>
+          </Card>}
           <TeacherDocuments key={teacher.id} teacherId={teacher.id} schoolYear={teacher.schoolYear} assignments={allAssignments} loadError={assignmentsError} />
         </div>
       </div>
@@ -461,6 +498,7 @@ export function TeacherDashboard() {
         setAbsenceReason={setAbsenceReason}
         handleReportAbsence={handleReportAbsence}
         isSubmittingAbsence={isSubmittingAbsence}
+        affectedAssignments={allAssignments.filter(item => ['PENDING', 'ACCEPTED'].includes(item.status) && item.request?.status !== 'CANCELLED' && toLocalDateInputValue(new Date(item.date)) === absenceDate)}
       />
 
       <TeacherLeaveDialog

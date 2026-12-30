@@ -6,6 +6,16 @@ import { getSalutation, safeMediaPath, safePublicPath, getImageRatioFromBuffer, 
 import { type ProofAssignment, formatProofDate } from './assignmentSeries';
 import { drawSidebarText, layoutSidebarText } from './pdfSidebar';
 
+const FORMER_DEFAULT_INTRO = 'Zur Verwendung als mobile Reserve';
+
+/**
+ * Nach „Sehr geehrte Frau …,“ geht der Satz klein weiter. Nur der frühere Vorgabetext wird
+ * angepasst; eigene Formulierungen des Schulamts bleiben unverändert.
+ */
+export function continueSalutation(intro: string): string {
+  return intro.startsWith(FORMER_DEFAULT_INTRO) ? `z${intro.slice(1)}` : intro;
+}
+
 export interface DeploymentProofInput {
   teacher: { name: string; address: string | null; gender?: string | null; stammschule: { name: string; address: string } };
   school: { name: string; address: string };
@@ -115,7 +125,7 @@ export async function createDeploymentProof(input: DeploymentProofInput): Promis
   }
   text(profile.documentSubject, 12, true, 7);
   text(salutation, 10, false, 4);
-  text(cancelled ? 'Die nachfolgend aufgeführte Zuweisung wurde storniert. Dieses Dokument dient ausschließlich der Dokumentation der Stornierung.' : profile.documentIntro);
+  text(cancelled ? 'Die nachfolgend aufgeführte Zuweisung wurde storniert. Dieses Dokument dient ausschließlich der Dokumentation der Stornierung.' : continueSalutation(profile.documentIntro));
 
   const duration = assignments.length === 1
     ? formatProofDate(assignments[0].date)

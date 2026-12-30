@@ -40,7 +40,7 @@ test('Excel export stores sortable start dates and separate filterable groups', 
   assert.deepEqual(sheet.getCell('B1').value, new Date('2026-11-24'));
   assert.equal(sheet.getCell('A3').value, 'Langzeitvertretungen');
   assert.deepEqual(sheet.getCell('C5').value, new Date('2026-09-15'));
-  assert.match(sheet.getCell('C5').numFmt, /" -"$/);
+  assert.match(sheet.getCell('C5').numFmt, /^"ab "/);
   assert.match(sheet.getCell('C6').numFmt, /" - 24\.11\.26"$/);
   assert.match(String(sheet.getCell('D6').value), /Bestätigung ausstehend/);
   assert.equal(sheet.getCell('A8').value, 'Eintägige Vertretungen');

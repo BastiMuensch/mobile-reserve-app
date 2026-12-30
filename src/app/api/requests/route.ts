@@ -14,6 +14,7 @@ import { matchesRequestIdempotencyFingerprint, requestAttemptFingerprint, reques
 import { getOpenRequestDays, getRequestCoverageStatus } from '@/lib/requestDays';
 import { hasWeeklyRequestSchedule, requestLessonSummary } from '@/lib/requestLessonSummary';
 import { deploymentLifecycleFields } from '@/lib/dailyDeploymentList';
+import { formatDateOnly } from '@/lib/displayDate';
 
 function withoutIdempotencyFields<T extends { idempotencyKey?: string | null; idempotencyFingerprint?: string | null }>(request: T) {
   return Object.fromEntries(Object.entries(request).filter(([key]) => key !== 'idempotencyKey' && key !== 'idempotencyFingerprint'));
@@ -21,7 +22,7 @@ function withoutIdempotencyFields<T extends { idempotencyKey?: string | null; id
 
 function idempotencyReplayResponse<T extends { idempotencyKey?: string | null; idempotencyFingerprint?: string | null }>(request: T, fingerprint: string) {
   if (!matchesRequestIdempotencyFingerprint(request.idempotencyFingerprint, fingerprint)) {
-    return NextResponse.json({ error: 'Dieser Anforderungs-Schlüssel wurde bereits mit anderen Daten verwendet.' }, { status: 409 });
+    return NextResponse.json({ error: 'Dieser Vorgangsschlüssel wurde bereits mit anderen Daten verwendet.' }, { status: 409 });
   }
   return NextResponse.json({ ...withoutIdempotencyFields(request), idempotentReplay: true });
 }
@@ -74,7 +75,7 @@ async function createRequestAndNotification({
     try {
       const notification = await enqueueEmailInTransaction(tx, {
         to: schulamtEmail,
-        subject: `Neue Anforderung von ${school.name}`,
+        subject: `Neuer Bedarf von ${school.name}`,
         body: `${location ? `Einsatzort: ${school.name} · ${location.name}\nAdresse: ${location.address}\n\n` : ""}${emailBody}`,
         schulamtId: school.schulamt?.id,
       });
@@ -89,7 +90,7 @@ async function createRequestAndNotification({
 
 export async function GET(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession) return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
   let schoolId = searchParams.get('schoolId');
@@ -105,10 +106,10 @@ export async function GET(request: Request) {
   const { start: startDate, end: endDate } = getSchoolYearDates(year);
 
   if (userSession.role === 'SCHOOL') {
-    if (!userSession.schoolId) return NextResponse.json({ error: 'Invalid school session' }, { status: 400 });
+    if (!userSession.schoolId) return NextResponse.json({ error: 'Ihrem Zugang ist keine Schule zugeordnet.' }, { status: 400 });
     schoolId = userSession.schoolId;
   } else if (userSession.role === 'TEACHER') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -148,13 +149,13 @@ export async function GET(request: Request) {
       status: getRequestCoverageStatus(request, request.assignments),
     })));
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch requests' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Bedarfe konnten nicht geladen werden.' }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
-  if (!userSession || userSession.role !== 'SCHOOL') return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!userSession || userSession.role !== 'SCHOOL') return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
 
   try {
     const data = await request.json();
@@ -170,7 +171,7 @@ export async function POST(request: Request) {
     }
 
     if (validatedData.schoolId !== userSession.schoolId) {
-      return NextResponse.json({ error: 'Unauthorized schoolId' }, { status: 401 });
+      return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 401 });
     }
 
     const school = await prisma.school.findUnique({
@@ -250,8 +251,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Im gewählten Zeitraum liegen keine benötigten Stunden an einem Unterrichtstag. Bitte prüfen Sie Datum und Stundenplan.' }, { status: 400 });
     }
 
-    const dateStr = new Date(normalizedAttempt.date).toLocaleDateString('de-DE');
-    const endDateStr = normalizedAttempt.endDate ? ` bis ${new Date(normalizedAttempt.endDate).toLocaleDateString('de-DE')}` : '';
+    const dateStr = formatDateOnly(new Date(normalizedAttempt.date));
+    const endDateStr = normalizedAttempt.endDate ? ` bis ${formatDateOnly(new Date(normalizedAttempt.endDate))}` : '';
     const emailBody = `Die Schule ${school.name} hat einen Bedarf für insgesamt ${normalizedAttempt.weeklyHours} Stunden gemeldet.\n\n` +
       `Bedarfsdetails:\n` +
       `Datum: ${dateStr}${endDateStr}\n` +
@@ -289,7 +290,7 @@ export async function POST(request: Request) {
         }
       }
       if (error instanceof Error && error.message === 'REQUEST_MAIL_ENQUEUE_FAILED') {
-        return NextResponse.json({ error: 'Die Anforderung konnte nicht sicher gespeichert werden, weil die E-Mail-Benachrichtigung nicht vorgemerkt werden konnte. Bitte prüfen Sie die Mail-Konfiguration und versuchen Sie es erneut.' }, { status: 503 });
+        return NextResponse.json({ error: 'Der Bedarf konnte nicht sicher gespeichert werden, weil die E-Mail-Benachrichtigung nicht vorgemerkt werden konnte. Bitte prüfen Sie die Mail-Konfiguration und versuchen Sie es erneut.' }, { status: 503 });
       }
       throw error;
     }

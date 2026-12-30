@@ -14,6 +14,7 @@ import { requestedDeploymentLabel } from "@/lib/specialistFields";
 import { requestedTeachingSchoolType } from "@/lib/matchingSuitability";
 import { schoolTypeLabel } from "@/lib/schoolTypes";
 import { handleUnauthorized } from "@/lib/authClient";
+import { reserveNotificationWarnings } from "@/lib/notificationWarnings";
 
 export function TeacherNextAssignment({ nextAssignment, assignments, reportActions }: { nextAssignment: AssignmentData; assignments: AssignmentData[]; reportActions?: ReactNode }) {
   const dayPlan = getAssignmentDayPlan(nextAssignment, assignments);
@@ -162,11 +163,13 @@ function lessonLabel(assignment: AssignmentData): string {
 }
 
 /** Explicit IDs cover only the displayed day blocks or the displayed request series. */
-export function AssignmentConfirmation({ assignment, assignments, dayAssignments, compact = false }: {
+export function AssignmentConfirmation({ assignment, assignments, dayAssignments, compact = false, singleDay = false }: {
   assignment: AssignmentData;
   assignments: AssignmentData[];
   dayAssignments?: AssignmentData[];
   compact?: boolean;
+  /** The whole series is already offered elsewhere on the page. */
+  singleDay?: boolean;
 }) {
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
   const [confirmationError, setConfirmationError] = useState("");
@@ -176,7 +179,7 @@ export function AssignmentConfirmation({ assignment, assignments, dayAssignments
   const dayPlan = dayAssignments ?? getAssignmentDayPlan(assignment, assignments);
   const dayPending = dayPlan.filter(item => item.status === 'PENDING');
   const hasDayGroup = dayPlan.length > 1 && isValidDayConfirmation(assignment, dayPlan);
-  const hasSeries = pending.length > 1;
+  const hasSeries = !singleDay && pending.length > 1;
   const seriesTeacher = assignment.request?.substitutedTeacher || 'die gemeldete Lehrkraft';
 
   async function confirm(selected: AssignmentData[], scope: 'DAY' | 'REQUEST' = 'REQUEST') {
@@ -207,7 +210,8 @@ export function AssignmentConfirmation({ assignment, assignments, dayAssignments
       }
       const title = body.alreadyAccepted ? "Bereits bestätigt." : body.confirmedCount > 1
         ? `${body.confirmedCount} ${scope === 'DAY' ? 'Vertretungsblöcke' : 'Einsatztage'} bestätigt.` : "Einsatz bestätigt.";
-      toast({ variant: body.notificationWarning ? "info" : "success", title, description: body.notificationWarnings?.join(" ") });
+      const warning = reserveNotificationWarnings(body.notificationWarnings);
+      toast({ variant: warning ? "info" : "success", title, description: warning });
       window.dispatchEvent(new Event("app-refresh"));
     } catch {
       setConfirmationError(controller.signal.aborted
@@ -234,9 +238,9 @@ export function AssignmentConfirmation({ assignment, assignments, dayAssignments
     </p>}
     {confirmationError && <p role="alert" className="text-sm text-destructive">{confirmationError}</p>}
     <div className="flex flex-wrap gap-2" aria-busy={isUpdatingStatus}>
-      <Button type="button" className="h-auto min-h-9 whitespace-normal" disabled={isUpdatingStatus} onClick={() => void confirm(hasDayGroup ? dayPending : hasSeries ? pending : [assignment], hasDayGroup ? 'DAY' : 'REQUEST')}>
+      <Button type="button" variant={singleDay && pending.length > 1 ? "outline" : "default"} aria-label={singleDay && pending.length > 1 && !hasDayGroup && !isUpdatingStatus ? `Nur ${formatDay(assignment.date)} bestätigen` : undefined} className="h-auto min-h-9 whitespace-normal" disabled={isUpdatingStatus} onClick={() => void confirm(hasDayGroup ? dayPending : hasSeries ? pending : [assignment], hasDayGroup ? 'DAY' : 'REQUEST')}>
         {isUpdatingStatus ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-        {isUpdatingStatus ? "Wird verarbeitet..." : hasDayGroup ? (dayPending.length > 1 ? `Alle ${dayPending.length} Vertretungsblöcke bestätigen` : 'Offenen Vertretungsblock bestätigen') : hasSeries ? `Alle ${pending.length} Einsatztage bestätigen` : compact ? "Bestätigen" : "Hier bestätigen"}
+        {isUpdatingStatus ? "Wird verarbeitet..." : hasDayGroup ? (dayPending.length > 1 ? `Alle ${dayPending.length} Vertretungsblöcke bestätigen` : 'Offenen Vertretungsblock bestätigen') : hasSeries ? `Alle ${pending.length} Einsatztage bestätigen` : singleDay && pending.length > 1 ? "Nur diesen Tag bestätigen" : compact ? "Bestätigen" : "Hier bestätigen"}
       </Button>
       {hasDayGroup && hasSeries && <Button type="button" variant="outline" className="h-auto min-h-9 whitespace-normal" disabled={isUpdatingStatus} onClick={() => void confirm(pending)}>
         Alle {pending.length} Tage für {seriesTeacher} bestätigen

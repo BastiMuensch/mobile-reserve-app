@@ -8,24 +8,24 @@ export async function GET(
 ) {
   const userSession = await getSessionUser();
   if (!userSession) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const { id } = await params;
   
   // Only SCHULAMT or the teacher themselves can view assignment history
   if (userSession.role === 'SCHOOL') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   if (userSession.role === 'TEACHER' && !userSession.teachers?.some(t => t.id === id)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   if (userSession.role === 'SCHULAMT') {
     const teacherCheck = await prisma.teacher.findUnique({ where: { id: id }, include: { stammschule: true } });
     if (!teacherCheck || teacherCheck.stammschule?.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
     }
   }
 
@@ -48,6 +48,6 @@ export async function GET(
     
     return NextResponse.json(assignments);
   } catch {
-    return NextResponse.json({ error: 'Failed to fetch assignments' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Einsätze konnten nicht geladen werden.' }, { status: 500 });
   }
 }

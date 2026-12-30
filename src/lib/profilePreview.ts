@@ -1,3 +1,4 @@
+import { continueSalutation } from "@/lib/deploymentProof";
 import { jsPDF } from "jspdf";
 import fs from "fs/promises";
 import { BAYTGV_LEGAL_TEXT } from "@/lib/onboarding";
@@ -7,6 +8,7 @@ import {
   safeMediaPath,
 } from "@/lib/pdfGenerator";
 import { drawSidebarText } from "@/lib/pdfSidebar";
+import { formatDateOnly } from "@/lib/displayDate";
 
 export type PreviewProfile = {
   headerText: string;
@@ -59,7 +61,7 @@ async function addProfileImage(
 }
 export async function generateProfilePreview(profile: PreviewProfile, images: InlineImages = {}): Promise<ArrayBuffer> {
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-  const formattedDate = new Date().toLocaleDateString("de-DE");
+  const formattedDate = formatDateOnly(new Date());
 
   doc.setFont("Helvetica", "bold");
   doc.setFontSize(11);
@@ -110,7 +112,7 @@ export async function generateProfilePreview(profile: PreviewProfile, images: In
   const salutationY = subjectY + subjectLines.length * 5 + 10;
   doc.text("Guten Tag,", 25, salutationY);
   const introY = salutationY + 8;
-  const introLines = doc.splitTextToSize(profile.documentIntro, 160);
+  const introLines = doc.splitTextToSize(continueSalutation(profile.documentIntro), 160);
   doc.text(introLines, 25, introY);
 
   let currentY = introY + introLines.length * 5 + 10;

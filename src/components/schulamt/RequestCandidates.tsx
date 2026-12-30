@@ -46,13 +46,13 @@ export function RequestCandidates({ request, candidates, matching, error, onAssi
             ? days.reduce((sum, day) => sum + Math.min(day.hours, candidate.availableHoursByDate?.[day.date] ?? 0), 0)
             : null;
           const previous = previousById.get(candidate.id);
-          return <article key={candidate.id} className={`space-y-2 py-3 first:pt-0 ${previous ? '-mx-2 rounded-lg bg-primary/5 px-2 ring-1 ring-primary/25' : ''}`}>
+          return <article key={candidate.id} className={`space-y-2 py-3 ${previous ? '-mx-2 rounded-lg bg-primary/5 px-2 ring-1 ring-primary/25' : 'first:pt-0'}`}>
             <div className="flex items-start gap-3">
               <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg bg-primary/10 text-sm font-medium text-primary">{candidate.name.split(' ').filter(Boolean).map(part => part[0]).slice(0, 2).join('')}</span>
               <div className="min-w-0 flex-1">
                 <h4 className="break-words font-semibold">{candidate.name}</h4>
                 <ReserveSchoolInfo teacher={candidate} showDistrict={showDistrict} className="mt-1" />
-                {previous && <Badge className="mt-1 gap-1 bg-primary text-primary-foreground"><History className="size-3" aria-hidden="true" />{request.className ? `War in Klasse ${request.className}` : 'War bei diesem Bedarf'} · zuletzt {shortHistoryDay(previous.lastDate)}</Badge>}
+                {previous && <Badge className="mt-1 h-auto max-w-full gap-1 whitespace-normal bg-primary text-primary-foreground"><History className="size-3 shrink-0" aria-hidden="true" />{request.className ? `War in Klasse ${request.className}` : 'War bei diesem Bedarf'} · zuletzt {shortHistoryDay(previous.lastDate)}</Badge>}
                 <p className="mt-1 break-words text-xs text-muted-foreground">{formatQualificationList(candidate.qualifications) || 'Keine Qualifikation hinterlegt'}</p>
               </div>
               {candidate.isOvertime && <Badge className="shrink-0 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300">Mehrarbeit</Badge>}

@@ -1,5 +1,6 @@
 import { toLocalDateInputValue } from './dateKey';
 import { assignmentLessonHours, assignmentStartHour } from './assignmentTiming';
+import { formatDateOnly } from '@/lib/displayDate';
 
 interface ConfirmableAssignment {
   id: string;
@@ -59,5 +60,5 @@ export function getPendingAssignmentConfirmations<T extends ConfirmableAssignmen
 }
 
 export function formatConfirmationDate(value: Date | string): string {
-  return new Date(value).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+  return formatDateOnly(new Date(value));
 }

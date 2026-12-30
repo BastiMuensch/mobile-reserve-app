@@ -6,7 +6,7 @@ import { createHash } from "crypto";
  * The database uniqueness constraint scopes it to a school, so equal request
  * contents remain valid independent requests when they use distinct keys.
  */
-export const requestIdempotencyKeySchema = z.uuid("Ungültiger Anforderungs-Schlüssel.");
+export const requestIdempotencyKeySchema = z.uuid("Ungültiger Vorgangsschlüssel.");
 
 export type NormalizedRequestAttempt = {
   schoolId: string;

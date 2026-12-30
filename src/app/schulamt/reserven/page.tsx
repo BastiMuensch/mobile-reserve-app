@@ -40,7 +40,7 @@ function SchulamtReservenPage() {
     stammschuleId: "",
     onlyStammschule: false,
     maxWeeklyHours: "28",
-    qualifications: "Grundschule",
+    qualifications: "",
     qualificationType: null,
     canTeachSports: null,
     specialistFields: [],
@@ -213,6 +213,12 @@ function SchulamtReservenPage() {
 
   const toggleAbsence = async (teacher: TeacherData) => {
     const newStatus = teacher.status === 'ACTIVE' ? 'UNAVAILABLE' : 'ACTIVE';
+    if (newStatus === 'UNAVAILABLE' && !await confirm({
+      title: `Ausfall für ${teacher.name} melden?`,
+      description: "Die Reserve gilt ab sofort als ausgefallen und wird nicht mehr vorgeschlagen, bis Sie sie wieder verfügbar melden. Bereits zugewiesene Einsätze bleiben bestehen und müssen bei Bedarf einzeln aufgehoben werden.",
+      confirmLabel: "Ausfall melden",
+      variant: "destructive",
+    })) return;
     try {
       const res = await fetch(`/api/teachers/${teacher.id}`, {
         method: "PATCH",
@@ -224,6 +230,7 @@ function SchulamtReservenPage() {
         toast({ variant: "error", title: `Fehler: ${err.error || 'Status konnte nicht geändert werden'}` });
         return;
       }
+      toast({ variant: "success", title: newStatus === 'UNAVAILABLE' ? `${teacher.name} ist als ausgefallen gemeldet.` : `${teacher.name} ist wieder verfügbar.` });
       refresh();
     } catch (error) {
       console.error('Toggle absence error:', error);
@@ -244,9 +251,16 @@ function SchulamtReservenPage() {
   };
 
   const handleApprovePending = async (id: string) => {
+    const name = data.teachers.find(teacher => teacher.id === id)?.name ?? 'Die Reserve';
+    if (!await confirm({
+      title: `${name} freigeben?`,
+      description: "Die Reserve kann sich danach anmelden und wird für Einsätze vorgeschlagen.",
+      confirmLabel: "Freigeben",
+    })) return;
     try {
       const res = await fetch(`/api/teachers/${id}/approve`, { method: "PATCH" });
       if (res.ok) {
+        toast({ variant: "success", title: `${name} wurde freigegeben.` });
         refresh();
       } else {
         toast({ variant: "error", title: "Fehler bei der Freigabe." });

@@ -94,7 +94,7 @@ if (!testDbUrl) {
       await dailyWorkbook.xlsx.load(await dailyResponse.arrayBuffer());
       const dailySheet = dailyWorkbook.getWorksheet('SVS-Tagesliste')!;
       assert.equal(dailySheet.getCell('B5').value, 'New');
-      assert.match(dailySheet.getCell('C5').numFmt, /" -"$/);
+      assert.match(dailySheet.getCell('C5').numFmt, /^"ab "/);
       const emptyResponse = await daily(officeId, 7, '2026-05-12');
       const emptyWorkbook = new ExcelJS.Workbook();
       await emptyWorkbook.xlsx.load(await emptyResponse.arrayBuffer());

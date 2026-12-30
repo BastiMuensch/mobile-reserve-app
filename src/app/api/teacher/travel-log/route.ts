@@ -14,7 +14,7 @@ import { lockTravelSettings } from "@/lib/travelLogData";
 // je Login und nur für die Reserve selbst sichtbar. Koordinaten werden nie geloggt.
 
 const noStore = { "Cache-Control": "private, no-store" };
-const unauthorized = () => NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+const unauthorized = () => NextResponse.json({ error: "Bitte melden Sie sich erneut an." }, { status: 401 });
 const notFound = () => NextResponse.json({ error: "Lehrkraftprofil nicht gefunden." }, { status: 404 });
 
 type TeacherAuth = { userId: string; response?: undefined } | { userId?: undefined; response: NextResponse };

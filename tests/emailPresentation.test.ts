@@ -18,7 +18,7 @@ test('single-day refusals distinguish concurrent requests, including the same te
   assert.match(first.subject, /Anna Beispiel · Klasse 3b · 10\.11\.2026/);
   assert.notEqual(first.subject, second.subject);
   assert.notEqual(first.body, third.body, 'full request ID distinguishes otherwise identical requests');
-  for (const value of [request.id, 'Anna Beispiel', '3b', 'Grundschule am Park · Außenstelle West', '9.11.2026 – 13.11.2026', '10.11.2026: 3 Stunde(n) unbesetzt']) {
+  for (const value of [request.id, 'Anna Beispiel', '3b', 'Grundschule am Park · Außenstelle West', '09.11.2026 – 13.11.2026', '10.11.2026: 3 Stunden unbesetzt']) {
     assert.ok(first.body.includes(value), value);
     assert.ok(renderEmailHtml(first.subject, first.body).includes(value), value);
   }
@@ -28,7 +28,7 @@ test('single-day refusals distinguish concurrent requests, including the same te
 
 test('multi-day refusals list only selected dates with their remaining hours', () => {
   const mail = buildUnfilledEmail(request, [{ date: '2026-11-13', hours: 2 }, { date: '2026-11-09', hours: 5 }]);
-  assert.match(mail.body, /- 9\.11\.2026: 5 Stunde\(n\) unbesetzt\n- 13\.11\.2026: 2 Stunde\(n\) unbesetzt/);
+  assert.match(mail.body, /- 09\.11\.2026: 5 Stunden unbesetzt\n- 13\.11\.2026: 2 Stunden unbesetzt/);
   assert.doesNotMatch(mail.body, /- 10\.11\.2026|Begründung:/);
   assert.match(mail.body, /ausschließlich für die aufgeführten Tage/);
   assert.match(mail.body, /Bereits zugewiesene Einsätze bleiben bestehen/);

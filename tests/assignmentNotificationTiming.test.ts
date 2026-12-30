@@ -79,8 +79,8 @@ test('assignment emails use saved lesson slots and calendars use all-day dates w
   for (const message of messages) {
     assert.match(message.body, /Vorgangsnummer: request/);
     assert.match(message.body, /Klasse: 3b/);
-    assert.match(message.body, /12\.10\.2026: 2 Stunde\(n\), Beginn: 3\. Stunde/);
-    assert.match(message.body, /13\.10\.2026: 2 Stunde\(n\), Beginn: 5\. Stunde/);
+    assert.match(message.body, /12\.10\.2026: 2 Stunden, Beginn: 3\. Stunde/);
+    assert.match(message.body, /13\.10\.2026: 2 Stunden, Beginn: 5\. Stunde/);
     assert.doesNotMatch(message.body, /Beginn: 1\. Stunde|Start \(Unterrichtsstunde\): 1/);
   }
   assert.match(messages.find(message => message.to === 'school@example.invalid')!.subject, /Lehrkraft · Klasse 3b/);
@@ -98,7 +98,7 @@ test('assignment emails use saved lesson slots and calendars use all-day dates w
 
 test('a partial third lesson remains the notification start even when the request begins at lesson one', async t => {
   const messages = await captureNotifications(t, JSON.stringify({ '1': [1, 2, 3, 4] }), [{ date: '2026-10-12', hours: 1, lessonHours: '[3]' }]);
-  assert.match(messages[0].body, /12\.10\.2026: 1 Stunde\(n\), Beginn: 3\. Stunde/);
+  assert.match(messages[0].body, /12\.10\.2026: 1 Stunde, Beginn: 3\. Stunde/);
   assert.ok(messages[0].attachments![0].content.includes('DTSTART;VALUE=DATE:20261012'));
 });
 
@@ -112,7 +112,7 @@ test('unknown legacy starts are explained while calendar dates remain available'
   const messages = await captureNotifications(t, JSON.stringify({ '1': [3] }), [
     { date: '2026-10-12', hours: 1, lessonHours: '[3]' }, { date: '2026-10-13', hours: 2 },
   ]);
-  assert.match(messages[0].body, /13\.10\.2026: 2 Stunde\(n\), Beginn bitte mit der Schule abstimmen/);
+  assert.match(messages[0].body, /13\.10\.2026: 2 Stunden, Beginn bitte mit der Schule abstimmen/);
   const calendar = messages[0].attachments![0].content;
   assert.equal(calendar.match(/BEGIN:VEVENT/g)?.length, 2);
   assert.ok(calendar.includes('DTSTART;VALUE=DATE:20261012'));
@@ -148,6 +148,6 @@ for (const timezone of ['UTC', 'Europe/Berlin', 'America/Los_Angeles']) {
     assert.ok(calendar.includes('DTSTART;VALUE=DATE:20261026'));
     assert.ok(calendar.includes('DTEND;VALUE=DATE:20261027'));
     assert.doesNotMatch(calendar, /DTSTART:|DTEND:/);
-    assert.match(messages[0].body, /12\.10\.2026: 1 Stunde\(n\), Beginn: 3\. Stunde/);
+    assert.match(messages[0].body, /12\.10\.2026: 1 Stunde, Beginn: 3\. Stunde/);
   });
 }

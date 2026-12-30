@@ -9,6 +9,7 @@ import { RequestData } from '@/types/models';
 import { parseRequestChanges } from '@/lib/requestChanges';
 import { toLocalDateInputValue } from '@/lib/dateKey';
 import { requiredLessonHoursForDay } from '@/lib/matching';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function RequestChangeEditor({ request, office = false, onSaved }: { request: RequestData; office?: boolean; onSaved?: () => void }) {
   const [open,setOpen] = useState(false), [busy,setBusy] = useState(false), [error,setError] = useState('');
@@ -25,7 +26,7 @@ export function RequestChangeEditor({ request, office = false, onSaved }: { requ
       if (!response.ok) throw new Error(result.error || 'Speichern fehlgeschlagen.');
       onSaved?.(); window.dispatchEvent(new Event('app-refresh'));
       if (result.warnings?.length) setError(`Gespeichert. ${result.warnings.join(' ')}`); else setOpen(false);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Speichern fehlgeschlagen. Bitte Übersicht neu laden und den Stand prüfen.'); }
+    } catch (cause) { setError(errorMessage(cause, 'Speichern fehlgeschlagen. Bitte Übersicht neu laden und den Stand prüfen.')); }
     finally { lock.current = false; setBusy(false); }
   }
   const selectDay = (day: string) => {
@@ -39,7 +40,7 @@ export function RequestChangeEditor({ request, office = false, onSaved }: { requ
     }}>{office ? `Änderungen prüfen (${pending.length})` : pending.length ? 'Änderung beim Schulamt in Prüfung' : 'Stunden / Vermerk bearbeiten'}</Button>
     <Dialog open={open} onOpenChange={value => { if (!lock.current) setOpen(value); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto" showCloseButton={!busy}>
-        <DialogHeader><DialogTitle>{office ? 'Stundenänderungen prüfen' : 'Anforderung bearbeiten'}</DialogTitle><DialogDescription>Stundenänderungen gelten nach Freigabe durch das Schulamt. Bestehende Zuweisungen bleiben bis zu einer ausdrücklichen Änderung durch das Schulamt verbindlich.</DialogDescription></DialogHeader>
+        <DialogHeader><DialogTitle>{office ? 'Stundenänderungen prüfen' : 'Stunden und Vermerk bearbeiten'}</DialogTitle><DialogDescription>Stundenänderungen gelten nach Freigabe durch das Schulamt. Bestehende Zuweisungen bleiben bis zu einer ausdrücklichen Änderung durch das Schulamt verbindlich.</DialogDescription></DialogHeader>
         {!office && <div className="space-y-3">
           <label className="block text-sm">Einsatztag<Input type="date" value={date} min={toLocalDateInputValue()} onChange={e => selectDay(e.target.value)} disabled={busy} /></label>
           <fieldset disabled={busy}><legend className="text-sm">Gewünschte Unterrichtsstunden</legend><div className="mt-2 flex flex-wrap gap-2">{Array.from({length:10},(_,i) => i+1).map(h => <Button key={h} type="button" variant={lessons.includes(h) ? 'default' : 'outline'} aria-pressed={lessons.includes(h)} aria-label={`${h}. Stunde`} className="min-h-11 min-w-11" onClick={() => setLessons(v => v.includes(h) ? v.filter(x => x !== h) : [...v,h].sort((a,b) => a-b))}>{h}.</Button>)}</div></fieldset>

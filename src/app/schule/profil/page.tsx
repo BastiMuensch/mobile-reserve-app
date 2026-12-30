@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Building, MapPin, AlertTriangle, Loader2, ParkingCircle, DoorOpen } from "lucide-react";
 import { ResetDataDialog } from "@/components/school/ResetDataDialog";
 import { useToast } from "@/components/ui/toast";
+import { joinNotificationWarnings } from "@/lib/notificationWarnings";
 import { confirmUnsavedNavigation, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { ArrivalPointEditor } from "@/components/school/ArrivalPointEditor";
 import { SchoolLocationsEditor } from "@/components/school/SchoolLocationsEditor";
@@ -31,6 +32,7 @@ export default function SchulprofilPage() {
   const [profileData, setProfileData] = useState<{ generalInfo: string; imageUrl: string; entranceLat: number | null; entranceLng: number | null; parkingLat: number | null; parkingLng: number | null }>({ generalInfo: "", imageUrl: "", entranceLat: null, entranceLng: null, parkingLat: null, parkingLng: null });
   const [initialized, setInitialized] = useState(false);
   const [fileToUpload, setFileToUpload] = useState<File | null>(null);
+  const [photoRejected, setPhotoRejected] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
   const [isResetDataOpen, setIsResetDataOpen] = useState(false);
@@ -126,7 +128,8 @@ export default function SchulprofilPage() {
       // own school snapshot in sync without an unbounded follow-up request.
       const currentUser = user;
       if (currentUser?.school) setUser({ ...currentUser, school: { ...currentUser.school, ...saved } });
-      toast({ variant: "success", title: "Schulprofil gespeichert." });
+      toast({ variant: photoRejected ? "info" : "success", title: "Schulprofil gespeichert.", description: photoRejected ? "Das gewählte Foto wurde nicht übernommen, weil Format oder Größe nicht passen." : undefined });
+      setPhotoRejected(false);
     } catch {
       toast({ variant: "error", title: "Netzwerkfehler beim Speichern des Profils." });
     } finally {
@@ -154,7 +157,7 @@ export default function SchulprofilPage() {
         toast({
           variant: result.notificationWarnings?.length ? "info" : "success",
           title: "Die offenen und künftigen Bedarfe wurden gelöscht.",
-          description: [kept, ...(result.notificationWarnings ?? [])].filter(Boolean).join(" ") || undefined,
+          description: joinNotificationWarnings(kept, result.notificationWarnings),
         });
       } else {
         const err = await res.json();
@@ -183,7 +186,7 @@ export default function SchulprofilPage() {
           onClick={() => { if (confirmUnsavedNavigation()) router.push("/"); }}
           className="gap-2 -ml-2 text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="h-4 w-4" /> Zurück zum Dashboard
+          <ArrowLeft className="h-4 w-4" /> Zurück zu Bedarfe & Vertretungen
         </Button>
       </div>
 
@@ -232,8 +235,10 @@ export default function SchulprofilPage() {
                         toast({ variant: "error", title: "Bitte wählen Sie ein JPEG-, PNG-, GIF- oder WebP-Bild mit maximal 5 MB." });
                         e.target.value = "";
                         setFileToUpload(null);
+                        setPhotoRejected(true);
                         return;
                       }
+                      setPhotoRejected(false);
                       setFileToUpload(file ?? null);
                     }}
                   />

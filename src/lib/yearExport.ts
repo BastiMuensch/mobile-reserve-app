@@ -2,6 +2,7 @@ import { deploymentSchoolName } from "@/lib/schoolLocations";
 import ExcelJS from 'exceljs';
 import { requestPriorityLabel } from './requestPriority';
 import { assignmentStatusLabel, requestStatusLabel } from './statusLabels';
+import { formatDateOnly } from '@/lib/displayDate';
 
 export interface YearExportAssignment {
   date: Date | string;
@@ -37,7 +38,7 @@ export function sanitizeExportCell(value: unknown): unknown {
   return typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
 }
 
-const formatDate = (date: Date | string) => new Date(date).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
+const formatDate = (date: Date | string) => formatDateOnly(new Date(date));
 
 /** Shared annual overview used by the regular export and by the school-year archive. */
 export async function createYearExportWorkbook(input: { requests: YearExportRequest[] }): Promise<Uint8Array> {
@@ -69,7 +70,7 @@ export async function createYearExportWorkbook(input: { requests: YearExportRequ
       sanitizeExportCell(req.schoolType), req.weeklyHours || req.hours, sanitizeExportCell(requestPriorityLabel(req.priority)),
       sanitizeExportCell(requestStatusLabel(req.status)), sanitizeExportCell(req.substitutedTeacher || '–'), sanitizeExportCell(req.comments || '–'),
       sanitizeExportCell([...new Set(active.map(a => a.teacher.name))].join(', ') || '–'),
-      sanitizeExportCell(active.map(a => `${formatDate(a.date)}: ${a.hours}h`).join(', ') || '–'),
+      sanitizeExportCell(active.map(a => `${formatDate(a.date)}: ${a.hours} Std.`).join(', ') || '–'),
       sanitizeExportCell(req.className || '–'),
       sanitizeExportCell(req.requestedSchoolType === 'FACHLEHRKRAFT' ? `FACHLEHRKRAFT${req.requestedSpecialistField ? ` ${req.requestedSpecialistField}` : ''}` : req.requestedSchoolType || '–'), req.gradeLevel ?? '–', sanitizeExportCell(req.requiredSubject || '–'),
     ]);

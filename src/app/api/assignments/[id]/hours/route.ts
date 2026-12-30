@@ -4,6 +4,7 @@ import { runSerializable } from '@/lib/serializableTransaction';
 import { getSessionUser } from '@/lib/auth';
 import { canCorrectAssignmentHours, hourCorrectionSchema } from '@/lib/assignmentHours';
 import { deliverOutboxIds, enqueueEmailInTransaction } from '@/lib/emailOutbox';
+import { formatDateOnly } from '@/lib/displayDate';
 
 class CorrectionConflict extends Error {}
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,7 +29,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       const office = assignment.request.school.schulamt;
       const queued = office ? await enqueueEmailInTransaction(tx, {
         schulamtId: office.id, to: office.email, subject: 'Stundenkorrektur zur Prüfung',
-        body: `${assignment.request.school.name} hat für ${assignment.teacher.name} am ${assignment.date.toLocaleDateString('de-DE', { timeZone: 'UTC' })} eine Stundenkorrektur gemeldet.\nGeplant: ${assignment.hours} UStd.\nGemeldet: ${parsed.data.proposedHours} UStd. und ${parsed.data.additionalMinutes} Minuten zusätzliche Aufgaben.\nBitte prüfen Sie die Meldung beim Bedarf im Portal.`,
+        body: `${assignment.request.school.name} hat für ${assignment.teacher.name} am ${formatDateOnly(assignment.date, 'UTC')} eine Stundenkorrektur gemeldet.\nGeplant: ${assignment.hours} UStd.\nGemeldet: ${parsed.data.proposedHours} UStd. und ${parsed.data.additionalMinutes} Minuten zusätzliche Aufgaben.\nBitte prüfen Sie die Meldung beim Bedarf im Portal.`,
       }) : null;
       return { correction, outboxId: queued?.outboxId };
     });

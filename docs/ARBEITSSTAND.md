@@ -11,7 +11,8 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 - **Fehler:** Push-Abos laufen nach `lastSeenAt` ab (Migration `20261229120000_push_last_seen`); Abhängigkeiten aktualisiert, `unzipper` 0.12.5 per Override, deshalb `exceljs` in `serverExternalPackages`; acht Integrationstests mit festem Schultag.
 - **Sicherheit:** Schulamtssitzung 7 Tage, `/api/auth/logout-others`, Passwortänderung für alle Rollen, Sperre je E-Mail und Herkunft, gleiche Antwortzeit bei unbekannter E-Mail.
 - **Funktionstest 30.12.:** 13 Befunde behoben (u. a. Unterschrift in der Monatsübersicht, Wiederholung bei P2034, geteilte Tage, Absagen beim Löschen); Regeln in den Fachregeln, Tests in `tests/functionalFindings.integration.test.ts` und `tests/batchTopUp.test.ts`.
-- **Prüfung:** Lint, Typen, Build, 698 allgemeine Tests (43 ohne DB übersprungen), 124 Integrationstests inkl. Backup, `scripts/check-ui.mjs` in Chromium. Nicht geprüft: echte Mails/Push, Docker-Image, laufende Installation.
+- **UI-Test 30.12.:** 24 Punkte behoben. Gemeinsame Bausteine: `countLabel`, `errorMessage` (verständliche Meldung ohne Verbindung), `notificationWarnings` (jeder Hinweis nur einmal), `pageTitles`, `not-found.tsx`, `/api/auth/reset/check`; Tests in `tests/uiFindings*.test.ts`.
+- **Prüfung:** Lint, Typen, Build, 802 Tests einschließlich Datenbank, Backup und Wiederherstellung (zwei davon nur einzeln, nicht parallel zuverlässig), `scripts/check-ui.mjs` und axe auf allen Seiten in Chromium bei 320, 390 und 1440 Pixeln. Nicht geprüft: echte Mails/Push, echter Routing-Dienst, Safari, laufende Installation.
 - **Lokal nötig:** `npm install`, `npx prisma generate`, `npx prisma migrate deploy`.
 - **Offen:** Release; persönliche Schulamtskonten, Zwei-Faktor-Anmeldung, Änderungsprotokoll, Backup-Zeitplan, Datenschutzunterlagen.
 

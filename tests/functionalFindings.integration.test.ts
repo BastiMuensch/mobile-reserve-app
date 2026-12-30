@@ -150,7 +150,7 @@ if (!testDbUrl) {
       assert.equal(toAnna.length, 1, 'one message covers all cancelled days');
       assert.match(toAnna[0].body, /5\.10\.2026/);
       assert.match(toAnna[0].body, /6\.10\.2026/);
-      assert.doesNotMatch(toAnna[0].body, /21\.9\.2026/);
+      assert.doesNotMatch(toAnna[0].body, /21\.09\.2026/);
       assert.equal(toBen.length, 1);
       assert.match(toBen[0].body, /1\.10\.2026/);
     } finally { await f.cleanup(); }

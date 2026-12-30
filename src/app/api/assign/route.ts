@@ -33,7 +33,7 @@ const AssignmentEntriesSchema = z.array(z.object({
 })).min(1, 'Bitte mindestens eine Zuweisung angeben.');
 
 const AssignSchema = z.object({
-  requestId: z.string().uuid('Ungültige Anforderungs-ID'),
+  requestId: z.string().uuid('Ungültige Bedarfs-Kennung'),
   teacherId: z.string().uuid('Ungültige Lehrkraft-ID'),
   allowTimetableOverride: z.boolean().default(false),
   allowSuitabilityOverride: z.boolean().default(false),
@@ -41,7 +41,7 @@ const AssignSchema = z.object({
   expectedGeneralMatchingEnabled: z.boolean().optional(),
   assignments: AssignmentEntriesSchema,
   additionalAssignments: z.array(z.object({
-    requestId: z.string().uuid('Ungültige Anforderungs-ID'),
+    requestId: z.string().uuid('Ungültige Bedarfs-Kennung'),
     assignments: AssignmentEntriesSchema,
   })).max(20).default([]),
 }).superRefine((data, ctx) => {
@@ -56,7 +56,7 @@ const AssignSchema = z.object({
 export async function POST(request: Request) {
   const userSession = await getSessionUser();
   if (!userSession || userSession.role !== 'SCHULAMT') {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   try {
@@ -72,11 +72,11 @@ export async function POST(request: Request) {
     });
 
     if (!req) {
-      return NextResponse.json({ error: 'Request not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Der Bedarf wurde nicht gefunden.' }, { status: 404 });
     }
 
     if (req.school.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden: Request does not belong to your Schulamt.' }, { status: 403 });
+      return NextResponse.json({ error: 'Dieser Bedarf gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
     }
 
     const teacher = await prisma.teacher.findUnique({
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
     });
 
     if (!teacher || teacher.stammschule?.schulamtId !== userSession.id) {
-      return NextResponse.json({ error: 'Forbidden: Teacher does not belong to your Schulamt.' }, { status: 403 });
+      return NextResponse.json({ error: 'Diese Mobile Reserve gehört nicht zu Ihrem Schulamt.' }, { status: 403 });
     }
 
     // Prüfungen, Anlage und Status-Neuberechnung mit Serializable Isolation und Retry bei P2034
@@ -168,19 +168,19 @@ export async function POST(request: Request) {
         if (error instanceof DoubleBookingError) {
           const days = error.conflictDateKeys.map(formatDateKey).join(', ');
           return NextResponse.json({
-            error: `Die Lehrkraft ist an folgendem/n Tag(en) bereits verplant: ${days}.`
+            error: `Die Lehrkraft ist an diesen Tagen bereits verplant: ${days}.`
           }, { status: 409 });
         }
         if (error instanceof OnLeaveError) {
           const days = error.leaveDateKeys.map(formatDateKey).join(', ');
           return NextResponse.json({
-            error: `Die Lehrkraft ist an folgendem/n Tag(en) längerfristig abwesend (z.B. Mutterschutz oder Elternzeit): ${days}.`
+            error: `Die Lehrkraft ist an diesen Tagen längerfristig abwesend (z.B. Mutterschutz oder Elternzeit): ${days}.`
           }, { status: 409 });
         }
         if (error instanceof AbsenceConflictError) {
           const days = error.dateKeys.map(formatDateKey).join(', ');
           return NextResponse.json({
-            error: `Die Lehrkraft hat für folgende(n) Tag(e) einen Ausfall gemeldet: ${days}.`
+            error: `Die Lehrkraft hat für diese Tage einen Ausfall gemeldet: ${days}.`
           }, { status: 409 });
         }
         if (error instanceof OnlyStammschuleError) {
@@ -203,7 +203,7 @@ export async function POST(request: Request) {
         }
         if (error instanceof OutsidePeriodError) {
           return NextResponse.json({
-            error: `Das Datum ${formatDateKey(error.dateKey)} liegt außerhalb des Zeitraums dieser Anforderung.`
+            error: `Das Datum ${formatDateKey(error.dateKey)} liegt außerhalb des Zeitraums dieses Bedarfs.`
           }, { status: 400 });
         }
         if (error instanceof SchoolYearMismatchError) {
@@ -219,7 +219,7 @@ export async function POST(request: Request) {
           }, { status: 409 });
         }
         if (error instanceof RequestNotAssignableError) {
-          return NextResponse.json({ error: 'Diese Anforderung ist nicht offen für Zuweisungen. Eine als unbesetzbar markierte Anforderung muss zuerst ausdrücklich wieder geöffnet werden.' }, { status: 409 });
+          return NextResponse.json({ error: 'Dieser Bedarf ist nicht offen für Zuweisungen. Ein als unbesetzbar markierter Bedarf muss zuerst ausdrücklich wieder geöffnet werden.' }, { status: 409 });
         }
         if (error instanceof TenantMismatchError) {
           return NextResponse.json({ error: error.message }, { status: 403 });
@@ -252,6 +252,6 @@ export async function POST(request: Request) {
     }, { status: 201 });
   } catch (error) {
     console.error('Zuweisung fehlgeschlagen:', error);
-    return NextResponse.json({ error: 'Failed to assign teacher' }, { status: 500 });
+    return NextResponse.json({ error: 'Die Zuweisung konnte nicht gespeichert werden.' }, { status: 500 });
   }
 }

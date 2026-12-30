@@ -9,6 +9,7 @@ import { safeMediaPath, safePublicPath, sanitizeFilenamePart, getImageRatio, get
 import { getHolidayStatus, isDateCoveredByMaintainedFerien } from '@/lib/holidays';
 import { schoolYearForExportMonth } from '@/lib/teacherExport';
 import { drawSidebarText } from '@/lib/pdfSidebar';
+import { formatDateOnly } from '@/lib/displayDate';
 
 export async function GET(
   request: Request,
@@ -16,13 +17,13 @@ export async function GET(
 ) {
   const userSession = await getSessionUser();
   if (!userSession) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json({ error: 'Bitte melden Sie sich erneut an.' }, { status: 401 });
   }
 
   const { searchParams } = new URL(request.url);
   const monthParam = searchParams.get('month'); // e.g. "2026-03"
   if (!monthParam) {
-    return NextResponse.json({ error: 'Month parameter is required (YYYY-MM)' }, { status: 400 });
+    return NextResponse.json({ error: 'Bitte wählen Sie einen Monat.' }, { status: 400 });
   }
 
   // Erwartet wird "JJJJ-MM". Ohne diese Prüfung entstünde aus einem abweichenden
@@ -57,12 +58,12 @@ export async function GET(
       include: { stammschule: true },
     });
     if (!requestedTeacher) {
-      return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Die Mobile Reserve wurde nicht gefunden.' }, { status: 404 });
     }
     const isTeacherOwner = userSession.role === 'TEACHER' && userSession.teachers?.some(t => t.id === requestedTeacher.id);
     const isSchulamtManager = userSession.role === 'SCHULAMT' && requestedTeacher.stammschule.schulamtId === userSession.id;
     if (!isTeacherOwner && !isSchulamtManager) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ error: 'Dafür haben Sie keine Berechtigung.' }, { status: 403 });
     }
 
     // A copied Teacher row represents the same person in another school year.
@@ -115,7 +116,7 @@ export async function GET(
     });
 
     if (!teacher) {
-      return NextResponse.json({ error: 'Teacher not found' }, { status: 404 });
+      return NextResponse.json({ error: 'Die Mobile Reserve wurde nicht gefunden.' }, { status: 404 });
     }
 
     const profile = teacher.stammschule.schulamt?.schulamtProfile;
@@ -180,7 +181,7 @@ export async function GET(
     // 4. Date (top right below sidebar)
     doc.setFont('Helvetica', 'normal');
     doc.setFontSize(10);
-    const today = new Date().toLocaleDateString('de-DE');
+    const today = formatDateOnly(new Date());
     doc.text(`${profile.city}, ${today}`, 143, 110);
 
     // 5. Subject
@@ -335,6 +336,6 @@ export async function GET(
 
   } catch (error) {
     console.error('PDF Generation Error:', error);
-    return NextResponse.json({ error: 'Failed to generate PDF' }, { status: 500 });
+    return NextResponse.json({ error: 'Das PDF konnte nicht erstellt werden.' }, { status: 500 });
   }
 }

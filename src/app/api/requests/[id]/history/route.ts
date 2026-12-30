@@ -13,8 +13,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const row = await prisma.request.findUnique({ where: { id: (await params).id }, select: {
     id: true, schoolId: true, locationId: true, className: true, school: { select: { schulamtId: true } },
   } });
-  if (!row) return NextResponse.json({ error: 'Anforderung nicht gefunden.' }, { status: 404 });
-  if (row.school.schulamtId !== user.id) return NextResponse.json({ error: 'Kein Zugriff auf diese Anforderung.' }, { status: 403 });
+  if (!row) return NextResponse.json({ error: 'Bedarf nicht gefunden.' }, { status: 404 });
+  if (row.school.schulamtId !== user.id) return NextResponse.json({ error: 'Kein Zugriff auf diesen Bedarf.' }, { status: 403 });
   const assignmentScope = {
     date: historyDateRange(before), status: { in: ['PENDING', 'ACCEPTED'] }, hours: { gt: 0 },
   };

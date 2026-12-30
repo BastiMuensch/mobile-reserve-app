@@ -5,6 +5,7 @@ import { Upload, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { detectBackupFile, type BackupFileKind } from '@/lib/backupFileDetection';
+import { errorMessage } from '@/lib/errorMessage';
 
 export function RestoreBackupButton({ busy, onLegacyRestore }: { busy: boolean; onLegacyRestore: (file: File) => void }) {
   const id = useId();
@@ -32,7 +33,7 @@ export function RestoreBackupButton({ busy, onLegacyRestore }: { busy: boolean; 
     try {
       const result = await detectBackupFile(selected);
       if (selection.current === token) { setFile(selected); setKind(result); }
-    } catch (e) { if (selection.current === token) setError(e instanceof Error ? e.message : 'Datei konnte nicht gelesen werden.'); }
+    } catch (e) { if (selection.current === token) setError(errorMessage(e, 'Datei konnte nicht gelesen werden.')); }
     finally { if (selection.current === token) setChecking(false); }
   }
   return <>

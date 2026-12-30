@@ -42,6 +42,17 @@ export function schoolFreeReason(value: Date | string): string | null {
   return null;
 }
 
+/** The given day or, if it is free of lessons, the next one with lessons. */
+export function nextTeachingDay(fromKey: string): string {
+  const day = parseDateKeyStrict(fromKey);
+  for (let offset = 0; offset < 70; offset++) {
+    const key = day.toISOString().slice(0, 10);
+    if (!schoolFreeReason(key)) return key;
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return fromKey;
+}
+
 export function assignmentCalendarWarning(
   assignment: { date: Date | string; status: string },
   today: string,

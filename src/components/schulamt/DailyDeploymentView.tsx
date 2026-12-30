@@ -17,7 +17,7 @@ const columns = ['Einsatzschule', 'Vertretung für', 'Zeitraum', 'Mobile Reserve
 
 function deploymentCells(row: DailyDeployment) {
   const start = formatProofDate(row.start);
-  const period = row.openEnded ? `${start} -` : row.start === row.end ? start : `${start} – ${formatProofDate(row.end)}`;
+  const period = row.openEnded ? `ab ${start}` : row.start === row.end ? start : `${start} – ${formatProofDate(row.end)}`;
   return [
     row.school,
     row.substitutedTeacher || 'Keine Angabe',

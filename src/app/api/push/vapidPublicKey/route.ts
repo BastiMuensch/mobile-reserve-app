@@ -9,6 +9,6 @@ export async function GET() {
     return NextResponse.json({ publicKey });
   } catch (error) {
     console.error('Failed to retrieve VAPID public key:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: 'Interner Fehler. Bitte versuchen Sie es später erneut.' }, { status: 500 });
   }
 }

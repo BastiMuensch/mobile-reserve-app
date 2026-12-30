@@ -65,7 +65,7 @@ test('refusal form labels exact scope and disables every editing control while s
   });
   assert.match(html, /Alle offenen Tage im Vorschlagszeitraum \(2\)/);
   assert.match(html, /value=\"2026-10-22\"/);
-  assert.match(html, /2 Tag\(e\) · 9 offene Std./);
+  assert.match(html, /2 Tage · 9 offene Std./);
   assert.match(html, /select[^>]*disabled/);
   assert.match(html, /textarea[^>]*disabled/);
   assert.match(html, /Wird gespeichert/);
