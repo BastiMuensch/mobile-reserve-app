@@ -61,6 +61,27 @@ const CHANGES_0_1_49 = {
 // may be omitted for historical releases. These notes need no GitHub access.
 export const RELEASE_NOTES: readonly ReleaseNotes[] = [
   {
+    version: '0.2.0',
+    changes: {
+      SCHULAMT: [
+        'Das Schulamt wird nach 7 Tagen ohne Nutzung automatisch abgemeldet. Bei regelmäßiger Nutzung bleiben Sie angemeldet.',
+        'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
+        'Einsatztage stehen mit Wochentag und Datum in den Listen. Farben und Hinweise sind besser lesbar.',
+        'Lange E-Mail-Adressen im Briefkopf der Nachweise werden nicht mehr mitten im Wort getrennt.',
+      ],
+      SCHOOL: [
+        'Die Einsatzdetails zeigen bei längeren Ausfällen zuerst, wer als Nächstes kommt, und fassen mehrere Mobile Reserven übersichtlich zusammen.',
+        'Lassen sich Ihre Bedarfe gerade nicht laden, erscheint ein deutlicher Hinweis statt einer leeren Liste.',
+        'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab.',
+      ],
+      TEACHER: [
+        'Auf dem Handy stehen „Ungeplanten Ausfall melden“ und „Längere Abwesenheit melden“ jetzt direkt beim nächsten Einsatz, vor Schulinformationen und Karte.',
+        'Push-Mitteilungen bleiben auf regelmäßig genutzten Geräten dauerhaft aktiv.',
+        'Unter „Passwort & Geräte“ ändern Sie Ihr Passwort und melden bei Bedarf alle anderen Geräte ab, zum Beispiel nach dem Verlust eines Handys.',
+      ],
+    },
+  },
+  {
     version: '0.1.53',
     changes: {
       SCHULAMT: [
