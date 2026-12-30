@@ -4,7 +4,7 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 
 ## Aktueller Stand
 
-### UI, Fehler und Sicherheit aus der Bestandsaufnahme · 29.12.2026 · Branch `fahrtennachweis`, nicht veröffentlicht
+### UI, Fehler und Sicherheit aus der Bestandsaufnahme · 30.12.2026 · Version 0.2.0
 
 - **Ziel:** Befunde der Bestandsaufnahme beheben: zuerst UI, dann Fehler, dann Sicherheit; Zwei-Faktor-Anmeldung vorerst ausgenommen (Basti, 29.12.).
 - **UI:** Ladefehler nicht mehr als leere Liste, Kontraste, einheitliches Datum über [displayDate.ts](../src/lib/displayDate.ts), kompaktere Schulansicht, „Änderung melden“ am Handy vor Schulinfos und Karte.
@@ -14,21 +14,14 @@ Nur bei Fortsetzung oder Übergabe lesen. Diese Datei ist kein automatischer Auf
 - **UI-Test 30.12.:** 24 Punkte behoben. Gemeinsame Bausteine: `countLabel`, `errorMessage` (verständliche Meldung ohne Verbindung), `notificationWarnings` (jeder Hinweis nur einmal), `pageTitles`, `not-found.tsx`, `/api/auth/reset/check`; Tests in `tests/uiFindings*.test.ts`.
 - **Prüfung:** Lint, Typen, Build, 802 Tests einschließlich Datenbank, Backup und Wiederherstellung (zwei davon nur einzeln, nicht parallel zuverlässig), `scripts/check-ui.mjs` und axe auf allen Seiten in Chromium bei 320, 390 und 1440 Pixeln. Nicht geprüft: echte Mails/Push, echter Routing-Dienst, Safari, laufende Installation.
 - **Lokal nötig:** `npm install`, `npx prisma generate`, `npx prisma migrate deploy`.
-- **Offen:** Release; persönliche Schulamtskonten, Zwei-Faktor-Anmeldung, Änderungsprotokoll, Backup-Zeitplan, Datenschutzunterlagen.
+- **Offen:** persönliche Schulamtskonten, Zwei-Faktor-Anmeldung, Änderungsprotokoll, Backup-Zeitplan, Datenschutzunterlagen.
 
-### Briefkopf: rechte Spalte ohne Wortumbruch · 15.12.2026 · main, uncommitted
-
-- **Ziel:** Lange E-Mail-Adressen in „Adresse“/„Kontaktkanäle“ (rechter Seitenrand, 42 mm) nicht mehr mitten im Wort trennen (Wunsiedel: `…wunsiedel.d` / `e`).
-- **Stand:** fertig für das nächste Updatepaket. Neue [pdfSidebar.ts](../src/lib/pdfSidebar.ts): Umbruch nur an Leerzeichen, zu breites Einzelwort bis 1,5 pt kleiner, erst danach Trennung nach `@ . - _ /`. Genutzt in `deploymentProof.ts`, `profilePreview.ts` und `export-monthly/route.ts`; Layout sonst unverändert.
-- **Prüfung:** `tests/pdfSidebar.test.ts` (4 grün); lint, tsc, Build grün; `npm test` 651/654 in einer Prüfkopie ohne `demo/` (3 Demo-Update-Tests brauchen diesen Ordner). Einsatznachweis mit Wunsiedel-Werten gerendert und angesehen.
-- **Nächster Schritt:** mit dem nächsten Release committen, Eintrag danach entfernen.
-
-### Fahrtennachweis für Mobile Reserven · 07.12.2026 · main, uncommitted
+### Fahrtennachweis für Mobile Reserven · 07.12.2026 · in Version 0.2.0 enthalten
 
 - **Ziel:** Freiwilliger Export dienstlich gefahrener Strecken (Monat/Woche/Tag) als Hilfe für die LfF-Monatsaufstellung; nur für die Reserve sichtbar. Kilometer aus installationseigenem Routing (Schulamtsbezirk + ca. 60 km), je Einsatzort korrigierbar; Dokument zeigt km Wohnung→Einsatzort und Wohnung→Stammschule ohne Abzug.
 - **Stand:** Block 1 (Einwilligung, Startpunkt, Modelle, Migration `20261207120000_travel_log`) und Block 2 (Einsatzorte, Export PDF/Excel, Reiter „Fahrten“) fertig. Block 3 fertig: [routing.ts](../src/lib/routing.ts) (Valhalla, Pkw, `ROUTING_PREFER` Standard kürzeste), `loadTravelContextWithRouting` füllt fehlende/veraltete Fingerprints beim Laden von Einsatzorten und Export, merkt „keine Strecke“ je Fingerprint, berechnete Meter abgerundet auf volle km (`routedMetersToKm`, entschieden 07.12.), `lockTravelSettings` sperrt vor jedem Schreiben (Widerruf ohne Restdaten). Compose-Profil `routing` (prod/managed/dev): `routing-prepare` (Debian + osmium, Zuschnitt `ROUTING_BBOX`) und `routing` (valhalla-scripted, ohne Port). Vorschlag des Ausschnitts: `scripts/routing-bbox.mjs`. Doku: DEPLOYMENT „Routing-Dienst“, `.env.example`, Fachregeln; `ROUTING_*` im Vollbackup.
 - **Prüfung Block 3:** `npm run check` grün (687 Tests, 645 bestanden, 42 ohne DB übersprungen, Build ok); `npm run test:integration` 121 Tests, einziger Fehlschlag war ein Zufallstreffer in `schoolReserves` (`/1900/` traf eine UUID, Muster auf `1900/1901` verengt, danach grün). Prepare-Skript mit Attrappen für apt/curl/osmium geprüft, `docker compose config` für alle drei Dateien. **Nicht geprüft:** echter Valhalla-/osmium-Lauf (kein Docker-Dienst, Geofabrik aus der Prüfumgebung gesperrt) und Browserdurchgang der geänderten Texte im Reiter „Fahrten“.
-- **Offen:** Probelauf auf einem Server (Speicher/Dauer notieren, danach `ROUTING_IMAGE` auf feste Version); Block 4 VVT/DSFA/TOM, Datenschutzerklärung, Release; Spalten nach ausgefüllter „Anlage Monatsaufstellung“ ausrichten.
+- **Offen:** Probelauf auf einem Server (Speicher/Dauer notieren, danach `ROUTING_IMAGE` auf feste Version); Block 4 VVT/DSFA/TOM, Datenschutzerklärung; Spalten nach ausgefüllter „Anlage Monatsaufstellung“ ausrichten.
 - **Nächster Schritt:** Routing-Probelauf auf Testserver, dann Block 4.
 
 ### Veröffentlichung 0.1.50 · 14.11.2026
